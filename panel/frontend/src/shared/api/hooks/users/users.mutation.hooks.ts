@@ -115,7 +115,7 @@ export const useRevokeUserSubscription = createMutationHook({
         onSuccess: () => {
             notifications.show({
                 title: i18next.t('common.message.success'),
-                message: translateMutationMessage('User subscription revoked successfully'),
+                message: i18next.t('revoke-subscription-user.feature.rotation-queued'),
                 color: 'teal'
             })
         },
@@ -453,7 +453,8 @@ export const useResolveUser = createMutationHook({
     responseSchema: ResolveUserCommand.ResponseSchema,
     requestMethod: ResolveUserCommand.endpointDetails.REQUEST_METHOD,
     rMutationParams: {
-        onError: (error) => {
+        onError: (error, { variables }) => {
+            if (variables?.subscriptionUrl !== undefined) return
             notifications.show({
                 title: i18next.t('common.message.error'),
                 message:

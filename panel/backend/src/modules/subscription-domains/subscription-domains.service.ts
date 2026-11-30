@@ -31,6 +31,7 @@ import {
     type DomainAccessRequest,
 } from '../../common/utils/subscription-domain-access';
 import { subscriptionDomainBase } from '../../common/utils/subscription-domain-url';
+import { subscriptionKeyFromLink } from '../../common/utils/subscription-link-lookup';
 import {
     SubscriptionDomainEnvironmentService,
     DomainEnvironmentSnapshot,
@@ -447,6 +448,14 @@ export class SubscriptionDomainsService implements OnModuleInit, OnModuleDestroy
         if (selected) return subscriptionDomainBase(selected);
         const main = rows.find((row) => row.isDefault);
         return main ? `https://${main.domain}${main.path}` : undefined;
+    }
+
+    async lookupSubscriptionKey(url: string) {
+        const rows = await this.registry();
+        return subscriptionKeyFromLink(
+            url,
+            rows.length ? rows : this.configuredDefault ? [this.configuredDefault] : [],
+        );
     }
 
     async access(input: DomainAccessRequest) {

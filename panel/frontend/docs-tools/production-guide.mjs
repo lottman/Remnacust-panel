@@ -295,12 +295,12 @@ const edits = {
 
 const sectionHelp = {
     'users-1': [
-        'Имя пользователя помогает отличать учётные записи. Email, Telegram ID, описание и тег используются для поиска и группировки. Доступ к подключениям задаётся внутренними сквадами.',
-        'The username identifies an account. Email, Telegram ID, description and tag help with searching and grouping. Internal squads determine connection access.'
+        'Имя пользователя помогает отличать учётные записи. Email, Telegram ID, описание и тег используются для поиска и группировки. Кнопка «Найти по ссылке» открывает карточку пользователя по действующей ссылке подписки на основном или CDN-домене. Доступ к подключениям задаётся внутренними сквадами.',
+        'The username identifies an account. Email, Telegram ID, description and tag help with searching and grouping. “Find by link” opens the account for a current subscription URL on a primary or CDN domain. Internal squads determine connection access.'
     ],
     'users-3': [
-        'Перед сохранением проверьте сквады и срок подписки. Затем проверьте статус и дату в карточке. Подписка заканчивается в указанное время; цвет индикатора даты не меняет срок.',
-        'Before saving, check squads and subscription expiry. Then verify the status and date in the detail view. A subscription ends at the specified time; the date indicator’s color does not change the expiry.'
+        'Перед сохранением проверьте сквады и срок подписки. Затем проверьте статус и дату в карточке. После отзыва обновите подписку в клиенте. Панель доставляет новые ключи в фоне и повторяет доставку при временной недоступности ноды.',
+        'Before saving, check squads and subscription expiry. Then verify the status and date in the detail view. Refresh the subscription in the client after revocation. The panel delivers new credentials in the background and retries when a node is temporarily unavailable.'
     ],
     'user-import-1': [
         'Выберите JSON-файл экспорта с пользователями и при необходимости внутренний сквад для импортированных записей. Форма принимает до 20 000 пользователей. Проверьте количество созданных, пропущенных и неудачных записей: завершение импорта не означает, что добавлен каждый пользователь.',

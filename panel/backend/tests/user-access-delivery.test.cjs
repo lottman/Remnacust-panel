@@ -143,12 +143,16 @@ test('old grant after freezing is skipped; current revoke is sent', async () => 
     assert.deepEqual(f.sent, [['1']]);
     assert.deepEqual(f.pending, [[1n]]);
 });
-test('old rotated grant is skipped but old-key revocation remains valid', async () => {
+test('a late delete by the previous key cannot remove a currently authorized username', async () => {
     const f = fixture();
     f.rows[0].key = 'rotated';
     await f.service.deliver(node, [entry], true, f.send);
     await f.service.deliver(node, [entry], false, f.send);
-    assert.equal(f.sent.length, 1);
+    assert.equal(f.sent.length, 0);
+    assert.deepEqual(f.pending, [[1n], [1n]]);
+    f.rows[0].status = 'DISABLED';
+    await f.service.deliver(node, [entry], false, f.send);
+    assert.deepEqual(f.sent, [['1']]);
 });
 test('missing users cannot be granted; deletion revocation remains deliverable', async () => {
     const f = fixture();
@@ -337,6 +341,38 @@ for (const bulk of [false, true]) {
         },
         '../user-access-delivery.service': {},
     })[name];
+    if (!bulk) {
+        test('the node worker retires the previous credential before installing the verified current one', async () => {
+            const f = fixture();
+            const calls = [];
+            const worker = new Worker(
+                {
+                    deleteUser: async (data) => {
+                        calls.push(['retire', data.hashData.vlessUuid]);
+                        return ack;
+                    },
+                    addUser: async (data) => {
+                        calls.push(['install', data.hashData.vlessUuid]);
+                        return ack;
+                    },
+                },
+                f.service,
+            );
+            const data = {
+                hashData: { prevVlessUuid: 'previous', vlessUuid: 'key' },
+                data: [{ username: '1', tag: 'main' }],
+            };
+            await worker.process({ name: 'add', data: { node, data } });
+            assert.deepEqual(calls, [
+                ['retire', 'previous'],
+                ['install', 'key'],
+            ]);
+            f.rows[0].key = 'newer';
+            await worker.process({ name: 'add', data: { node, data } });
+            assert.equal(calls.length, 2);
+            assert.deepEqual(f.pending, [[1n]]);
+        });
+    }
     for (const adding of [false, true])
         for (const unavailable of [false, true])
             test(`${bulk ? 'bulk' : 'single'} ${adding ? 'grant' : 'revoke'} worker rejects ${unavailable ? '503' : 'negative acknowledgement'} and preserves retries`, async () => {

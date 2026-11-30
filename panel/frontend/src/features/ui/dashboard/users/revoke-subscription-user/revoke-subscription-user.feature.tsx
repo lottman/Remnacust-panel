@@ -25,6 +25,10 @@ export function RevokeSubscriptionUserFeature(props: IProps) {
                         usersQueryKeys.getUserById({ userId: userId }).queryKey,
                         data
                     )
+                    void queryClient.invalidateQueries({ queryKey: ['user-domain-links', userId] })
+                    void queryClient.invalidateQueries({
+                        queryKey: usersQueryKeys.getConnectionKeysByUserId({ userId }).queryKey
+                    })
 
                     modals.closeAll()
                 }

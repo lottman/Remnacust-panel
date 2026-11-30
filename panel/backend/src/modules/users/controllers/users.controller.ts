@@ -1,8 +1,18 @@
-import { AdminOnlyEndpoint } from '@common/decorators/admin-only-endpoint';
-import { Body, Controller, HttpStatus, Param, Query, Req, UseFilters, UseGuards } from '@nestjs/common';
+import {
+    Body,
+    Controller,
+    Header,
+    HttpStatus,
+    Param,
+    Query,
+    Req,
+    UseFilters,
+    UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { TypedConfigService } from '@common/config/app-config';
+import { AdminOnlyEndpoint } from '@common/decorators/admin-only-endpoint';
 import { Endpoint } from '@common/decorators/base-endpoint';
 import { Roles } from '@common/decorators/roles/roles';
 import { ApiScopeResource } from '@common/decorators/scopes';
@@ -430,6 +440,7 @@ export class UsersController {
         httpCode: HttpStatus.OK,
         type: ResolveUserResponseDto,
     })
+    @Header('Cache-Control', 'private, no-store')
     async resolveUser(@Body() body: ResolveUserBodyDto): Promise<ResolveUserResponseDto> {
         const result = await this.usersService.resolveUser(body);
 

@@ -7,6 +7,7 @@ export declare namespace ResolveUserCommand {
         id: z.ZodOptional<z.ZodNumber>;
         shortUuid: z.ZodOptional<z.ZodString>;
         username: z.ZodOptional<z.ZodString>;
+        subscriptionUrl: z.ZodOptional<z.ZodString>;
     }, z.core.$strip>;
     const ResponseSchema: z.ZodObject<{
         response: z.ZodObject<{

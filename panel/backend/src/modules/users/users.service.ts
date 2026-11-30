@@ -29,6 +29,7 @@ import { AddUserToNodeEvent } from '@modules/nodes/events/add-user-to-node';
 import { AddUsersToNodeEvent } from '@modules/nodes/events/add-users-to-node';
 import { RemoveUserFromNodeEvent } from '@modules/nodes/events/remove-user-from-node';
 import { RemoveUsersFromNodeEvent } from '@modules/nodes/events/remove-users-from-node';
+import { SubscriptionDomainsService } from '@modules/subscription-domains/subscription-domains.service';
 import { GetUserSubscriptionRequestHistoryQuery } from '@modules/user-subscription-request-history/queries/get-user-subscription-request-history';
 
 import { UsersQueuesService } from '@queue/_users';
@@ -69,6 +70,7 @@ export class UsersService {
         private readonly configService: TypedConfigService,
         private readonly usersQueuesService: UsersQueuesService,
         private readonly deviceAccess: DeviceAccessService,
+        private readonly subscriptionDomains: SubscriptionDomainsService,
     ) {
         this.shortUuidLength = this.configService.getOrThrow('SHORT_UUID_LENGTH');
         this.shortUuidMethod = this.configService.getOrThrow('SHORT_UUID_METHOD');
@@ -537,50 +539,20 @@ export class UsersService {
         dto?: RevokeUserSubscriptionBodyDto,
     ): Promise<TResult<UserEntity>> {
         try {
-            const user = await this.userRepository.getPartialUserByUniqueFields(
-                { id: BigInt(userId) },
-                ['id', 'vlessUuid', 'shortUuid'],
-            );
-
-            if (!user) return fail(ERRORS.USER_NOT_FOUND);
-
-            let shortUuid = user.shortUuid;
-
-            if (!dto) {
-                shortUuid = this.generateShortUuid();
-            } else if (!dto.revokeOnlyPasswords) {
-                shortUuid = dto.shortUuid ?? this.generateShortUuid();
-            }
-
-            const updateResult = await this.userRepository.revokeUserSubscription({
-                id: user.id,
-                shortUuid,
+            const updatedUser = await this.userRepository.revokeUserSubscription({
+                id: BigInt(userId),
+                shortUuid: dto?.revokeOnlyPasswords
+                    ? undefined
+                    : (dto?.shortUuid ?? this.generateShortUuid()),
                 trojanPassword: this.createPassword(),
                 vlessUuid: this.createUuid(),
                 ssPassword: this.createPassword(),
                 subRevokedAt: new Date(),
                 updatedAt: new Date(),
             });
-
-            if (!updateResult) return fail(ERRORS.REVOKE_USER_SUBSCRIPTION_ERROR);
-
-            const updatedUser = await this.userRepository.findUniqueByCriteria({ id: user.id });
-
             if (!updatedUser) return fail(ERRORS.USER_NOT_FOUND);
 
-            if (updatedUser.status === USERS_STATUS.ACTIVE) {
-                this.eventBus.publish(new AddUserToNodeEvent(updatedUser.id, user.vlessUuid));
-            }
-
-            if (
-                !(await this.deviceAccess.synchronizeCredentialRotation(
-                    updatedUser,
-                    user.vlessUuid,
-                ))
-            ) {
-                return fail(ERRORS.REVOKE_USER_SUBSCRIPTION_ERROR);
-            }
-
+            this.deviceAccess.kickReconciliation();
             this.eventEmitter.emit(
                 EVENTS.USER.REVOKED,
                 new UserEvent({
@@ -1087,10 +1059,16 @@ export class UsersService {
 
     public async resolveUser(dto: ResolveUserBodyDto): Promise<TResult<ResolveUserResponseModel>> {
         try {
+            const shortUuid =
+                dto.subscriptionUrl === undefined
+                    ? dto.shortUuid
+                    : await this.subscriptionDomains.lookupSubscriptionKey(dto.subscriptionUrl);
+            if (dto.subscriptionUrl !== undefined && shortUuid === undefined)
+                return fail(ERRORS.USER_NOT_FOUND);
             const user = await this.userRepository.getPartialUserByUniqueFields(
                 {
                     id: mapDefined(dto.id, (id) => wrapBigInt(id)),
-                    shortUuid: dto.shortUuid,
+                    shortUuid,
                     username: dto.username,
                 },
                 ['id', 'shortUuid', 'username'],

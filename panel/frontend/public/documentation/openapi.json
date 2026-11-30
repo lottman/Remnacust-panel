@@ -3261,6 +3261,7 @@
     },
     "/api/users/{userId}/actions/revoke": {
       "post": {
+        "description": "Saves the new credentials and queues delivery to nodes. Refresh the subscription before connecting.",
         "operationId": "UsersController_revokeUserSubscription",
         "parameters": [
           {
@@ -3682,7 +3683,7 @@
     },
     "/api/users/resolve": {
       "post": {
-        "description": "Resolve a user by ID, Short UUID or username. Exactly one of the fields must be provided.",
+        "description": "Resolve a user by ID, Short UUID, username or a subscription URL on a registered primary or CDN domain. Exactly one field must be provided.",
         "operationId": "UsersController_resolveUser",
         "parameters": [],
         "requestBody": {
@@ -20225,9 +20226,9 @@
     }
   },
   "info": {
-    "title": "Remnacust API v1.1.7.141",
+    "title": "Remnacust API v1.1.7.142",
     "description": "\nRemnacust manages Xray users, nodes, configuration profiles and subscriptions.\n\n## Resources\n* https://t.me/lottman\n* https://github.com/lottman/Remnacust-panel\n",
-    "version": "1.1.7.141",
+    "version": "1.1.7.142",
     "contact": {},
     "license": {
       "name": "AGPL-3.0",
@@ -22902,6 +22903,11 @@
           },
           "username": {
             "type": "string"
+          },
+          "subscriptionUrl": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
           }
         }
       },

@@ -51,7 +51,22 @@ export class NodeUsersQueueProcessor extends WorkerHost {
                 },
             ],
             true,
-            () => this.axios.addUser(data, node),
+            async () => {
+                if (
+                    data.hashData.prevVlessUuid &&
+                    data.hashData.prevVlessUuid !== data.hashData.vlessUuid
+                ) {
+                    const retired = await this.axios.deleteUser(
+                        { username, hashData: { vlessUuid: data.hashData.prevVlessUuid } },
+                        node,
+                    );
+                    if (!retired.isOk || retired.response?.success !== true)
+                        this.logger.debug(
+                            'Prior session cutoff unavailable; replacing credentials',
+                        );
+                }
+                return this.axios.addUser(data, node);
+            },
             (job.attemptsMade ?? 0) + 1 >= (job.opts?.attempts ?? 1),
         );
     }

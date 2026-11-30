@@ -1687,8 +1687,14 @@
       "import-base-translations": "Import base translations"
     }
   },
+  "user-link-search": {
+    "title": "Find by link",
+    "label": "Subscription or CDN URL",
+    "submit": "Find"
+  },
   "revoke-subscription-user": {
     "feature": {
+      "rotation-queued": "Credentials saved. Nodes will receive them in the background. Refresh the subscription before connecting.",
       "full-revoke": "Full revoke",
       "revoke": "Revoke",
       "passwords-only": "Passwords only",

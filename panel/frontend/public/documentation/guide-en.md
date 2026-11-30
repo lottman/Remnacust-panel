@@ -117,7 +117,7 @@ The Home refresh button requests user statistics, traffic and panel status again
 
 ### Identity and contacts
 
-The username identifies an account. Email, Telegram ID, description and tag help with searching and grouping. Internal squads determine connection access.
+The username identifies an account. Email, Telegram ID, description and tag help with searching and grouping. “Find by link” opens the account for a current subscription URL on a primary or CDN domain. Internal squads determine connection access.
 
 ### Access and quota
 
@@ -125,7 +125,7 @@ Set status, expiry, subscription traffic quota, reset strategy, internal squads 
 
 ### Saving
 
-Before saving, check squads and subscription expiry. Then verify the status and date in the detail view. A subscription ends at the specified time; the date indicator’s color does not change the expiry.
+Before saving, check squads and subscription expiry. Then verify the status and date in the detail view. Refresh the subscription in the client after revocation. The panel delivers new credentials in the background and retries when a node is temporarily unavailable.
 
 ### How expiry is checked
 

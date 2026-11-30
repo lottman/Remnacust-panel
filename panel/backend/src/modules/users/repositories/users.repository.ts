@@ -1180,18 +1180,14 @@ export class UsersRepository {
         return new UserTrafficEntity(result);
     }
 
+    @Transactional()
     public async revokeUserSubscription(
         dto: Pick<
             BaseUserEntity,
-            | 'id'
-            | 'trojanPassword'
-            | 'vlessUuid'
-            | 'ssPassword'
-            | 'subRevokedAt'
-            | 'shortUuid'
-            | 'updatedAt'
-        >,
-    ): Promise<boolean> {
+            'id' | 'trojanPassword' | 'vlessUuid' | 'ssPassword' | 'subRevokedAt' | 'updatedAt'
+        > &
+            Partial<Pick<BaseUserEntity, 'shortUuid'>>,
+    ): Promise<UserEntity | null> {
         const result = await this.qb.kysely
             .updateTable('users')
             .set({
@@ -1199,13 +1195,17 @@ export class UsersRepository {
                 trojanPassword: dto.trojanPassword,
                 vlessUuid: getKyselyUuid(dto.vlessUuid),
                 ssPassword: dto.ssPassword,
-                shortUuid: dto.shortUuid,
+                ...(dto.shortUuid !== undefined ? { shortUuid: dto.shortUuid } : {}),
                 updatedAt: dto.updatedAt,
             })
             .where('id', '=', dto.id)
+            .returning('id')
             .executeTakeFirst();
 
-        return !!result;
+        if (!result) return null;
+        const user = await this.findUniqueByCriteria({ id: result.id });
+        if (!user) throw new Error('Could not read the rotated user');
+        return user;
     }
 
     public async getUserWithResolvedInbounds(

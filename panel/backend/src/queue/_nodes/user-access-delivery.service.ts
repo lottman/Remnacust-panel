@@ -148,9 +148,10 @@ export class UserAccessDeliveryService {
                     const current = !!identity && identity.key === entry.hashUuid;
                     const blocked = identity?.blocked ?? false;
                     const tags = allowedTags.get(owner);
-                    const allowed = current && !blocked && !!tags?.size;
+                    const allowed = !!identity && !blocked && !!tags?.size;
                     const valid = adding
-                        ? allowed &&
+                        ? current &&
+                          allowed &&
                           entry.tags?.length === tags?.size &&
                           entry.tags.every((tag) => tags!.has(tag))
                         : !allowed;

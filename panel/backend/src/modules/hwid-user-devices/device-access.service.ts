@@ -123,10 +123,13 @@ export class DeviceAccessService {
                 );
                 if (result.isOk) {
                     const baseSynced =
-                        !task.basePending || (await this.synchronizeBaseUser(result.response));
+                        !task.basePending ||
+                        (await this.synchronizeBaseUser(result.response, task.previousVlessUuid));
                     if (task.basePending && baseSynced)
                         await this.devices.finishBaseUserReconciliation(task);
-                    const customSynced = await this.synchronizeUserStatus(result.response);
+                    const customSynced = task.previousVlessUuid
+                        ? await this.hostAccess.synchronizeUser(task.userId)
+                        : await this.synchronizeUserStatus(result.response);
                     success = baseSynced && customSynced;
                 }
             } catch {
@@ -136,18 +139,24 @@ export class DeviceAccessService {
         });
     }
 
-    private async synchronizeBaseUser(user: UserEntity): Promise<boolean> {
+    private async synchronizeBaseUser(
+        user: UserEntity,
+        previousVlessUuid?: string | null,
+    ): Promise<boolean> {
         const resolved = await this.queryBus.execute(new GetUserWithResolvedInboundsQuery(user.id));
         if (!resolved.isOk) return false;
         const sent =
             resolved.response.inbounds.length > 0
                 ? await this.addBaseUser.handle(
-                      new AddUserToNodeEvent(user.id),
+                      new AddUserToNodeEvent(user.id, previousVlessUuid ?? undefined),
                       resolved.response,
                       true,
                   )
                 : await this.removeBaseUser.handle(
-                      new RemoveUserFromNodeEvent(user.id, resolved.response.vlessUuid),
+                      new RemoveUserFromNodeEvent(
+                          user.id,
+                          previousVlessUuid ?? resolved.response.vlessUuid,
+                      ),
                       true,
                   );
         return sent === true;
@@ -279,57 +288,6 @@ export class DeviceAccessService {
             sharedRevoked &&
             results.every((result) => result.status === 'fulfilled' && result.value)
         );
-    }
-
-    public async synchronizeCredentialRotation(
-        user: UserEntity,
-        previousVlessUuid: string,
-    ): Promise<boolean> {
-        const hostSynced = await this.hostAccess.synchronizeUser(user.id);
-        if (!this.enabled) return hostSynced;
-        const sharedRevoked = await this.retireSharedCredential(user.id, previousVlessUuid);
-
-        const [devices, { nodes, complete }] = await Promise.all([
-            this.devices.findByCriteria({ userId: user.id }),
-            this.getNodeTargets(),
-        ]);
-
-        const revoked = await Promise.all(
-            devices.flatMap((device) => {
-                const old = this.credentials(user.id, device.hwid, previousVlessUuid);
-                return nodes.map((node) =>
-                    this.axios.deleteUser(
-                        {
-                            username: old.username,
-                            hashData: { vlessUuid: old.vlessUuid },
-                        },
-                        {
-                            uuid: node.uuid,
-                            address: node.address,
-                            port: node.port,
-                            proxyUrl: node.proxyUrl,
-                        },
-                    ),
-                );
-            }),
-        );
-        if (
-            !sharedRevoked ||
-            !complete ||
-            !revoked.every(
-                (result) =>
-                    result.isOk &&
-                    result.response?.success === true &&
-                    (
-                        result.response as typeof result.response & {
-                            deviceRevocationSupported?: boolean;
-                        }
-                    ).deviceRevocationSupported === true,
-            )
-        ) {
-            return false;
-        }
-        return this.synchronizeUserStatus(user);
     }
 
     public async syncDevice(

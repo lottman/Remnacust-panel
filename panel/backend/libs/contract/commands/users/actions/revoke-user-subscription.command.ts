@@ -14,6 +14,7 @@ export namespace RevokeUserSubscriptionCommand {
         'post',
         'Revoke user subscription',
         { scope: 'revoke-subscription', kind: 'write' },
+        'Saves the new credentials and queues delivery to nodes. Refresh the subscription before connecting.',
     );
 
     export const RequestParamSchema = z.object({

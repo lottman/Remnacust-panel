@@ -1687,8 +1687,14 @@
             "import-base-translations": "导入基础翻译"
         }
     },
+    "user-link-search": {
+        "title": "按链接查找",
+        "label": "订阅链接或 CDN 链接",
+        "submit": "查找"
+    },
     "revoke-subscription-user": {
         "feature": {
+            "rotation-queued": "密钥已保存，节点将在后台接收更新。连接前请刷新订阅。",
             "full-revoke": "完全撤销",
             "revoke": "撤销",
             "passwords-only": "仅密码",

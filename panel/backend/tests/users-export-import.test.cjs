@@ -59,7 +59,9 @@ const { BaseUserEntity } = load(
         '@common/utils/xera-crypto': crypto,
     },
 );
-constants.EVENTS = { USER: { MODIFIED: 'user.modified' } };
+constants.EVENTS = { USER: { MODIFIED: 'user.modified', REVOKED: 'user.revoked' } };
+constants.ERRORS.USER_NOT_FOUND = { code: 'not-found' };
+constants.ERRORS.REVOKE_USER_SUBSCRIPTION_ERROR = { code: 'rotation-error' };
 const mocks = {
     '@common/utils/frozen-user-lifetime': load(
         path.join(root, 'src/common/utils/frozen-user-lifetime.ts'),
@@ -91,6 +93,7 @@ const mocks = {
     '@modules/nodes/events/remove-users-from-node': {},
     '@modules/hwid-user-devices/device-access.service': {},
     '@modules/hwid-user-devices/queries/get-user-devices.query': {},
+    '@modules/subscription-domains/subscription-domains.service': {},
     '@modules/user-subscription-request-history/queries/get-user-subscription-request-history': {},
     '@queue/_users': {},
     './dtos': {},
@@ -124,6 +127,35 @@ const record = {
     email: null,
     telegramId: null,
 };
+
+test('revocation returns the committed keys and schedules delivery without waiting for any node', async () => {
+    const service = makeService();
+    const calls = [];
+    service.generateShortUuid = () => 'new-link-key';
+    service.deviceAccess = {
+        kickReconciliation: () => calls.push('queued'),
+        synchronizeCredentialRotation: () => assert.fail('must not delete on the request path'),
+    };
+    service.eventBus = { publish: () => assert.fail('must not race a separate add event') };
+    service.eventEmitter = { emit: (name) => calls.push(name) };
+    service.userRepository = {
+        revokeUserSubscription: async (change) => {
+            calls.push(change);
+            return { ...record, ...change, shortUuid: change.shortUuid ?? record.shortUuid };
+        },
+    };
+    const passwords = await service.revokeUserSubscription(1, { revokeOnlyPasswords: true });
+    assert.equal(passwords.isOk, true);
+    assert.equal(passwords.response.shortUuid, record.shortUuid);
+    assert.equal(calls[0].shortUuid, undefined);
+    assert.notEqual(passwords.response.vlessUuid, record.vlessUuid);
+    assert.notEqual(passwords.response.trojanPassword, record.trojanPassword);
+    assert.notEqual(passwords.response.ssPassword, record.ssPassword);
+    assert.deepEqual(calls.slice(1), ['queued', 'user.revoked']);
+    const full = await service.revokeUserSubscription(1);
+    assert.equal(full.isOk, true);
+    assert.equal(full.response.shortUuid, 'new-link-key');
+});
 
 test('repeated explicit freeze succeeds after commit and wakes durable access reconciliation', async () => {
     const service = makeService();

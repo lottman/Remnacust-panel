@@ -1687,8 +1687,14 @@
             "import-base-translations": "Импортировать базовые переводы"
         }
     },
+    "user-link-search": {
+        "title": "Найти по ссылке",
+        "label": "Ссылка подписки или CDN",
+        "submit": "Найти"
+    },
     "revoke-subscription-user": {
         "feature": {
+            "rotation-queued": "Ключи обновлены. Ноды получат их в фоне. Обновите подписку перед подключением.",
             "full-revoke": "Полный отзыв",
             "revoke": "Отозвать",
             "passwords-only": "Только пароли",

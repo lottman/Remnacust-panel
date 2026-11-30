@@ -12,7 +12,7 @@ export namespace ResolveUserCommand {
         'post',
         'Resolve a user',
         { scope: 'resolve', kind: 'read' },
-        'Resolve a user by ID, Short UUID or username. Exactly one of the fields must be provided.',
+        'Resolve a user by ID, Short UUID, username or a subscription URL on a registered primary or CDN domain. Exactly one field must be provided.',
     );
 
     export const RequestBodySchema = z
@@ -20,16 +20,20 @@ export namespace ResolveUserCommand {
             id: z.number().optional(),
             shortUuid: z.string().optional(),
             username: z.string().optional(),
+            subscriptionUrl: z.string().trim().min(1).max(4096).optional(),
         })
         .refine(
             (data) => {
-                const provided = [data.id, data.shortUuid, data.username].filter(
-                    (v) => v !== undefined,
-                );
+                const provided = [
+                    data.id,
+                    data.shortUuid,
+                    data.username,
+                    data.subscriptionUrl,
+                ].filter((v) => v !== undefined);
                 return provided.length === 1;
             },
             {
-                error: 'Exactly one of id, shortUuid, or username must be provided',
+                error: 'Exactly one of id, shortUuid, username or subscriptionUrl must be provided',
             },
         );
 

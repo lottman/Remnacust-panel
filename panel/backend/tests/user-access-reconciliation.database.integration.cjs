@@ -343,32 +343,32 @@ async function main(timezone) {
         assert.equal(early.frozen_until, null);
         assert.equal(early.remaining, true);
         const [original] =
-            await prisma.$queryRaw`SELECT short_uuid,vless_uuid::text AS key FROM users WHERE id=${id}`;
+            await prisma.$queryRaw`SELECT short_uuid,vless_uuid::text AS key FROM users WHERE id=${scheduledId}`;
         await assert.rejects(
             transaction(async () => {
                 await tx.tx
-                    .$executeRaw`UPDATE users SET vless_uuid=gen_random_uuid() WHERE id=${id}`;
+                    .$executeRaw`UPDATE users SET vless_uuid=gen_random_uuid() WHERE id=${scheduledId}`;
                 throw Error('rotation rollback');
             }),
             /rotation rollback/,
         );
         assert.equal(
-            (await prisma.$queryRaw`SELECT vless_uuid::text AS key FROM users WHERE id=${id}`)[0]
+            (await prisma.$queryRaw`SELECT vless_uuid::text AS key FROM users WHERE id=${scheduledId}`)[0]
                 .key,
             original.key,
         );
         const [rotation] = await prisma.$queryRaw`UPDATE users SET vless_uuid=gen_random_uuid()
-            WHERE id=${id} RETURNING short_uuid,vless_uuid::text AS key`;
+            WHERE id=${scheduledId} RETURNING short_uuid,vless_uuid::text AS key`;
         assert.equal(rotation.short_uuid, original.short_uuid);
         const task = (await repo.claimUserAccessReconciliation()).find(
-            (item) => item.userId === id,
+            (item) => item.userId === scheduledId,
         );
         assert.equal(task.previousVlessUuid, original.key);
         assert.equal(task.basePending, true);
-        await prisma.$executeRaw`UPDATE users SET vless_uuid=gen_random_uuid() WHERE id=${id}`;
+        await prisma.$executeRaw`UPDATE users SET vless_uuid=gen_random_uuid() WHERE id=${scheduledId}`;
         await repo.finishUserAccessReconciliation(task, true);
         const current = (await repo.claimUserAccessReconciliation()).find(
-            (item) => item.userId === id,
+            (item) => item.userId === scheduledId,
         );
         assert.equal(current.previousVlessUuid, rotation.key);
         assert.notEqual(current.revision, task.revision);

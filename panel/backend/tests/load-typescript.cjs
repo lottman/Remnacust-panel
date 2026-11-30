@@ -20,6 +20,9 @@ function loadTypescript(filename, mocks = {}, globals = {}) {
                 return loadTypescript(path.join(__dirname, '../src/common/xray-mode/xray-mode-conflict.ts'), mocks, globals);
             }
             if (Object.hasOwn(mocks,id)) return mocks[id];
+            if (id === '@libs/contracts/constants') {
+                return require('../libs/contract/build/backend/constants');
+            }
             if (id.startsWith('@common/xray-mode/')) {
                 return loadTypescript(path.join(__dirname, '../src/common/xray-mode', id.slice('@common/xray-mode/'.length) + '.ts'), mocks, globals);
             }

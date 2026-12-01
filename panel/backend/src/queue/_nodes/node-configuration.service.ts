@@ -46,6 +46,12 @@ import {
     isRetryableNodeFailure,
 } from './port-plan-lease.service';
 
+class NodeCoreManagementBusyError extends NodeDeliveryRetryableError {
+    constructor() {
+        super('Core management is busy; configuration delivery will retry');
+    }
+}
+
 @Injectable()
 export class NodeConfigurationService {
     private readonly logger = new Logger(NodeConfigurationService.name);
@@ -129,14 +135,16 @@ export class NodeConfigurationService {
                 lease = claimed;
                 accepted = true;
 
-                await this.rawCacheService.delMany([
-                    CACHE_KEYS.NODE_SYSTEM_STATS(nodeUuid),
-                    CACHE_KEYS.NODE_USERS_ONLINE(nodeUuid),
-                    CACHE_KEYS.NODE_XRAY_UPTIME(nodeUuid),
-                    CACHE_KEYS.NODE_TELEMETRY_SNAPSHOT(nodeUuid),
-                ]);
+                const invalidateTelemetry = () =>
+                    this.rawCacheService.delMany([
+                        CACHE_KEYS.NODE_SYSTEM_STATS(nodeUuid),
+                        CACHE_KEYS.NODE_USERS_ONLINE(nodeUuid),
+                        CACHE_KEYS.NODE_XRAY_UPTIME(nodeUuid),
+                        CACHE_KEYS.NODE_TELEMETRY_SNAPSHOT(nodeUuid),
+                    ]);
 
                 if (!lease && (node.activeInbounds.length === 0 || !node.activeConfigProfileUuid)) {
+                    await invalidateTelemetry();
                     this.logger.warn(
                         `Node ${nodeUuid} has no active config profile or inbounds, disabling and clearing profile from node...`,
                     );
@@ -160,13 +168,6 @@ export class NodeConfigurationService {
 
                     return;
                 }
-
-                await executeCommand(
-                    new UpdateNodeCommand({
-                        uuid: node.uuid,
-                        isConnecting: true,
-                    }),
-                );
 
                 const xrayStatusResponse = await this.axios.getNodeHealth({
                     uuid: node.uuid,
@@ -201,6 +202,12 @@ export class NodeConfigurationService {
                         );
                     return;
                 }
+                if (
+                    xrayStatusResponse.response.isAlive === true &&
+                    xrayStatusResponse.response.coreManagementBusy === true
+                )
+                    throw new NodeCoreManagementBusyError();
+
                 confirmedRunning =
                     xrayStatusResponse.response.isAlive === true &&
                     xrayStatusResponse.response.xrayInternalStatusCached === true;
@@ -291,6 +298,14 @@ export class NodeConfigurationService {
                     );
 
                     await lease?.assert();
+                    if (
+                        !syncNodePluginsResponse.isOk &&
+                        syncNodePluginsResponse.code === 'NODE_HTTP_503' &&
+                        confirmedRunning &&
+                        xrayStatusResponse.response.coreManagementBusy === false
+                    )
+                        throw new NodeCoreManagementBusyError();
+
                     if (
                         lease &&
                         (!syncNodePluginsResponse.isOk ||
@@ -402,6 +417,13 @@ export class NodeConfigurationService {
                     currentNode.response.proxyUrl !== node.proxyUrl
                 )
                     throw new NodeDeliveryLostError('Node desired state changed before delivery');
+                await executeCommand(
+                    new UpdateNodeCommand({
+                        uuid: node.uuid,
+                        isConnecting: true,
+                    }),
+                );
+                await invalidateTelemetry();
                 startRequested = true;
                 const startNodeResult = await this.axios.startXray(
                     {
@@ -552,7 +574,11 @@ export class NodeConfigurationService {
                 return;
             });
         } catch (error) {
-            if (error instanceof NodeDeliveryLostError) throw error;
+            if (
+                error instanceof NodeDeliveryLostError ||
+                error instanceof NodeCoreManagementBusyError
+            )
+                throw error;
             const delivery = deliveryState();
             if (
                 !accepted &&

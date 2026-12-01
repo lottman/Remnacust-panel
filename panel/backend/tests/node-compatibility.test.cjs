@@ -530,6 +530,89 @@ const { NodeHealthCheckQueueProcessor } = load(
     },
 );
 
+for (const stage of ['health', 'plugin']) {
+    for (const owned of [false, true]) {
+        test(`temporary Core contention at ${stage} leaves health and delivery acknowledgement intact (${owned ? 'owned' : 'legacy'} apply)`, async () => {
+            const calls = [];
+            const node = {
+                ...opts,
+                uuid,
+                isConnected: true,
+                isConnecting: false,
+                activeConfigProfileUuid: 'profile',
+                activePluginUuid: null,
+                activeInbounds: [{ tag: 'vless', protocol: 'vless' }],
+            };
+            const lease = owned
+                ? {
+                      revision: 'plan',
+                      assert: async () => {},
+                      commit: async (work) => work(),
+                      close: async () => calls.push('close'),
+                  }
+                : null;
+            const configuration = new NodeConfigurationService(
+                {
+                    getNodeHealth: async () => ({
+                        isOk: true,
+                        response: {
+                            isAlive: true,
+                            nodeVersion: '1.1.41-remnacust',
+                            xrayInternalStatusCached: stage !== 'health',
+                            coreManagementBusy: stage === 'health',
+                            portPlanDeliverySupported: true,
+                            portPlanDeliveryEpoch: '1',
+                            nativePortPlansSupported: true,
+                        },
+                    }),
+                    syncNodePlugins: async () => {
+                        calls.push('plugin');
+                        return { isOk: false, code: 'NODE_HTTP_503' };
+                    },
+                    startXray: async () => assert.fail('must wait for Core management'),
+                },
+                {},
+                {
+                    execute: async (query) => {
+                        switch (query.constructor.name) {
+                            case 'GetNodeByUuidQuery':
+                                return result.ok(node);
+                            case 'GetDeviceStateRevisionQuery':
+                                return '1';
+                            case 'GetPreparedNodePortsQuery':
+                                return owned ? { portPlanRevision: 'plan' } : null;
+                            default:
+                                assert.fail(`unexpected query ${query.constructor.name}`);
+                        }
+                    },
+                },
+                {},
+                {
+                    execute: async () => {
+                        calls.push('write status or delivery acknowledgement');
+                        return result.ok(node);
+                    },
+                },
+                { delMany: async () => calls.push('evict telemetry') },
+                { withCompatibilitySnapshot: async (_roots, work) => work() },
+                {
+                    acquire: async () => lease,
+                    withLifecycle: async (_node, work) => work(async () => {}),
+                    commitLifecycleStatus: async (_node, work) => work(),
+                },
+            );
+            await assert.rejects(
+                configuration.apply({ nodeUuid: uuid }),
+                leaseContract.NodeDeliveryRetryableError,
+            );
+            assert.deepEqual(calls, [
+                ...(stage === 'plugin' ? ['plugin'] : []),
+                ...(owned ? ['close'] : []),
+            ]);
+        });
+    }
+}
+
 for (const version of ['1.0.0', '1.6.4', '2.6.1', '3.4.1'])
     test(`queue startup and health remain connected for ${version}`, async () => {
         const profile = fixtures.profiles.find((item) => item.version === version);

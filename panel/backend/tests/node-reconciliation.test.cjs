@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const express = require('express');
 const load = require('./load-typescript.cjs');
 const helpers = load(path.join(__dirname, '../src/common/utils/node-reconciliation.ts'));
 const {NodeReconciliationGuard, NodeReconciliationController} = load(path.join(__dirname, '../src/modules/nodes/node-reconciliation.controller.ts'), {
@@ -59,4 +60,46 @@ test('a stale start configuration is reconciled even after its deletion queue wa
     const result=await controller.reconcile(uuid,{body:{refresh:false,revision:'18'}});
     assert.equal(result.refreshQueued,true);
     assert.deepEqual(queued,[{nodeUuid:uuid}]);
+});
+
+test('JSON check-in uses the signed node identity before parsing and the node guard before delivery', async () => {
+    const { boundedJsonParser } = load(path.join(__dirname, '../src/common/middlewares/bounded-json.middleware.ts'), {
+        '@libs/contracts/constants': { ROLE: { ADMIN: 'ADMIN', API: 'API' } },
+    });
+    const { UnauthorizedException } = require('@nestjs/common');
+    let enabled = true;
+    let deliveries = 0;
+    const guard = new NodeReconciliationGuard({ getOrThrow: () => secret }, {
+        findByUUID: async (id) => id === uuid && enabled ? { isDisabled: false, activeConfigProfileUuid: 'profile', activeInbounds: [{}] } : null,
+    });
+    const app = express();
+    app.use(boundedJsonParser(async () => { throw new UnauthorizedException(); }, (id, auth) => guard.assertToken(id, auth)));
+    app.post('/api/nodes/:uuid/reconcile', async (request, response) => {
+        await guard.canActivate(context(request));
+        assert.deepEqual(request.body, { refresh: false, revision: '2' });
+        deliveries++;
+        response.json({ accepted: true });
+    });
+    app.use((error, _request, response, _next) => response.status(error.status || 500).end());
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise((resolve) => server.once('listening', resolve));
+    const send = async (target, auth, body = '{"refresh":false,"revision":"2"}') => {
+        const response = await fetch(`http://127.0.0.1:${server.address().port}/api/nodes/${target}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth}` }, body,
+        });
+        await response.arrayBuffer();
+        return response.status;
+    };
+    try {
+        assert.equal(await send(`${uuid}/reconcile`, token), 200);
+        assert.equal(await send('00000000-0000-4000-8000-000000000002/reconcile', token), 401);
+        assert.equal(await send(`${uuid}/reconcile/other`, token), 401);
+        assert.equal(await send(`${uuid}/reconcile`, 'ordinary-bearer'), 401);
+        assert.equal(await send(`${uuid}/reconcile`, token, JSON.stringify({ value: 'x'.repeat(1024) })), 413);
+        enabled = false;
+        assert.equal(await send(`${uuid}/reconcile`, token), 401);
+        assert.equal(deliveries, 1);
+    } finally {
+        await new Promise((resolve) => server.close(resolve));
+    }
 });

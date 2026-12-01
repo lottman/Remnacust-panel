@@ -45,6 +45,7 @@ import { GetTokenByUuidQuery } from '@modules/api-tokens/queries/get-token-by-uu
 import { SubscriptionDomainsService } from '@modules/subscription-domains/subscription-domains.service';
 
 import { AppModule } from './app.module';
+import { NodeReconciliationGuard } from './modules/nodes/node-reconciliation.controller';
 
 dayjs.extend(utc);
 dayjs.extend(relativeTime);
@@ -199,7 +200,13 @@ async function bootstrap(): Promise<void> {
     });
 
     const requestAuth = app.get(JwtDefaultGuard);
-    app.use(boundedJsonParser((request) => requestAuth.authenticateRequest(request)));
+    const nodeAuth: NodeReconciliationGuard = app.get(NodeReconciliationGuard);
+    app.use(
+        boundedJsonParser(
+            (request) => requestAuth.authenticateRequest(request),
+            (uuid, authorization) => nodeAuth.assertToken(uuid, authorization),
+        ),
+    );
 
     app.useGlobalPipes(new ZodValidationPipe());
 

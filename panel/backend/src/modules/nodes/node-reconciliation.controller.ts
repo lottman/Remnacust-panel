@@ -29,10 +29,7 @@ export class NodeReconciliationGuard implements CanActivate {
         private readonly nodes: NodesRepository,
     ) {}
 
-    async canActivate(context: ExecutionContext): Promise<boolean> {
-        const request = context.switchToHttp().getRequest<Request>();
-        const uuid = request.params.uuid;
-        const header = request.headers.authorization;
+    assertToken(uuid: unknown, header: string | undefined): asserts uuid is string {
         if (
             typeof uuid !== 'string' ||
             !/^[a-f0-9-]{36}$/.test(uuid) ||
@@ -45,6 +42,12 @@ export class NodeReconciliationGuard implements CanActivate {
         ) {
             throw new UnauthorizedException();
         }
+    }
+
+    async canActivate(context: ExecutionContext): Promise<boolean> {
+        const request = context.switchToHttp().getRequest<Request>();
+        const uuid: unknown = request.params.uuid;
+        this.assertToken(uuid, request.headers.authorization);
         const node = await this.nodes.findByUUID(uuid);
         if (
             !node ||

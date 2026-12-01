@@ -41,9 +41,11 @@ function canUseLargeJson(request: Request, path: string): boolean {
 
 export function boundedJsonParser(
     authenticate: (request: Request) => Promise<void>,
+    authenticateNode?: (uuid: string, authorization: string | undefined) => void,
 ): RequestHandler {
     const authParser = json({ limit: '64kb', inflate: false });
     const accessParser = json({ limit: '16kb', inflate: false });
+    const nodeParser = json({ limit: 1024, inflate: false });
     const standardParser = json({ limit: STANDARD_JSON_BYTES, inflate: false });
     const largeParser = json({ limit: '100mb', inflate: false });
     let activeLargeJson = 0;
@@ -60,6 +62,16 @@ export function boundedJsonParser(
         }
         if (inPath(path, '/api/auth')) return authParser(request, response, next);
         try {
+            if (request.method === 'POST' && authenticateNode) {
+                const node =
+                    /^\/api\/nodes\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\/reconcile\/?$/.exec(
+                        path,
+                    );
+                if (node) {
+                    authenticateNode(node[1], request.headers.authorization);
+                    return nodeParser(request, response, next);
+                }
+            }
             if (!inPath(path, '/api/backend-tools')) await authenticate(request);
         } catch (error) {
             if (!(error instanceof HttpException)) {

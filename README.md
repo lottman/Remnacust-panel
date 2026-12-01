@@ -34,9 +34,9 @@ docker compose up -d --no-build --pull never
 
 | Компонент | Версия комплекта |
 | --- | --- |
-| Панель и сайт подписки | [1.1.7.142](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.142) |
+| Панель и сайт подписки | [1.1.7.143](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.143) |
 | Установщик / Docker-комплект | [1.2.178](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.178) |
-| Агент ноды | [1.1.39](https://github.com/lottman/Remnacust-node/releases/tag/v1.1.39) |
+| Агент ноды | [1.1.40](https://github.com/lottman/Remnacust-node/releases/tag/v1.1.40) |
 | Core / валидатор редактора | [1.1.22](https://github.com/lottman/Remnacust-core/releases/tag/v1.1.22), Xray v26.11.9 |
 
 Используйте согласованный комплект. Обновление панели не обновляет автоматически удалённые Node, управляемое Core или ядро Linux. Для расширенных лимитов нужна подтверждённая поддержка Node/Core, а не только номер версии в интерфейсе. [Совместимость](docs/COMPATIBILITY.md).
@@ -77,7 +77,15 @@ bash <(curl -fsSL https://raw.githubusercontent.com/lottman/Remnacust-installer/
 
 Команда скачивает последний стабильный установщик. В вопросе о версии нажмите Enter для Latest; `--version` нужен только для выбора конкретного выпуска.
 
-Скрипт спрашивает домен, способ HTTPS и установку сайта подписки. После запуска создайте администратора. Для своего reverse proxy предусмотрен `--proxy existing`. [Руководство установщика](https://github.com/lottman/Remnacust-installer#readme).
+Скрипт спрашивает домен, способ HTTPS и установку сайта подписки. Для своего reverse proxy предусмотрен `--proxy existing`. [Руководство установщика](https://github.com/lottman/Remnacust-installer#readme).
+
+Для создания первого администратора выполните команду из каталога Compose панели и вставьте полученное значение в поле **Токен настройки администратора**.
+
+```bash
+docker compose exec -T remnawave node /opt/app/dist/admin-setup-token.js
+```
+
+При раздельном запуске компонентов используйте сервис `remnawave-rest-api`.
 
 Отдельный сайт можно установить позже: `sudo remnacust install-subscription-page`. Он подключается к локальной или удалённой панели с ограниченным API-токеном. [Настройка сайта](subscription-page/README.md).
 

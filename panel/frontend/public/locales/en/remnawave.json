@@ -641,6 +641,9 @@
     "feature": {
       "generate": "Generate & copy",
       "confirm-password": "Confirm password",
+      "setup-token": "Administrator setup token",
+      "setup-token-help": "Get the token from the running panel container.",
+      "setup-token-format": "Enter the 64-character administrator setup token.",
       "sign-up": "Sign up",
       "password-copied": "Password copied",
       "password-copied-message": "Password copied to clipboard",

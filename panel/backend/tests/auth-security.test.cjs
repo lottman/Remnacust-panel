@@ -44,12 +44,15 @@ test('a failed password login never publishes the submitted password', async () 
 const { AuthRateLimitGuard } = load(path.join(root, 'src/modules/auth/auth-rate-limit.guard.ts'), {
     '@common/raw-cache': {},
 });
-function request(username = 'admin', method = 'POST', path = '') {
+function request(username = 'admin', method = 'POST', path = '', remoteAddress = '127.0.0.1', forwardedFor) {
     const headers = {};
     return {
         headers,
         switchToHttp: () => ({
-            getRequest: () => ({ method, path, body: { username }, socket: { remoteAddress: '127.0.0.1' } }),
+            getRequest: () => ({
+                method, path, body: { username }, socket: { remoteAddress },
+                headers: { 'x-forwarded-for': forwardedFor },
+            }),
             getResponse: () => ({ setHeader: (name, value) => { headers[name] = value; } }),
         }),
     };
@@ -83,6 +86,27 @@ test('rotating usernames cannot bypass the global limit; Redis failure fails clo
     const unavailable = new AuthRateLimitGuard({ incrementWithTtl: async () => { throw new Error('Redis offline'); } });
     await assert.rejects(unavailable.canActivate(request()), (e) => e.getStatus() === 503);
     assert.equal(await unavailable.canActivate(request('', 'GET')), true);
+});
+
+test('one peer rotating usernames leaves capacity for unrelated clients and methods', async () => {
+    const counters = new Map();
+    const guard = new AuthRateLimitGuard({ incrementWithTtl: async (key) => {
+        const count = (counters.get(key) ?? 0) + 1;
+        counters.set(key, count);
+        return count;
+    } });
+    const login = '/api/auth/login';
+    const proxy = '172.18.0.2';
+    for (let i = 1; i <= 30; i++) {
+        assert.equal(await guard.canActivate(request(`user-${i}`, 'POST', login, proxy, '192.0.2.1')), true);
+    }
+    for (let i = 1; i <= 100; i++) {
+        const ctx = request(`extra-${i}`, 'POST', login, proxy, `198.51.100.${i}, 192.0.2.1`);
+        await assert.rejects(guard.canActivate(ctx), error => error.getStatus() === 429);
+    }
+    assert.equal(counters.get('auth:requests:password:global'), 30);
+    assert.equal(await guard.canActivate(request('another', 'POST', login, proxy, '192.0.2.2')), true);
+    assert.equal(await guard.canActivate(request(undefined, 'GET', '/api/auth/passkey/authentication/options', proxy, '192.0.2.1')), true);
 });
 
 test('first-admin registration serializes competing requests before checking existence', async () => {

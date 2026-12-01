@@ -6,7 +6,7 @@
   "sourceArchiveSha256": "eab6fad20dfabc862c2537552e136e195de93d166c9a0bab72e408b4295eb7dc",
   "configurationSourceSha256": "01666deb53beae1df9df9fccbca8e807dc7405996cc8a368c1be6713c26e7cba",
   "dependencySecurityUpdates": {
-    "manifestSha256": "ed60b350e8422f97530acedf0b3ac8778ffac1c9249fc57df2110690eafb5c89",
+    "manifestSha256": "c7f0d8e388394faa87650973ed04e02c7c9fe27801ba647b11b7536d22076f84",
     "schemaVersion": 1,
     "policy": "official-baseline-with-security-dependency-updates",
     "upstreamVersion": "v26.11.9",
@@ -18,9 +18,9 @@
     "configurationSourceSha256": "01666deb53beae1df9df9fccbca8e807dc7405996cc8a368c1be6713c26e7cba",
     "originalGoModSha256": "05b5ec4430acb5898c9c95e3886a41b4399a4e05d605165833498432baa4ade9",
     "originalGoSumSha256": "d36f2d9ff1786fd06aa382b718375a4d50336d4d50ebcb4573110a4c1eae25fc",
-    "goModSha256": "e13b98fb2a7c05cc9e2126451353d4ac5b1ca734174dbd2b416fef6d8ab7ef40",
-    "goSumSha256": "d53d7e8f770513935d5ab87c9e6692eb565f996cdaff5500f2c14ddd2dea05f4",
-    "reviewedAt": "2026-11-14",
+    "goModSha256": "ae819b0c54db11edd9b6b7b06cefa339a0bc9ed3d4353f7fd5060db9dcf966af",
+    "goSumSha256": "fd22d65cff1c9fdcd95dbe47380c9a7d48eb7f8c33d092aa3a610e8f096845d3",
+    "reviewedAt": "2026-12-01",
     "goVersion": "go1.27.4",
     "govulncheckVersion": "v1.9.0",
     "dependencyOverrides": [
@@ -41,6 +41,16 @@
         "source": "https://go.googlesource.com/crypto/+/refs/tags/v0.59.0",
         "reports": [
           "https://pkg.go.dev/vuln/GO-2026-5932"
+        ]
+      },
+      {
+        "module": "github.com/gorilla/websocket",
+        "previousVersion": "v1.5.3",
+        "version": "v1.5.4-0.20250319132907-e064f32e3674",
+        "source": "https://github.com/gorilla/websocket/commit/e064f32e3674",
+        "reports": [
+          "https://pkg.go.dev/vuln/GO-2026-6278",
+          "https://github.com/advisories/GHSA-w67g-5rqw-f597"
         ]
       }
     ],
@@ -83,7 +93,7 @@
     "transport/internet/system_listener.go"
   ],
   "files": {
-    "default.wasm": "6ed09d11a1274d3aea22f0eea47c53005bb88d6e5cb44af7e38913e31ab83f76",
+    "default.wasm": "f543bc85e7334a97ba66a1e784fb78e223d8ac2e80b2ff5d486c11ed310203f9",
     "xray.default.schema.json": "a8ece617e6af9fdf4a46adfabad8c299c4b3b40eb5b5e9c504cf668db1d105f9",
     "xray.default.schema.cn.json": "a8ece617e6af9fdf4a46adfabad8c299c4b3b40eb5b5e9c504cf668db1d105f9"
   }

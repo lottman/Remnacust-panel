@@ -7,8 +7,10 @@ const { JwtService } = require('@nestjs/jwt');
 const load = require('./load-typescript.cjs');
 
 const session = load(path.join(__dirname, '../src/common/utils/admin-session.ts'));
+const setup = load(path.join(__dirname, '../src/modules/auth/admin-setup-token.ts'));
 const ok = (response) => ({ isOk: true, response });
-const secret = 'local-test-fixture-only';
+const secret = 'ab16'.repeat(16);
+const forbidden = { code: 'A068' };
 
 function fixture() {
     const filename = path.join(__dirname, '../src/modules/auth/auth.service.ts');
@@ -22,10 +24,11 @@ function fixture() {
     mocks['@nestjs/common'] = require('@nestjs/common');
     mocks['@common/types'] = { ok, fail: (error) => ({ isOk: false, error }) };
     mocks['@common/utils/admin-session'] = session;
+    mocks['./admin-setup-token'] = setup;
     mocks['@libs/contracts/constants'] = {
         ROLE: { ADMIN: 'ADMIN' }, CACHE_KEYS: { PASSKEY_AUTHENTICATION_CHALLENGE: (v) => v },
     };
-    mocks['@libs/contracts/constants/errors'] = { ERRORS: { FORBIDDEN: {}, LOGIN_ERROR: {} } };
+    mocks['@libs/contracts/constants/errors'] = { ERRORS: { FORBIDDEN: forbidden, LOGIN_ERROR: {} } };
     mocks['@modules/admin/queries/find-passkey-by-id-and-uuid'] = { FindPasskeyByIdAndAdminUuidQuery: class {} };
     mocks['@modules/admin/commands/update-passkey'] = { UpdatePasskeyCommand: class {} };
     mocks['@simplewebauthn/server'] = {
@@ -67,8 +70,14 @@ test('all four admin authentication paths issue claims accepted by current sessi
         }) };
         service.commandBus = { execute: async () => ok({}) };
         let args;
-        if (method === 'login' || method === 'register') {
+        if (method === 'login') {
             args = [{ username: admin.username, password: 'fixture-password' }, '127.0.0.1', 'test'];
+        } else if (method === 'register') {
+            args = [{
+                username: admin.username,
+                password: 'fixture-password',
+                setupToken: setup.deriveAdminSetupToken(secret),
+            }];
         } else if (method === 'oauth2Callback') {
             args = ['fixture-code', 'fixture-state', 'generic', '127.0.0.1', 'test'];
         } else {
@@ -98,6 +107,36 @@ test('all four admin authentication paths issue claims accepted by current sessi
         assert.equal(failed.isOk, false, method);
         assert.equal(failed.response?.accessToken, undefined);
     }
+});
+
+test('first-admin registration requires a token for the current secret before accessing storage', async () => {
+    const service = fixture();
+    const calls = [];
+    for (const method of ['getStatus', 'getAdminByUsername', 'hashPassword', 'createAdmin']) {
+        service[method] = async () => { calls.push(method); };
+    }
+
+    const credentials = { username: 'admin', password: 'fixture-password' };
+    const setupToken = setup.deriveAdminSetupToken(secret);
+    const previousSetupToken = setup.deriveAdminSetupToken('previous-app-secret-test-fixture-only');
+    assert.match(setupToken, /^[0-9a-f]{64}$/);
+    assert.equal(setup.deriveAdminSetupToken(secret), setupToken);
+    const invalidTokens = [
+        '', null, { setupToken }, [setupToken], setupToken.slice(1), `${setupToken}\n`,
+        'é'.repeat(64), secret, previousSetupToken,
+    ];
+    const rejected = { isOk: false, error: forbidden };
+    assert.deepEqual(await service.register(credentials), rejected);
+    for (const candidate of invalidTokens) {
+        assert.deepEqual(await service.register({ ...credentials, setupToken: candidate }), rejected);
+    }
+    assert.deepEqual(calls, []);
+    assert.equal(service.activeSessions.size, 0);
+
+    service.getStatus = async () => ok({ isRegisterAllowed: false });
+    assert.deepEqual(await service.register({ ...credentials, setupToken }), rejected);
+    assert.deepEqual(calls, []);
+    assert.equal(service.activeSessions.size, 0);
 });
 
 test('token issuance waits for the active-session write to finish', async () => {

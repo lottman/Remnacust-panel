@@ -20226,9 +20226,9 @@
     }
   },
   "info": {
-    "title": "Remnacust API v1.1.7.142",
+    "title": "Remnacust API v1.1.7.143",
     "description": "\nRemnacust manages Xray users, nodes, configuration profiles and subscriptions.\n\n## Resources\n* https://t.me/lottman\n* https://github.com/lottman/Remnacust-panel\n",
-    "version": "1.1.7.142",
+    "version": "1.1.7.143",
     "contact": {},
     "license": {
       "name": "AGPL-3.0",
@@ -20595,11 +20595,20 @@
             "minLength": 24,
             "maxLength": 1024,
             "pattern": "^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9]).{24,}$"
+          },
+          "setupToken": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64,
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "First administrator setup token from the running panel container",
+            "writeOnly": true
           }
         },
         "required": [
           "username",
-          "password"
+          "password",
+          "setupToken"
         ]
       },
       "RegisterResponseDto": {

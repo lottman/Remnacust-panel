@@ -31,6 +31,7 @@ import { CreateWithAdvisoryLockCommand } from '@modules/hwid-user-devices/comman
 import { DeviceAccessService } from '@modules/hwid-user-devices/device-access.service';
 import { HwidUserDeviceEntity } from '@modules/hwid-user-devices/entities/hwid-user-device.entity';
 import { CheckHwidExistsQuery } from '@modules/hwid-user-devices/queries/check-hwid-exists/check-hwid-exists.query';
+import { CountUsersDevicesQuery } from '@modules/hwid-user-devices/queries/count-users-devices/count-users-devices.query';
 import { GetUserDevicesQuery } from '@modules/hwid-user-devices/queries/get-user-devices.query';
 import { SubscriptionPageConfigService } from '@modules/subscription-page-configs/subpage-configs.service';
 import type { ISRRContext } from '@modules/subscription-response-rules/interfaces';
@@ -82,6 +83,8 @@ import { composeStatusAndHwidRemarks } from './utils/compose-status-hwid-remarks
 import { getSubscriptionRefillDate, getSubscriptionUserInfo } from './utils/get-user-info.headers';
 import { applyHostPolicyPing } from './utils/host-policy-ping';
 import { registrationBlockedRemarks } from './utils/registration-blocked-remarks';
+
+type HwidFlowMode = 'enroll' | 'read-only';
 
 @Injectable()
 export class SubscriptionService {
@@ -346,6 +349,7 @@ export class SubscriptionService {
                     user.response,
                     hwidHeaders,
                     subscriptionSettings.hwidSettings,
+                    'enroll',
                     srrContext.ip,
                 );
 
@@ -748,38 +752,29 @@ export class SubscriptionService {
                 return fail(ERRORS.FORBIDDEN);
             if (await this.deviceAccess.registrationDenied(user.id, hwidHeaders?.hwid))
                 return fail(ERRORS.FORBIDDEN);
-            let isDeviceBlocked = false;
+            let deviceExists = false;
+            let deviceBlocked = false;
             if (hwidHeaders) {
                 const device = await this.queryBus.execute(
                     new CheckHwidExistsQuery(hwidHeaders.hwid, user.id),
                 );
                 if (!device.isOk) return fail(ERRORS.INTERNAL_SERVER_ERROR);
-                isDeviceBlocked = device.response.blocked;
+                ({ exists: deviceExists, blocked: deviceBlocked } = device.response);
             }
-            const deviceStatus = isDeviceBlocked
-                ? 'BLOCKED'
-                : this.deviceAccess.enabled && hwidHeaders
-                  ? await this.deviceAccess.register(
-                        user,
-                        hwidHeaders,
-                        patchedSettingEntity.hwidSettings,
-                        requestIp,
-                    )
-                  : this.deviceAccess.enabled
-                    ? 'LEGACY'
-                    : 'OK';
-            if (deviceStatus === 'REGISTRATION_BLOCKED') return fail(ERRORS.FORBIDDEN);
-            if (deviceStatus === 'NODE_ERROR') return fail(ERRORS.INTERNAL_SERVER_ERROR);
-            const renderUser =
-                this.deviceAccess.enabled && hwidHeaders && deviceStatus === 'OK'
-                    ? (Object.assign(
-                          Object.create(Object.getPrototypeOf(user)),
-                          user,
-                          this.deviceAccess.credentials(user.id, hwidHeaders.hwid, user.vlessUuid),
-                      ) as UserEntity)
-                    : user;
+            const personalDevice = this.deviceAccess.enabled ? hwidHeaders : null;
+            const renderUser = Object.assign(
+                Object.create(Object.getPrototypeOf(user)),
+                user,
+                personalDevice && deviceExists && !deviceBlocked
+                    ? this.deviceAccess.credentials(user.id, personalDevice.hwid, user.vlessUuid)
+                    : {},
+            ) as UserEntity;
             Object.defineProperty(renderUser, 'hostIdentityContext', {
-                value: { hwid: hwidHeaders?.hwid ?? null, parentVlessUuid: user.vlessUuid },
+                value: {
+                    hwid: hwidHeaders?.hwid ?? null,
+                    parentVlessUuid: user.vlessUuid,
+                    preview: true,
+                },
                 configurable: true,
             });
 
@@ -789,33 +784,27 @@ export class SubscriptionService {
                 user,
                 patchedSettingEntity,
                 false,
-                deviceStatus === 'BLOCKED'
-                    ? this.getBlockedHwidRemarks(user, patchedSettingEntity)
-                    : undefined,
+                deviceBlocked ? this.getBlockedHwidRemarks(user, patchedSettingEntity) : undefined,
             );
 
-            if (deviceStatus === 'BLOCKED' || deviceStatus === 'LIMIT_REACHED') {
+            if (deviceBlocked) {
                 hwidCheckup = {
                     subscriptionAllowed: false,
-                    maxDeviceReached: deviceStatus === 'LIMIT_REACHED',
+                    maxDeviceReached: false,
                     hwidNotSupported: false,
                     limitBypassed: false,
-                    deviceBlocked: deviceStatus === 'BLOCKED',
+                    deviceBlocked: true,
                 };
-                headers[
-                    deviceStatus === 'BLOCKED' ? 'x-hwid-blocked' : 'x-hwid-max-devices-reached'
-                ] = 'true';
-                if (deviceStatus === 'BLOCKED') {
-                    const announcement = TemplateEngine.formatWithUser(
-                        this.getBlockedHwidRemarks(user, patchedSettingEntity)[0],
-                        user,
-                        patchedSettingEntity,
-                        this.subPublicDomain,
-                    )
-                        .trim()
-                        .slice(0, 500);
-                    headers.announce = `base64:${Buffer.from(announcement, 'utf8').toString('base64')}`;
-                }
+                headers['x-hwid-blocked'] = 'true';
+                const announcement = TemplateEngine.formatWithUser(
+                    this.getBlockedHwidRemarks(user, patchedSettingEntity)[0],
+                    user,
+                    patchedSettingEntity,
+                    this.subPublicDomain,
+                )
+                    .trim()
+                    .slice(0, 500);
+                headers.announce = `base64:${Buffer.from(announcement, 'utf8').toString('base64')}`;
             }
 
             if (!hwidCheckup && patchedSettingEntity.hwidSettings.enabled) {
@@ -823,7 +812,7 @@ export class SubscriptionService {
                     user,
                     hwidHeaders,
                     patchedSettingEntity.hwidSettings,
-                    requestIp,
+                    'read-only',
                 );
 
                 if (!hwidCheckupResult.isOk) {
@@ -862,8 +851,20 @@ export class SubscriptionService {
 
                     headers['x-hwid-limit'] = 'true'; // v2rayTUN
                 }
-            } else {
-                void this.checkAndUpsertHwidUserDevice(user, hwidHeaders, requestIp);
+            }
+
+            if (
+                personalDevice &&
+                !deviceExists &&
+                (!hwidCheckup || hwidCheckup.subscriptionAllowed)
+            ) {
+                hwidCheckup = {
+                    subscriptionAllowed: false,
+                    maxDeviceReached: false,
+                    hwidNotSupported: false,
+                    limitBypassed: hwidCheckup?.limitBypassed ?? false,
+                    deviceBlocked: false,
+                };
             }
 
             let subscription: ResolvedProxyConfig[] | undefined;
@@ -1608,24 +1609,29 @@ export class SubscriptionService {
         user: UserEntity,
         hwidHeaders: HwidHeaders | null,
         hwidSettings: THwidSettings,
+        flowMode: HwidFlowMode,
         requestIp?: string,
     ): Promise<TResult<IHwidCheckupResult>> {
         try {
             if (user.hwidDeviceLimit === 0) {
                 if (hwidHeaders !== null) {
-                    await this.usersQueuesService.checkAndUpsertHwidDevice({
-                        hwid: hwidHeaders.hwid,
-                        userId: user.id.toString(),
-                        platform: hwidHeaders.platform,
-                        osVersion: hwidHeaders.osVersion,
-                        deviceModel: hwidHeaders.deviceModel,
-                        userAgent: hwidHeaders.userAgent,
-                        requestIp,
-                    });
+                    if (flowMode === 'enroll') {
+                        await this.usersQueuesService.checkAndUpsertHwidDevice({
+                            hwid: hwidHeaders.hwid,
+                            userId: user.id.toString(),
+                            platform: hwidHeaders.platform,
+                            osVersion: hwidHeaders.osVersion,
+                            deviceModel: hwidHeaders.deviceModel,
+                            userAgent: hwidHeaders.userAgent,
+                            requestIp,
+                        });
+                    }
 
                     const blockedResult = await this.queryBus.execute(
                         new CheckHwidExistsQuery(hwidHeaders.hwid, user.id),
                     );
+
+                    if (flowMode === 'read-only' && !blockedResult.isOk) return blockedResult;
 
                     if (
                         blockedResult.isOk &&
@@ -1665,15 +1671,17 @@ export class SubscriptionService {
             );
 
             if (existsResult.isOk && existsResult.response.exists) {
-                await this.usersQueuesService.checkAndUpsertHwidDevice({
-                    hwid: hwidHeaders.hwid,
-                    userId: user.id.toString(),
-                    platform: hwidHeaders.platform,
-                    osVersion: hwidHeaders.osVersion,
-                    deviceModel: hwidHeaders.deviceModel,
-                    userAgent: hwidHeaders.userAgent,
-                    requestIp,
-                });
+                if (flowMode === 'enroll') {
+                    await this.usersQueuesService.checkAndUpsertHwidDevice({
+                        hwid: hwidHeaders.hwid,
+                        userId: user.id.toString(),
+                        platform: hwidHeaders.platform,
+                        osVersion: hwidHeaders.osVersion,
+                        deviceModel: hwidHeaders.deviceModel,
+                        userAgent: hwidHeaders.userAgent,
+                        requestIp,
+                    });
+                }
 
                 return ok({
                     subscriptionAllowed: !existsResult.response.blocked,
@@ -1681,6 +1689,23 @@ export class SubscriptionService {
                     hwidNotSupported: false,
                     limitBypassed: false,
                     deviceBlocked: !!existsResult.response.blocked,
+                });
+            }
+
+            const deviceLimit = user.hwidDeviceLimit ?? hwidSettings.fallbackDeviceLimit;
+            if (flowMode === 'read-only') {
+                if (!existsResult.isOk) return existsResult;
+                const count = await this.queryBus.execute<CountUsersDevicesQuery, TResult<number>>(
+                    new CountUsersDevicesQuery(user.id),
+                );
+                if (!count.isOk) return count;
+                const maxDeviceReached = count.response >= deviceLimit;
+                return ok({
+                    subscriptionAllowed: !maxDeviceReached,
+                    maxDeviceReached,
+                    hwidNotSupported: false,
+                    limitBypassed: false,
+                    deviceBlocked: false,
                 });
             }
 
@@ -1695,7 +1720,7 @@ export class SubscriptionService {
                         userAgent: hwidHeaders.userAgent,
                         requestIp,
                     }),
-                    user.hwidDeviceLimit ?? hwidSettings.fallbackDeviceLimit,
+                    deviceLimit,
                 ),
             );
 

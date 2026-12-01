@@ -24,6 +24,14 @@ export namespace RegisterCommand {
                 /^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9]).{24,}$/,
                 'Password must contain uppercase and lowercase letters and numbers, and be at least 24 characters long.',
             ),
+        setupToken: z
+            .string()
+            .regex(/^[0-9a-f]{64}$/, 'Enter the 64-character administrator setup token.')
+            .length(64)
+            .meta({
+                description: 'First administrator setup token from the running panel container',
+                writeOnly: true,
+            }),
     });
 
     export const ResponseSchema = z.object({

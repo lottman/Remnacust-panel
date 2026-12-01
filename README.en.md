@@ -34,9 +34,9 @@ The bundle for this panel version. Components use separate version numbers; publ
 
 | Component | Bundle version |
 | --- | --- |
-| Panel and subscription website | [1.1.7.142](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.142) |
+| Panel and subscription website | [1.1.7.143](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.143) |
 | Installer / Docker bundle | [1.2.178](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.178) |
-| Node agent | [1.1.39](https://github.com/lottman/Remnacust-node/releases/tag/v1.1.39) |
+| Node agent | [1.1.40](https://github.com/lottman/Remnacust-node/releases/tag/v1.1.40) |
 | Core / editor validator | [1.1.22](https://github.com/lottman/Remnacust-core/releases/tag/v1.1.22), Xray v26.11.9 |
 
 Use a matching bundle. Updating the panel does not automatically update remote Node, managed Core or the Linux kernel. Advanced limits depend on confirmed Node/Core capabilities, not just the displayed version. [Compatibility](docs/COMPATIBILITY.md).
@@ -77,7 +77,15 @@ bash <(curl -fsSL https://raw.githubusercontent.com/lottman/Remnacust-installer/
 
 The command downloads the latest stable installer. Press Enter at the version prompt to select Latest; `--version` is only needed to pin a specific release.
 
-The installer asks for the domain, HTTPS method and whether to install the subscription website. Create an administrator after startup. Use `--proxy existing` for your own reverse proxy. Installer prompts currently use Russian; command names are unchanged. [Installer guide](https://github.com/lottman/Remnacust-installer/blob/main/README.en.md).
+The installer asks for the domain, HTTPS method and whether to install the subscription website. Use `--proxy existing` for your own reverse proxy. Installer prompts currently use Russian; command names are unchanged. [Installer guide](https://github.com/lottman/Remnacust-installer/blob/main/README.en.md).
+
+To create the first administrator, run this from the panel's Compose directory and paste the printed value into **Administrator setup token** on the registration form.
+
+```bash
+docker compose exec -T remnawave node /opt/app/dist/admin-setup-token.js
+```
+
+In the split deployment, use the `remnawave-rest-api` service.
 
 Add a separate website later with `sudo remnacust install-subscription-page`. It connects to a local or remote panel using a restricted API token. [Website setup](subscription-page/README.en.md).
 

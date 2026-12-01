@@ -7,7 +7,8 @@ const { registrationErrors, generateRegistrationPassword } = load(
     path.join(__dirname, '../src/features/auth/register-form/registration.ts'),
     { '@remnawave/backend-contract': { RegisterCommand } },
 );
-const valid = (password) => ({ username: 'admin', password, confirmPassword: password });
+const setupToken = 'a1'.repeat(32);
+const valid = (password) => ({ username: 'admin', password, confirmPassword: password, setupToken });
 
 test('registration enforces the server contract before sending a request', () => {
     for (const password of ['ShortPass12345', 'a'.repeat(24), 'A'.repeat(24), 'aA'.repeat(12), 'a1'.repeat(12), 'A1'.repeat(12)]) {
@@ -22,6 +23,24 @@ test('registration enforces the server contract before sending a request', () =>
     });
     assert.equal(registrationErrors({ ...valid(password), username: 'x'.repeat(257) }).username, 'register-form.feature.username-too-long');
     assert.equal(registrationErrors(valid(password + 'x'.repeat(1024))).password, 'register-form.feature.password-too-long');
+});
+
+test('the setup token is required and must be 64 lowercase hexadecimal characters', () => {
+    const values = valid('aA1' + 'x'.repeat(21));
+    const invalidTokens = [
+        undefined, '', null, [setupToken], 'a'.repeat(63), 'a'.repeat(63) + '\n',
+        setupToken.toUpperCase(), setupToken + '0', 'z'.repeat(64),
+    ];
+    for (const candidate of invalidTokens) {
+        const invalid = { ...values, setupToken: candidate };
+        assert.equal(RegisterCommand.RequestBodySchema.safeParse(invalid).success, false);
+        assert.deepEqual(registrationErrors(invalid), {
+            setupToken: 'register-form.feature.setup-token-format',
+        });
+    }
+    assert.deepEqual(RegisterCommand.RequestBodySchema.parse(values), {
+        username: values.username, password: values.password, setupToken,
+    });
 });
 
 test('every generated password meets the server contract, including a deterministic random source', () => {

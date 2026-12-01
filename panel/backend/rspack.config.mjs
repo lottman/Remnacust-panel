@@ -51,6 +51,7 @@ function buildEntry() {
         processors: './src/bin/processors/processors.ts',
         scheduler: './src/bin/scheduler/scheduler.ts',
         cli: './src/bin/cli/cli.ts',
+        'admin-setup-token': './src/bin/admin-setup-token.ts',
         'database-compatibility': './src/bin/database-compatibility.ts',
         seed: './prisma/seed/config.seed.ts',
     };

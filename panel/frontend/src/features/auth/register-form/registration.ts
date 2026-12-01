@@ -1,13 +1,14 @@
 import { RegisterCommand } from '@remnawave/backend-contract'
 
 export const REGISTRATION_PASSWORD_LENGTH = 32
-export type RegistrationValues = { username: string; password: string; confirmPassword: string }
+export type RegistrationValues = RegisterCommand.RequestBody & { confirmPassword: string }
 export type RegistrationMessage =
     | 'register-form.feature.username-required'
     | 'register-form.feature.username-too-long'
     | 'register-form.feature.password-requirements'
     | 'register-form.feature.password-too-long'
     | 'register-form.feature.passwords-do-not-match'
+    | 'register-form.feature.setup-token-format'
 
 export function registrationErrors(values: RegistrationValues) {
     const errors: Partial<Record<keyof RegistrationValues, RegistrationMessage>> = {}
@@ -24,6 +25,8 @@ export function registrationErrors(values: RegistrationValues) {
                     issue.code === 'too_big'
                         ? 'register-form.feature.password-too-long'
                         : 'register-form.feature.password-requirements'
+            } else if (issue.path[0] === 'setupToken') {
+                errors.setupToken = 'register-form.feature.setup-token-format'
             }
         }
     }

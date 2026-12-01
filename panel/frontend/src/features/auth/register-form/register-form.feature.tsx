@@ -32,7 +32,8 @@ export const RegisterFormFeature = () => {
         initialValues: {
             username: '',
             password: '',
-            confirmPassword: ''
+            confirmPassword: '',
+            setupToken: ''
         }
     })
 
@@ -97,7 +98,8 @@ export const RegisterFormFeature = () => {
         register({
             variables: {
                 username: variables.username,
-                password: variables.password
+                password: variables.password,
+                setupToken: variables.setupToken
             }
         })
     })
@@ -118,6 +120,21 @@ export const RegisterFormFeature = () => {
                 />
 
                 <Stack mt="md">
+                    <PasswordInput
+                        label={t('register-form.feature.setup-token')}
+                        description={t('register-form.feature.setup-token-help')}
+                        autoComplete="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        readOnly={isLoading}
+                        visibilityToggleButtonProps={{
+                            'aria-label': t('design-ui.toggle-password')
+                        }}
+                        required
+                        size="md"
+                        {...form.getInputProps('setupToken')}
+                    />
+
                     <PasswordInput
                         label={t('common.field.password')}
                         placeholder={t('common.field.password')}

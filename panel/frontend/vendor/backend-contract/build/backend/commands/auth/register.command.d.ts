@@ -6,6 +6,7 @@ export declare namespace RegisterCommand {
     const RequestBodySchema: z.ZodObject<{
         username: z.ZodString;
         password: z.ZodString;
+        setupToken: z.ZodString;
     }, z.core.$strip>;
     const ResponseSchema: z.ZodObject<{
         response: z.ZodObject<{

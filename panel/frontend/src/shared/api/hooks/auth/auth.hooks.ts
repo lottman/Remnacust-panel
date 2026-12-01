@@ -56,7 +56,7 @@ export const useRegister = createMutationHook({
                 message:
                     error instanceof ZodError
                         ? error.issues.every((issue) =>
-                              ['username', 'password'].includes(String(issue.path[0]))
+                              ['username', 'password', 'setupToken'].includes(String(issue.path[0]))
                           )
                             ? i18next.t('register-form.feature.check-fields')
                             : i18next.t('requestErrors.invalidResponse')

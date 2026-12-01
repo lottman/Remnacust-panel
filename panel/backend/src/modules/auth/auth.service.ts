@@ -44,6 +44,7 @@ import { GetPasskeysByAdminUuidQuery } from '@modules/admin/queries/get-passkeys
 import { RemnawaveSettingsEntity } from '@modules/remnawave-settings/entities';
 import { GetCachedRemnawaveSettingsQuery } from '@modules/remnawave-settings/queries/get-cached-remnawave-settings';
 
+import { isValidAdminSetupToken } from './admin-setup-token';
 import { VerifyPasskeyAuthenticationBodyDto } from './dtos';
 import { ILogin, IRegister } from './interfaces';
 import {
@@ -172,7 +173,11 @@ export class AuthService {
         }>
     > {
         try {
-            const { username, password } = dto;
+            const { username, password, setupToken } = dto;
+
+            if (!isValidAdminSetupToken(setupToken, this.jwtSecret)) {
+                return fail(ERRORS.FORBIDDEN);
+            }
 
             const statusResponse = await this.getStatus();
 

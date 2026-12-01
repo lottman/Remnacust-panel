@@ -3,6 +3,7 @@ const fs=require('node:fs');const path=require('node:path');const {createRequire
 const ts=require('typescript');const {Module}=require('@nestjs/common');const {NestFactory}=require('@nestjs/core');
 const {CommandBus,QueryBus}=require('@nestjs/cqrs');const {EventEmitter2}=require('@nestjs/event-emitter');
 class AxiosService{}class HostPolicyService{}class RawCacheService{}class NodesQueuesService{}class PortPlanLeaseService{}
+class NodeDeliveryRetryableError extends Error {}
 class PrismaService{}
 const {XrayModeService}=require('./load-typescript.cjs')(path.join(__dirname,'../src/common/xray-mode/xray-mode.service.ts'),{'@common/database/prisma.service':{PrismaService}});
 function metadata(relative,overrides={}){
@@ -13,7 +14,7 @@ function metadata(relative,overrides={}){
         '@common/raw-cache':{RawCacheService},'./nodes-queues.service':{NodesQueuesService},'@queue/_nodes':{NodesQueuesService},
         '@common/xray-mode/xray-mode.service':{XrayModeService},
         '@queue/queue.enum':{QUEUES_NAMES:{NODES:{START:'start-test'}}},'../../queue.enum':{QUEUES_NAMES:{NODES:{START_ALL_BY_PROFILE:'profile-test'}}},
-        './port-plan-lease.service':{PortPlanLeaseService},'../port-plan-lease.service':{PortPlanLeaseService},'./constants/nodes-job-name.constant':{},'../constants':{},...overrides});
+        './port-plan-lease.service':{PortPlanLeaseService,NodeDeliveryRetryableError},'../port-plan-lease.service':{PortPlanLeaseService},'./constants/nodes-job-name.constant':{},'../constants':{},...overrides});
     const output=ts.transpileModule(text,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,experimentalDecorators:true,emitDecoratorMetadata:true,esModuleInterop:true}}).outputText;
     new Function('require','module','exports',output)(id=>Object.hasOwn(mocks,id)?mocks[id]:local(id),ref,ref.exports);
     return ref.exports;

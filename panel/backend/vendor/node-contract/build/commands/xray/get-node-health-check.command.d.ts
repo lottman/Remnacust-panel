@@ -5,6 +5,7 @@ export declare namespace GetNodeHealthCheckCommand {
         response: z.ZodObject<{
             isAlive: z.ZodBoolean;
             xrayInternalStatusCached: z.ZodBoolean;
+            coreManagementBusy: z.ZodOptional<z.ZodBoolean>;
             xrayVersion: z.ZodNullable<z.ZodString>;
             nodeVersion: z.ZodString;
             pluginSyncAckSupported: z.ZodOptional<z.ZodBoolean>;

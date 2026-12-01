@@ -249,6 +249,26 @@ test('temporary reset contention followed by fresh stats never clears live telem
     assert.equal(attempts, 2);
 });
 
+test('confirmed management contention across both checks preserves telemetry and does not enqueue a start', async () => {
+    for (const connected of [true, false]) {
+        const f = fixture({ code: 'NODE_HTTP_503', connected, cachedCore: false });
+        const health = f.worker.axios.getNodeHealth;
+        f.worker.axios.getNodeHealth = async (options) => {
+            const result = await health(options);
+            return { ...result, response: { ...result.response, coreManagementBusy: true } };
+        };
+        await poll(f);
+        assert.equal(f.state.isConnected, connected);
+        assert.equal(
+            f.writes.some((row) => typeof row.isConnected === 'boolean'),
+            false,
+        );
+        assert.deepEqual(f.deleted, []);
+        assert.deepEqual(f.starts, []);
+        assert(f.records.some((record) => record.status === 'retry'));
+    }
+});
+
 test('busy route admission during the contention retry leaves the node untouched', async () => {
     const f = fixture({ code: 'NODE_HTTP_503', connected: true, cachedCore: false });
     const unavailable = f.worker.axios.getSystemStats;

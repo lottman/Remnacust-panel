@@ -10,6 +10,7 @@ var GetNodeHealthCheckCommand;
         response: zod_1.z.object({
             isAlive: zod_1.z.boolean(),
             xrayInternalStatusCached: zod_1.z.boolean(),
+            coreManagementBusy: zod_1.z.boolean().optional(),
             xrayVersion: zod_1.z.string().nullable(),
             nodeVersion: zod_1.z.string(),
             pluginSyncAckSupported: zod_1.z.boolean().optional(),

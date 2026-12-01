@@ -124,7 +124,9 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
                             )) === null
                         )
                             return;
-                        const coreStopped = health.response.xrayInternalStatusCached === false;
+                        const coreStopped =
+                            health.response.xrayInternalStatusCached === false &&
+                            health.response.coreManagementBusy !== true;
                         if (coreStopped || controlRevision !== undefined) {
                             const updated = await this.commandBus.execute(
                                 this.healthUpdate(

@@ -91,6 +91,9 @@ export const NodeCardWidget = memo((props: IProps) => {
     }
     const percentage = calcPercentage()
     const fallbackProgress = node.isTrafficTrackingActive && node.trafficLimitBytes === 0
+    const resetDays = getNodeResetDaysUtil(
+        node.isTrafficTrackingActive ? node.trafficResetDay : null
+    )
 
     const connectionStatus = getNodeStatus(node)
     const preferredAddress = getPreferredNodeControlAddress(node)
@@ -323,14 +326,14 @@ export const NodeCardWidget = memo((props: IProps) => {
 
                         <div className={classes.statusContainer}>
                             <Flex align="center" gap="xs" justify="space-between">
-                                {node.isTrafficTrackingActive ? (
+                                {resetDays !== null ? (
                                     <Flex align="center" gap={4}>
                                         <PiArrowsCounterClockwise
                                             className={classes.icon}
                                             size={14}
                                         />
                                         <Text c="dimmed" size="sm">
-                                            {getNodeResetDaysUtil(node.trafficResetDay ?? 1)}
+                                            {resetDays}
                                         </Text>
                                     </Flex>
                                 ) : (
@@ -642,11 +645,11 @@ export const NodeCardWidget = memo((props: IProps) => {
                     />
 
                     <Flex align="center" justify="space-between" mt="xs">
-                        {node.isTrafficTrackingActive ? (
+                        {resetDays !== null ? (
                             <Flex align="center" gap={4}>
                                 <PiArrowsCounterClockwise className={classes.icon} size={12} />
                                 <Text c="dimmed" size="xs">
-                                    {getNodeResetDaysUtil(node.trafficResetDay ?? 1)}
+                                    {resetDays}
                                 </Text>
                             </Flex>
                         ) : (

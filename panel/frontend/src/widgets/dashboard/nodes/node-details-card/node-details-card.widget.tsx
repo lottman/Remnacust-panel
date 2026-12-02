@@ -62,6 +62,9 @@ export const NodeDetailsCardWidget = memo((props: IProps) => {
     const { t } = useTranslation()
     const connectionStatus = getNodeStatus(node)
     const healthLevel = getNodeHealth(node).level
+    const resetDays = getNodeResetDaysUtil(
+        node.isTrafficTrackingActive ? node.trafficResetDay : null
+    )
 
     const mutationParams = {
         route: {
@@ -384,15 +387,14 @@ export const NodeDetailsCardWidget = memo((props: IProps) => {
                         value={trafficData.isUnlimited ? 100 : trafficData.percentage}
                     />
 
-                    {node.isTrafficTrackingActive && node.trafficResetDay && (
+                    {resetDays !== null && (
                         <Group gap={4} justify="center" mt={6}>
                             <PiArrowsCounterClockwise
                                 color="var(--mantine-color-dimmed)"
                                 size={12}
                             />
                             <Text c="dimmed" size="xs">
-                                {t('node-stats.card.traffic-refill-in-days')}{' '}
-                                {getNodeResetDaysUtil(node.trafficResetDay)}
+                                {t('node-stats.card.traffic-refill-in-days')} {resetDays}
                             </Text>
                         </Group>
                     )}

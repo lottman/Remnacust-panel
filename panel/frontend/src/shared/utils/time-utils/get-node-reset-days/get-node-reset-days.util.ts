@@ -2,28 +2,16 @@
 /* eslint-disable @stylistic/indent */
 import dayjs from 'dayjs'
 
-export function getNodeResetDaysUtil(targetDay: number): number {
-    const today = dayjs()
+export function getNodeResetDaysUtil(targetDay: null | number | undefined): null | number {
+    if (!targetDay || targetDay < 0 || targetDay > 31) return null
 
-    const targetThisMonth = today.date(targetDay)
-    const targetNextMonth = today.add(1, 'month').date(targetDay)
+    const today = dayjs().startOf('day')
+    const resetThisMonth = today.date(Math.min(targetDay, today.daysInMonth()))
+    if (!resetThisMonth.isBefore(today)) return resetThisMonth.diff(today, 'day')
 
-    const correctedThisMonth = targetThisMonth.isValid() ? targetThisMonth : today.endOf('month')
-    const correctedNextMonth = targetNextMonth.isValid()
-        ? targetNextMonth
-        : today.add(1, 'month').endOf('month')
-
-    const daysToThisMonth = correctedThisMonth.diff(today, 'day')
-    const daysToNextMonth = correctedNextMonth.diff(today, 'day')
-
-    const targetDate =
-        daysToThisMonth < 0
-            ? correctedNextMonth
-            : daysToThisMonth < daysToNextMonth
-              ? correctedThisMonth
-              : correctedNextMonth
-
-    return targetDate.diff(today, 'day')
+    const nextMonth = today.add(1, 'month')
+    const resetNextMonth = nextMonth.date(Math.min(targetDay, nextMonth.daysInMonth()))
+    return resetNextMonth.diff(today, 'day')
 }
 
 export function getNodeResetPeriodUtil(targetDay: number): string {

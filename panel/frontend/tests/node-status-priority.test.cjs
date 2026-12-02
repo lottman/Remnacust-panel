@@ -6,6 +6,8 @@ const vm = require('node:vm')
 const ts = require('typescript')
 const React = require('react')
 const { createInstance } = require('i18next')
+const dayjs = require('dayjs')
+const { PiArrowsCounterClockwise } = require('react-icons/pi')
 
 const root = path.join(__dirname, '../src')
 const compiled = new Map()
@@ -29,6 +31,25 @@ function load(file, mocks = {}) {
     return exports
 }
 
+const resetDaysFor = date => load(
+    'shared/utils/time-utils/get-node-reset-days/get-node-reset-days.util.ts',
+    { dayjs: () => dayjs(date) }
+).getNodeResetDaysUtil
+const timeUtils = {
+    getNodeResetDaysUtil: resetDaysFor('2026-02-27T12:00:00'),
+    getXrayUptimeUtil: value => `${value}s`
+}
+
+test('reset countdown skips unscheduled nodes and uses the last available day of a short month', () => {
+    const february = resetDaysFor('2026-02-27T12:00:00')
+    for (const resetDay of [0, null, undefined, -1, 32]) assert.equal(february(resetDay), null)
+    assert.equal(february(31), 1)
+    assert.equal(february(27), 0)
+    assert.equal(february(26), 27)
+    assert.equal(resetDaysFor('2028-02-28T12:00:00')(31), 1)
+    assert.equal(resetDaysFor('2026-01-31T12:00:00')(30), 28)
+})
+
 const health = load('shared/utils/node-health.ts')
 const policy = load('shared/utils/node-policy-status.ts')
 const billing = load('widgets/dashboard/nodes/node-billing-status.tsx', {
@@ -49,6 +70,23 @@ function content(node) {
     if (Array.isArray(node)) return node.map(content).join('')
     if (node && typeof node === 'object') return content(node.props?.children)
     return typeof node === 'string' || typeof node === 'number' ? String(node) : ''
+}
+const resetCases = [
+    [false, 31, null], [true, null, null], [true, 0, null], [true, 31, 1], [true, 27, 0]
+]
+function assertTrafficReset(result, expected) {
+    const reset = descendants(result).find(element =>
+        React.Children.toArray(element.props?.children).some(child => child.type === PiArrowsCounterClockwise)
+    )
+    if (expected === null) {
+        assert.ok(!reset, 'a node without a reset schedule has no countdown icon')
+        return
+    }
+
+    assert.ok(reset, 'a scheduled reset has a countdown icon')
+    const label = React.Children.toArray(reset.props.children).at(-1)
+    const value = label.props.children
+    assert.equal(Array.isArray(value) ? value.at(-1) : value, expected)
 }
 function badges(t = key => key, days) {
     const mocks = { 'react-i18next': { useTranslation: () => ({ t }) },
@@ -150,7 +188,7 @@ test('node details icon follows disabled, connecting, diagnostics and limited re
         '@shared/ui/overlays/base-overlay-header': { BaseOverlayHeader: 'header' },
         '@shared/ui/section-card': { SectionCard: { Root: 'section', Section: 'section' } },
         '@shared/utils/bytes': { prettifyBytesUtil: String },
-        '@shared/utils/time-utils': { getNodeResetDaysUtil: () => 0, getXrayUptimeUtil: value => `${value}s` },
+        '@shared/utils/time-utils': timeUtils,
         '@shared/utils/node-policy-status': policy, '@shared/utils/node-health': health,
         'json-edit-react': { JsonViewer: 'json' }, '@json-edit-react/themes': {},
         './node-details-card.module.css': { __esModule: true, default: {} }
@@ -172,6 +210,11 @@ test('node details icon follows disabled, connecting, diagnostics and limited re
             assert(!content(result).includes('0s'))
             for (const invalid of ['NaNs', 'Infinitys', '-1s']) assert(!content(result).includes(invalid))
         }
+    }
+    for (const [isTrafficTrackingActive, trafficResetDay, expected] of resetCases) {
+        memoCursor = 0
+        const result = NodeDetailsCardWidget.type({ node: { ...base, isTrafficTrackingActive, trafficResetDay } })
+        assertTrafficReset(result, expected)
     }
 })
 
@@ -246,11 +289,18 @@ test('card stripe and uptime text distinguish confirmed, unconfirmed and offline
         '@shared/ui/provider-tags/provider-tags': { ProviderTags: 'tags' },
         '@shared/utils/bytes': { prettifyBytesUtil: String, prettySiRealtimeBytesUtil: String },
         '@shared/utils/node-policy-status': policy,
-        '@shared/utils/time-utils': { getNodeResetDaysUtil: () => 0, getXrayUptimeUtil: value => `${value}s` },
+        '@shared/utils/time-utils': timeUtils,
         '../node-status-badge': { NodeStatusBadgeWidget: 'status' },
         './NodeCard.module.css': { __esModule: true, default: {} }
     })
     for (const isMobile of [false, true]) {
+        for (const [isTrafficTrackingActive, trafficResetDay, expected] of resetCases) {
+            const element = NodeCardWidget.type({
+                node: { ...base, isTrafficTrackingActive, trafficResetDay }, index: 0,
+                isMobile, disableReordering: true, integrationNameByUuid: new Map()
+            })
+            assertTrafficReset(element, expected)
+        }
         for (const [flags, expected] of [
             [{ xrayUptime: 321 }, 'connected'], [{}, 'limited'], [{ xrayUptime: NaN }, 'limited'],
             [{ lastStatusMessage: upgrade }, 'upgrade-required'],

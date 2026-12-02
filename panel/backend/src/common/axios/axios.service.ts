@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import http from 'node:http';
 import https from 'node:https';
 import { isIP } from 'node:net';
+import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { constants as zlibConstants, zstdCompress, ZstdOptions } from 'node:zlib';
 
@@ -121,6 +122,17 @@ const ZSTD_HEADERS: RawAxiosRequestHeaders = { 'Content-Encoding': 'zstd' };
 type NodeCallResult<T> = TResult<T> & { nodeControlRevision?: string };
 type NodeVersionResult = NodeCallResult<string> & { strictPluginAck?: boolean };
 type NodeRequestOpts = INodeRequestOpts & { nodeControlRevision?: string };
+
+function isCoreManagementBusy(error: unknown): boolean {
+    return (
+        error instanceof AxiosError &&
+        error.response?.status === 503 &&
+        error.response.data?.statusCode === 503 &&
+        error.response.data?.error === 'Service Unavailable' &&
+        error.response.data?.message ===
+            'Core configuration is changing; retry after synchronization'
+    );
+}
 
 const zstdCompressAsync = promisify(zstdCompress);
 
@@ -810,10 +822,44 @@ export class AxiosService {
                 throw new Error('Node request deadline exceeded before dispatch');
             dispatched = true;
 
-            const response: AxiosResponse<TResponse> =
-                method === 'get'
-                    ? await this.axiosInstance.get<TResponse>(url, config)
-                    : await this.axiosInstance.post<TResponse>(url, body, config);
+            const retryUserWrite =
+                method === 'post' &&
+                ((label === 'ADD USER' && path === AddUserCommand.url) ||
+                    (label === 'DELETE USER' && path === RemoveUserCommand.url) ||
+                    (label === 'DELETE LEGACY USER' && path === RemoveUserCommand.url));
+            let response: AxiosResponse<TResponse>;
+            for (let attempt = 0; ; attempt++) {
+                try {
+                    response =
+                        method === 'get'
+                            ? await this.axiosInstance.get<TResponse>(url, config)
+                            : await this.axiosInstance.post<TResponse>(url, body, config);
+                    break;
+                } catch (error) {
+                    const retryDelay = 75 * 2 ** attempt + Math.floor(Math.random() * 75);
+                    if (
+                        !retryUserWrite ||
+                        attempt >= 2 ||
+                        deadline - Date.now() <= retryDelay ||
+                        !isCoreManagementBusy(error)
+                    )
+                        throw error;
+                    await delay(retryDelay);
+                    if (
+                        registered &&
+                        this.routeRegistry &&
+                        !(await this.routeRegistry.isCurrent(
+                            registered,
+                            allowDisabled,
+                            Math.max(1, deadline - Date.now()),
+                        ))
+                    )
+                        throw new NodeRouteBusyError(
+                            'Node connection configuration changed before retry',
+                        );
+                    if (Date.now() >= deadline) throw error;
+                }
+            }
 
             if (
                 !response.data ||
@@ -907,11 +953,7 @@ export class AxiosService {
                 if (
                     label === 'START XRAY' &&
                     path === StartXrayCommand.url &&
-                    error.response?.status === 503 &&
-                    error.response.data?.statusCode === 503 &&
-                    error.response.data?.error === 'Service Unavailable' &&
-                    error.response.data?.message ===
-                        'Core configuration is changing; retry after synchronization'
+                    isCoreManagementBusy(error)
                 ) {
                     return {
                         isOk: false,

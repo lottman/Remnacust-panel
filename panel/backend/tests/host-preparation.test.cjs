@@ -295,3 +295,25 @@ test('a burst of distinct subscribers keeps node work bounded without delaying d
         assert.equal(f.service.preparing.size, 0);
     } finally { gate.resolve(); await Promise.all(f.service.preparing.values()); }
 });
+
+test('one node processes each device credential before the next write', async () => {
+    const f = fixture();
+    f.nodes[1].isDisabled = true;
+    const { hosts } = await f.policies.scopes();
+    hosts[1].boundNodes = ['online'];
+    f.identities[1].hwid = 'device';
+
+    let calls = 0;
+    let active = false;
+    f.axios.addUser = async () => {
+        calls++;
+        if (active) return { isOk: false, code: 'NODE_HTTP_503' };
+        active = true;
+        await new Promise((resolve) => setImmediate(resolve));
+        active = false;
+        return { isOk: true, response: { success: true } };
+    };
+
+    assert.equal(await f.service.synchronizeUser(1n, 'device'), true);
+    assert.equal(calls, 2);
+});

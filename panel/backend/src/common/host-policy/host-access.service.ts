@@ -396,7 +396,7 @@ export class HostAccessService {
                         (host.nodes.length > 0 && !host.nodes.includes(node.uuid))
                     );
                 });
-                const revoked = await settleConcurrent(denied, 8, async (identity) => {
+                const revoked = await settleConcurrent(denied, 1, async (identity) => {
                     const keys = this.policies.keys(identity);
                     const response = await this.axios.deleteUser(
                         { username: keys.username, hashData: { vlessUuid: keys.vlessUuid } },
@@ -420,7 +420,7 @@ export class HostAccessService {
                 const allowed = relevant.filter((identity) => !deniedSet.has(identity));
                 if (!allowed.length) return { success, readyHosts };
                 operation = 'add';
-                const added = await settleConcurrent(allowed, 8, async (identity) => {
+                const added = await settleConcurrent(allowed, 1, async (identity) => {
                     const keys = this.policies.keys(identity);
                     const inbound = identity.rawInbound;
                     const common = { tag: identity.inboundTag, username: keys.username };

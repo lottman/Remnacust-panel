@@ -221,6 +221,8 @@ async function fixture(t) {
                             },
                         }),
                     );
+                } else if (await member.writeHook?.(req, res)) {
+                    return;
                 } else {
                     res.end(JSON.stringify({ response: { success: true } }));
                 }
@@ -615,3 +617,49 @@ test(
         assert.equal(f.healthCalls(), 2);
     },
 );
+
+for (const operation of ['add', 'remove']) {
+    test(`retry only a confirmed pre-dispatch Core lock rejection for ${operation}`, async (t) => {
+        const f = await fixture(t);
+        const node = f.members[0];
+        const hashData = { vlessUuid: randomUUID() };
+        const data = [{ tag: 'test', type: 'vless', username: 'test', uuid: hashData.vlessUuid }];
+        const send = () =>
+            operation === 'add'
+                ? f.service.addUser({ hashData, data }, f.opts)
+                : f.service.deleteUser({ hashData, username: 'test' }, f.opts);
+        const exact = 'Core configuration is changing; retry after synchronization';
+        for (const [mode, reason, expected] of [
+            ['short contention', exact, 2],
+            [
+                'unknown 503',
+                'Node user state is not synchronized; retry after panel reconciliation',
+                1,
+            ],
+            ['persistent contention', exact, 3],
+            ['changed route', exact, 1],
+        ]) {
+            let count = 0;
+            node.writeHook = (_req, res) => {
+                if (++count === 2 && mode === 'short contention') return false;
+                if (mode === 'changed route') f.commit(f.members[1]);
+                res.statusCode = 503;
+                res.end(
+                    JSON.stringify({
+                        statusCode: 503,
+                        error: 'Service Unavailable',
+                        message: reason,
+                    }),
+                );
+                return true;
+            };
+            const result = await send();
+            assert.equal(count, expected, mode);
+            assert.equal(result.isOk, mode === 'short contention', mode);
+            if (mode === 'changed route') {
+                assert.equal(result.code, 'NODE_ROUTE_BUSY');
+                assert.equal(f.members[1].calls.length, 0);
+            }
+        }
+    });
+}

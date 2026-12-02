@@ -423,7 +423,6 @@ export class NodeConfigurationService {
                         isConnecting: true,
                     }),
                 );
-                await invalidateTelemetry();
                 startRequested = true;
                 const startNodeResult = await this.axios.startXray(
                     {
@@ -469,6 +468,14 @@ export class NodeConfigurationService {
 
                 await lease?.assert();
                 this.logger.log(`Started node in ${formatExecutionTime(reqStartTime)}`);
+
+                if (!startNodeResult.isOk && startNodeResult.code === 'NODE_CORE_MANAGEMENT_BUSY') {
+                    await executeCommand(
+                        new UpdateNodeCommand({ uuid: node.uuid, isConnecting: false }),
+                    );
+                    throw new NodeCoreManagementBusyError();
+                }
+                await invalidateTelemetry();
 
                 if (!startNodeResult.isOk) {
                     if (portPlan)

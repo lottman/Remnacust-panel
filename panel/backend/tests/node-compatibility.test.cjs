@@ -106,7 +106,10 @@ function official(profile) {
     };
 }
 
-function client(profile, { failPath, status = 500 } = {}) {
+function client(
+    profile,
+    { failPath, status = 500, failureBody = { message: 'test failure' } } = {},
+) {
     const schema = official(profile);
     const calls = [];
     const nodeCache = new Map();
@@ -134,7 +137,7 @@ function client(profile, { failPath, status = 500 } = {}) {
     const error = (status) =>
         new AxiosError(`HTTP ${status}`, 'ERR_BAD_RESPONSE', undefined, undefined, {
             status,
-            data: { message: 'test failure' },
+            data: failureBody,
         });
     const call = async (method, url, data, options) => {
         const route = new URL(url).pathname;
@@ -530,13 +533,39 @@ const { NodeHealthCheckQueueProcessor } = load(
     },
 );
 
-for (const stage of ['health', 'plugin']) {
+test('only the exact Core barrier response identifies a rejected start before mutation', async () => {
+    const profile = fixtures.profiles.find((item) => item.version === '3.4.1');
+    const barrierBody = {
+        statusCode: 503,
+        message: 'Core configuration is changing; retry after synchronization',
+        error: 'Service Unavailable',
+    };
+    for (const [status, failureBody, code] of [
+        [503, barrierBody, 'NODE_CORE_MANAGEMENT_BUSY'],
+        [503, { ...barrierBody, message: 'proxy unavailable' }, 'NODE_HTTP_503'],
+        [500, barrierBody, 'NODE_HTTP_500'],
+    ]) {
+        const { service } = client(profile, {
+            failPath: contract.StartXrayCommand.url,
+            status,
+            failureBody,
+        });
+        const response = await service.startXray(start, opts);
+        assert.equal(response.isOk, false);
+        assert.equal(response.code, code);
+    }
+});
+
+for (const stage of ['health', 'plugin', 'start']) {
     for (const owned of [false, true]) {
         test(`temporary Core contention at ${stage} leaves health and delivery acknowledgement intact (${owned ? 'owned' : 'legacy'} apply)`, async () => {
             const calls = [];
             const node = {
                 ...opts,
                 uuid,
+                id: 1,
+                integrationUuids: [],
+                tags: [],
                 isConnected: true,
                 isConnecting: false,
                 activeConfigProfileUuid: 'profile',
@@ -567,9 +596,15 @@ for (const stage of ['health', 'plugin']) {
                     }),
                     syncNodePlugins: async () => {
                         calls.push('plugin');
-                        return { isOk: false, code: 'NODE_HTTP_503' };
+                        return stage === 'start'
+                            ? result.ok({ accepted: true })
+                            : { isOk: false, code: 'NODE_HTTP_503' };
                     },
-                    startXray: async () => assert.fail('must wait for Core management'),
+                    startXray: async () => {
+                        assert.equal(stage, 'start');
+                        calls.push('start');
+                        return { isOk: false, code: 'NODE_CORE_MANAGEMENT_BUSY' };
+                    },
                 },
                 {},
                 {
@@ -580,7 +615,17 @@ for (const stage of ['health', 'plugin']) {
                             case 'GetDeviceStateRevisionQuery':
                                 return '1';
                             case 'GetPreparedNodePortsQuery':
-                                return owned ? { portPlanRevision: 'plan' } : null;
+                                return owned
+                                    ? {
+                                          portPlanRevision: 'plan',
+                                          config,
+                                          hashesPayload: start.internals.hashes,
+                                      }
+                                    : null;
+                            case 'GetPreparedConfigWithUsersQuery':
+                                return result.ok({ config, hashesPayload: start.internals.hashes });
+                            case 'GetResolvedIntegrationsQuery':
+                                return result.ok(new Map());
                             default:
                                 assert.fail(`unexpected query ${query.constructor.name}`);
                         }
@@ -588,13 +633,26 @@ for (const stage of ['health', 'plugin']) {
                 },
                 {},
                 {
-                    execute: async () => {
-                        calls.push('write status or delivery acknowledgement');
+                    execute: async (command) => {
+                        if (
+                            command instanceof UpdateNodeCommand &&
+                            Object.keys(command.data).length === 2 &&
+                            typeof command.data.isConnecting === 'boolean'
+                        )
+                            calls.push(`connecting:${command.data.isConnecting}`);
+                        else calls.push('write status or delivery acknowledgement');
                         return result.ok(node);
                     },
                 },
-                { delMany: async () => calls.push('evict telemetry') },
-                { withCompatibilitySnapshot: async (_roots, work) => work() },
+                {
+                    delMany: async () => calls.push('evict telemetry'),
+                    get: async () => null,
+                    set: async () => {},
+                },
+                {
+                    syncNode: async () => {},
+                    withCompatibilitySnapshot: async (_roots, work) => work(),
+                },
                 {
                     acquire: async () => lease,
                     withLifecycle: async (_node, work) => work(async () => {}),
@@ -606,7 +664,8 @@ for (const stage of ['health', 'plugin']) {
                 leaseContract.NodeDeliveryRetryableError,
             );
             assert.deepEqual(calls, [
-                ...(stage === 'plugin' ? ['plugin'] : []),
+                ...(stage !== 'health' ? ['plugin'] : []),
+                ...(stage === 'start' ? ['connecting:true', 'start', 'connecting:false'] : []),
                 ...(owned ? ['close'] : []),
             ]);
         });
@@ -1359,7 +1418,45 @@ test('bulk success and preparation failure preserve both running and manually pa
         }
 });
 
-for (const Failure of [leaseContract.NodeDeliveryBusyError, leaseContract.NodeDeliveryLostError])
+for (const stage of ['health', 'plugin', 'start'])
+    test(`bulk delivery defers ${stage} contention without dropping node telemetry`, async () => {
+        const f = pendingFixture();
+        f.failures.clear();
+        f.nodes[0].isConnected = true;
+        const evicted = [];
+        f.bulk.rawCacheService.delMany = async (keys) => evicted.push(...keys);
+        f.axios.getNodeHealth = async (opts) =>
+            result.ok({
+                isAlive: true,
+                nodeVersion: '1.1.41-remnacust',
+                xrayInternalStatusCached: stage !== 'health' || opts.uuid !== 'pending',
+                coreManagementBusy: stage === 'health' && opts.uuid === 'pending',
+            });
+        f.axios.syncNodePlugins = async (_data, opts) =>
+            stage === 'plugin' && opts.uuid === 'pending'
+                ? { isOk: false, code: 'NODE_HTTP_503' }
+                : result.ok({ accepted: true });
+        const startXray = f.axios.startXray;
+        f.axios.startXray = async (data, opts) =>
+            stage === 'start' && opts.uuid === 'pending'
+                ? { isOk: false, code: 'NODE_CORE_MANAGEMENT_BUSY' }
+                : startXray(data, opts);
+        await f.bulk.process({
+            name: 'start-profile',
+            data: { profileUuid: 'profile', force: true },
+        });
+        assert.deepEqual(f.queued, [{ nodeUuid: 'pending', force: true }]);
+        assert(!evicted.some((key) => key.endsWith('pending')));
+        assert.equal(f.nodes[0].isConnected, true);
+        assert.equal(f.nodes[0].isConnecting, false);
+        assert.equal(f.nodes[1].isConnected, true);
+    });
+
+for (const Failure of [
+    leaseContract.NodeDeliveryBusyError,
+    leaseContract.NodeDeliveryLostError,
+    leaseContract.NodeDeliveryRetryableError,
+])
     test(`managed ${Failure.name} queues a bounded individual retry and preserves the legacy cohort`, async () => {
         const f = managedBulkFixture();
         f.bulk.configurations.apply = async () => {

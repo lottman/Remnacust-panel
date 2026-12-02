@@ -39,6 +39,7 @@ import { NodeConfigurationService } from '../node-configuration.service';
 import {
     NodeDeliveryBusyError,
     NodeDeliveryLostError,
+    NodeDeliveryRetryableError,
     PortPlanLeaseService,
 } from '../port-plan-lease.service';
 
@@ -124,7 +125,8 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                             } catch (error) {
                                 if (
                                     error instanceof NodeDeliveryBusyError ||
-                                    error instanceof NodeDeliveryLostError
+                                    error instanceof NodeDeliveryLostError ||
+                                    error instanceof NodeDeliveryRetryableError
                                 ) {
                                     await this.nodesQueuesService.startNode({
                                         nodeUuid: node.uuid,
@@ -202,16 +204,18 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                     const activeInboundsOnNodes = new Map<string, ConfigProfileInboundEntity>();
                     const activeNodeTags = new Map<string, string[]>();
 
-                    for (const node of legacyNodes) {
-                        if (node.activeInbounds.length && !eligibleNodes.has(node.uuid)) continue;
-                        await this.rawCacheService.delMany([
-                            CACHE_KEYS.NODE_SYSTEM_STATS(node.uuid),
-                            CACHE_KEYS.NODE_USERS_ONLINE(node.uuid),
-                            CACHE_KEYS.NODE_XRAY_UPTIME(node.uuid),
-                            CACHE_KEYS.NODE_TELEMETRY_SNAPSHOT(node.uuid),
+                    const invalidateTelemetry = (uuid: string) =>
+                        this.rawCacheService.delMany([
+                            CACHE_KEYS.NODE_SYSTEM_STATS(uuid),
+                            CACHE_KEYS.NODE_USERS_ONLINE(uuid),
+                            CACHE_KEYS.NODE_XRAY_UPTIME(uuid),
+                            CACHE_KEYS.NODE_TELEMETRY_SNAPSHOT(uuid),
                         ]);
 
+                    for (const node of legacyNodes) {
+                        if (node.activeInbounds.length && !eligibleNodes.has(node.uuid)) continue;
                         if (node.activeInbounds.length === 0) {
+                            await invalidateTelemetry(node.uuid);
                             await this.nodesQueuesService.startNode({
                                 nodeUuid: node.uuid,
                                 force: payload.force,
@@ -306,13 +310,6 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                             throw new Error('Failed to get active node inbounds tags');
                         }
                         const activeNodeInboundsTags = new Set(tags);
-                        await executeNodeCommand(
-                            new UpdateNodeCommand({
-                                uuid: node.uuid,
-                                isConnecting: true,
-                            }),
-                        );
-
                         const nodeIntegrations = mergeNodeIntegrations(
                             node.integrationUuids
                                 .map((uuid) => integrationsResult.response.get(uuid))
@@ -342,6 +339,16 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                                 `Pre-check failed. Node: ${node.uuid} – ${node.address}:${node.port}, error: ${xrayStatusResponse.message}`,
                             );
 
+                            return;
+                        }
+                        const retry = () =>
+                            this.nodesQueuesService.startNode({
+                                nodeUuid: node.uuid,
+                                force: payload.force,
+                            });
+                        const health = xrayStatusResponse.response;
+                        if (health.isAlive === true && health.coreManagementBusy === true) {
+                            await retry();
                             return;
                         }
 
@@ -392,6 +399,15 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                             );
 
                             if (!syncNodePluginsResponse.isOk) {
+                                if (
+                                    syncNodePluginsResponse.code === 'NODE_HTTP_503' &&
+                                    health.isAlive === true &&
+                                    health.xrayInternalStatusCached === true &&
+                                    health.coreManagementBusy === false
+                                ) {
+                                    await retry();
+                                    return;
+                                }
                                 await executeNodeCommand(
                                     new UpdateNodeCommand({
                                         uuid: node.uuid,
@@ -431,6 +447,9 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                             throw new NodeDeliveryLostError(
                                 'Node desired state changed before bulk delivery',
                             );
+                        await executeNodeCommand(
+                            new UpdateNodeCommand({ uuid: node.uuid, isConnecting: true }),
+                        );
                         const startXrayResponse = await this.axios.startXray(
                             {
                                 xrayConfig: {
@@ -468,6 +487,18 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                                 proxyUrl: node.proxyUrl,
                             },
                         );
+
+                        if (
+                            !startXrayResponse.isOk &&
+                            startXrayResponse.code === 'NODE_CORE_MANAGEMENT_BUSY'
+                        ) {
+                            await executeNodeCommand(
+                                new UpdateNodeCommand({ uuid: node.uuid, isConnecting: false }),
+                            );
+                            await retry();
+                            return;
+                        }
+                        await invalidateTelemetry(node.uuid);
 
                         switch (startXrayResponse.isOk) {
                             case false:

@@ -904,6 +904,21 @@ export class AxiosService {
                         ERRORS.NODE_ERROR_500_WITH_MSG.withMessage(this.extractNodeError(error)),
                     );
                 }
+                if (
+                    label === 'START XRAY' &&
+                    path === StartXrayCommand.url &&
+                    error.response?.status === 503 &&
+                    error.response.data?.statusCode === 503 &&
+                    error.response.data?.error === 'Service Unavailable' &&
+                    error.response.data?.message ===
+                        'Core configuration is changing; retry after synchronization'
+                ) {
+                    return {
+                        isOk: false,
+                        code: 'NODE_CORE_MANAGEMENT_BUSY',
+                        message: 'Core management is busy',
+                    };
+                }
 
                 return {
                     ...fail(ERRORS.NODE_ERROR_WITH_MSG.withMessage(error.message)),

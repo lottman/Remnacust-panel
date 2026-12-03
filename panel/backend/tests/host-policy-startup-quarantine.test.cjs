@@ -166,7 +166,7 @@ test('a subsequent default sync cannot overwrite the saved deny without peer pro
     const f = actual166();
     await f.run();
     assertPartial(f);
-    await assert.rejects(f.policies.syncNode(f.node), /peer proof unavailable/);
+    await assert.rejects(f.policies.syncNode(f.node), /capabilities unavailable/);
     assert.equal(f.posts.length, 1);
     assert.equal(f.state.revisions, 1);
     assert(f.values.get(f.retryKey) > Date.now());
@@ -177,9 +177,22 @@ test('a second worker and an evicted peer cache cannot reopen the partial policy
     await first.run();
     const second = actual166();
     for (const [key, value] of first.values) second.values.set(key, value);
-    await assert.rejects(second.policies.syncNode(second.node), /peer proof unavailable/);
+    await assert.rejects(second.policies.syncNode(second.node), /capabilities unavailable/);
     assert.equal(second.posts.length, 0);
     assert.equal(second.state.revisions, 0);
+});
+
+test('a policy update refreshes missing peer proof and delivers without waiting for a health poll', async () => {
+    const f = actual166();
+    await f.run();
+    assertPartial(f);
+    f.state.peerAvailable = true;
+    for (const uuid of [f.node.uuid, f.inventory[1].uuid, ...f.owner.boundNodes])
+        f.values.set('xera:host-policy:stats:' + uuid, {});
+    await f.policies.syncNode(f.node);
+    assert.equal(f.posts.length, 2);
+    assert.equal(f.posts[1].body.groups['tag:LTE_LIMITER'].blockAll, false);
+    assert.equal(f.state.revisions, 2);
 });
 
 test('cache outage preserves deny and cannot claim successful restoration', async () => {
@@ -327,10 +340,11 @@ test('a changed peer revision and fallback route cannot release an older modern 
     assert.equal(proof.proofRevision, r1);
     peer.controlRevision = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
     peer.controlAddresses = [{ address: 'new-peer.invalid', enabled: true }];
+    f.state.peerAvailable = false;
     const probes = f.probes.filter((probe) => probe.uuid === peer.uuid).length;
-    await assert.rejects(f.policies.syncNode(f.node), /peer proof unavailable/);
+    await assert.rejects(f.policies.syncNode(f.node), /capabilities unavailable/);
     assert.equal(f.posts.length, 1);
-    assert.equal(f.probes.filter((probe) => probe.uuid === peer.uuid).length, probes);
+    assert(f.probes.filter((probe) => probe.uuid === peer.uuid).length > probes);
     const health = f.policies.axios.getNodeHealth;
     f.policies.axios.getNodeHealth = async (opts) =>
         opts.uuid === peer.uuid
@@ -364,7 +378,8 @@ test('routing addresses changing without the same revision cannot reuse the old 
     f.state.peerAvailable = true;
     await f.policies.discoverCapabilities(f.inventory[1], true);
     f.inventory[1].controlAddresses = [{ address: 'new-peer.invalid', enabled: true }];
-    await assert.rejects(f.policies.syncNode(f.node), /peer proof unavailable/);
+    f.state.peerAvailable = false;
+    await assert.rejects(f.policies.syncNode(f.node), /capabilities unavailable/);
     assert.equal(f.posts.length, 1);
 });
 
@@ -451,7 +466,7 @@ test('a delayed old reply remains bound to its locally observed revision', async
     };
     const proof = await f.policies.discoverCapabilities(peer, true);
     assert.equal(proof.proofRevision, r1);
-    await assert.rejects(f.policies.syncNode(f.node), /peer proof unavailable/);
+    await assert.rejects(f.policies.syncNode(f.node), /Node control context changed/);
     assert.equal(f.posts.length, 1);
 });
 

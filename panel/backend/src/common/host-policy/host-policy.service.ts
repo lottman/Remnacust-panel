@@ -56,6 +56,10 @@ import {
 
 export const HOST_POLICY_VERSION = 'xera-host-policy-v2';
 const HOST_POLICY_DISCOVERY_BUDGET_MS = 30000;
+class MissingCachedPeerProofError extends Error {
+    readonly code = 'HOST_POLICY_DISCOVERY_FAILED';
+}
+
 type HostPolicyCapabilities = {
     checkedAt?: number;
     proofRevision?: string;
@@ -433,10 +437,11 @@ export class HostPolicyService {
                             ? value.supported !== false
                             : typeof value.version !== 'string' ||
                               typeof value.supported !== 'boolean')
-                    )
-                        throw this.discoveryFailure(
-                            `Node ${peer.uuid}: host policy peer proof unavailable`,
-                        );
+                    ) {
+                        const message = `Node ${peer.uuid}: host policy peer proof unavailable`;
+                        if (!snapshot) throw new MissingCachedPeerProofError(message);
+                        throw this.discoveryFailure(message);
+                    }
                 }),
             );
         if (!snapshot) {
@@ -1713,6 +1718,12 @@ export class HostPolicyService {
                     );
                 }
             }
+        } catch (error) {
+            if (error instanceof MissingCachedPeerProofError)
+                return this.withCompatibilitySnapshot([node.uuid], () =>
+                    this.applyNodePolicy(node, registrationPass),
+                );
+            throw error;
         } finally {
             const elapsed = performance.now() - started;
             if (process.env.XERA_SYNC_DIAGNOSTICS === 'true' || elapsed >= 1000)

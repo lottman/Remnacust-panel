@@ -12,6 +12,10 @@ const mocks = {};
 for (const match of fs.readFileSync(processor, 'utf8').matchAll(/from '([^']+)'/g))
     if (match[1].startsWith('@') || match[1].startsWith('.')) mocks[match[1]] = {};
 
+const { CACHE_KEYS_TTL } = load(
+    path.join(__dirname, '../libs/contract/constants/cache-keys/cache-keys.constants.ts'),
+);
+
 class UpdateNodeCommand {
     constructor(value, expectedControlRevision) {
         this.value = value;
@@ -30,6 +34,7 @@ const keys = Object.fromEntries(
         'NODE_USERS_ONLINE',
         'NODE_XRAY_UPTIME',
         'NODE_TELEMETRY_SNAPSHOT',
+        'NODE_VERSIONS',
     ].map((name) => [name, (uuid) => `${name}:${uuid}`]),
 );
 const { NodeHealthCheckQueueProcessor } = load(processor, {
@@ -54,7 +59,7 @@ const { NodeHealthCheckQueueProcessor } = load(processor, {
     },
     '@libs/contracts/constants': {
         CACHE_KEYS: keys,
-        CACHE_KEYS_TTL: { NODE_SYSTEM_STATS: 60, NODE_XRAY_UPTIME: 60 },
+        CACHE_KEYS_TTL,
         EVENTS: { NODE: { CONNECTION_LOST: 'lost', CONNECTION_RESTORED: 'restored' } },
     },
     '@modules/nodes/commands/update-node': { UpdateNodeCommand },
@@ -247,6 +252,96 @@ test('temporary reset contention followed by fresh stats never clears live telem
     assert.equal(f.cache.get(keys.NODE_XRAY_UPTIME(f.nodeUuid)), 4326);
     assert(f.records.some((record) => record.status === 'ok' && record.attempt === 2));
     assert.equal(attempts, 2);
+});
+
+test('a live Core that briefly refuses stats gets a second poll in the same job', async () => {
+    const f = fixture({ code: 'NODE_HTTP_503', connected: true, cachedCore: true });
+    const unavailable = f.worker.axios.getSystemStats;
+    let attempts = 0;
+    f.worker.axios.getSystemStats = async (options) =>
+        ++attempts === 1
+            ? unavailable(options)
+            : { isOk: true, response: { xrayInfo: { uptime: 4326 }, system: null } };
+    await poll(f);
+    assert.equal(attempts, 2);
+    assert.equal(f.cache.get(keys.NODE_XRAY_UPTIME(f.nodeUuid)), 4326);
+    assert(f.records.some((record) => record.status === 'ok' && record.attempt === 2));
+    assert.deepEqual(f.deleted, []);
+    assert.deepEqual(f.starts, []);
+});
+
+test('one missed ten-second poll keeps the last snapshot without extending its expiry', async () => {
+    const f = fixture({ code: 'NODE_HTTP_503', connected: true, cachedCore: true });
+    const revision = '00000000-0000-4000-8000-000000000002';
+    f.state.controlRevision = revision;
+    f.job.data.controlRevision = revision;
+    f.job.data.ipScanAt = Date.now();
+
+    let age = 0;
+    const expires = new Map();
+    const cache = f.worker.rawCacheService;
+    const setManyFenced = cache.setManyFenced.bind(cache);
+    cache.setManyFenced = async (key, epoch, entries) => {
+        if (!(await setManyFenced(key, epoch, entries))) return false;
+        for (const entry of entries) expires.set(entry.key, age + entry.ttlSeconds * 1000);
+        return true;
+    };
+    cache.createPipeline = () => {
+        const requested = [];
+        return {
+            get(key) {
+                requested.push(key);
+            },
+            async exec() {
+                return requested.map((key) => [
+                    null,
+                    f.cache.has(key) && (expires.get(key) ?? Infinity) > age
+                        ? JSON.stringify(f.cache.get(key))
+                        : null,
+                ]);
+            },
+        };
+    };
+    const { NodesSystemCacheService } = load(
+        path.join(__dirname, '../src/modules/nodes/nodes-system-cache.service.ts'),
+        { '@contract/constants': { CACHE_KEYS: keys }, '@common/raw-cache': {} },
+    );
+    const service = new NodesSystemCacheService(cache);
+    f.cache.set(keys.NODE_SYSTEM_INFO(f.nodeUuid), { cpus: 2 });
+    f.cache.delete(keys.NODE_USERS_ONLINE(f.nodeUuid));
+    const unavailable = f.worker.axios.getSystemStats;
+    f.worker.axios.getSystemStats = () =>
+        age === 0 || age === 31_000
+            ? Promise.resolve({
+                  isOk: true,
+                  response: {
+                      xrayInfo: { uptime: 350 + age / 1000 },
+                      system: { stats: { memoryUsed: 20, memoryFree: 80, loadAvg: [1, 1, 1] } },
+                  },
+              })
+            : unavailable({ uuid: f.nodeUuid });
+    const queuedAt = f.job.timestamp;
+    const check = () => f.worker.process({ ...f.job, timestamp: queuedAt + age });
+    await check();
+    const initial = await service.getOne(f.nodeUuid);
+    assert.equal(initial.xrayUptime, 350);
+    assert.equal(initial.system.stats.memoryUsed, 20);
+
+    age = 10_000;
+    await check();
+    age = 20_000;
+    assert.deepEqual(await service.getOne(f.nodeUuid), initial);
+    age = 30_000;
+    const expired = await service.getOne(f.nodeUuid);
+    assert.equal(expired.xrayUptime, 0);
+    assert.equal(expired.system, null);
+    assert.equal(f.state.isConnected, true);
+    assert.deepEqual(f.deleted, []);
+    assert.deepEqual(f.starts, []);
+
+    age = 31_000;
+    await check();
+    assert.equal((await service.getOne(f.nodeUuid)).xrayUptime, 381);
 });
 
 test('confirmed management contention across both checks preserves telemetry and does not enqueue a start', async () => {

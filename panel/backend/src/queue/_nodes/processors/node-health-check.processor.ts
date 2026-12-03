@@ -104,11 +104,7 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
                     const health = await this.axios.getNodeHealth(connectionOpts);
                     if (!health.isOk && health.code === 'NODE_ROUTE_BUSY') return;
                     if (health.isOk && health.response.isAlive === true) {
-                        if (
-                            statResult.code === 'NODE_HTTP_503' &&
-                            health.response.xrayInternalStatusCached === false &&
-                            attempts === 0
-                        ) {
+                        if (statResult.code === 'NODE_HTTP_503' && attempts === 0) {
                             await setTimeout(1000);
                             attempts++;
                             continue;

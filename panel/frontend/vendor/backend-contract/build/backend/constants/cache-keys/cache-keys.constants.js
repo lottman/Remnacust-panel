@@ -27,7 +27,7 @@ exports.CACHE_KEYS_TTL = {
     SUBSCRIPTION_SETTINGS: 3600, // 1 hour
     NODE_SYSTEM_STATS: 30, // 30 seconds
     NODE_USERS_ONLINE: 16, // 16 seconds
-    NODE_XRAY_UPTIME: 16, // 16 seconds
+    NODE_XRAY_UPTIME: 30, // 30 seconds
     RAW_INBOUND: 3600, // 1 hour
     XRAY_JSON_TEMPLATE: 3600, // 1 hour
     EXTERNAL_SQUAD_TEMPLATE_NAME: 3600, // 1 hour

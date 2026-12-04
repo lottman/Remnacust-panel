@@ -619,7 +619,7 @@ test(
     },
 );
 
-for (const operation of ['add', 'remove', 'start']) {
+for (const operation of ['add', 'remove', 'start', 'policy']) {
     test(`retry only a confirmed pre-dispatch Core lock rejection for ${operation}`, async (t) => {
         const f = await fixture(t);
         const node = f.members[0];
@@ -629,6 +629,8 @@ for (const operation of ['add', 'remove', 'start']) {
             if (operation === 'add') return f.service.addUser({ hashData, data }, f.opts);
             if (operation === 'remove')
                 return f.service.deleteUser({ hashData, username: 'test' }, f.opts);
+            if (operation === 'policy')
+                return f.service.hostPolicy(f.opts, { version: 'xera-host-policy-v2' });
             return f.service.startXray(
                 {
                     xrayConfig: { inbounds: [], outbounds: [] },
@@ -645,7 +647,11 @@ for (const operation of ['add', 'remove', 'start']) {
                 'Node user state is not synchronized; retry after panel reconciliation',
                 1,
             ],
-            ['persistent contention', exact, operation === 'start' ? 5 : 3],
+            [
+                'persistent contention',
+                exact,
+                operation === 'start' || operation === 'policy' ? 5 : 3,
+            ],
             ['changed route', exact, 1],
         ]) {
             let count = 0;

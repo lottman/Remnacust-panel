@@ -118,6 +118,7 @@ import {
 const EMPTY_BODY: Readonly<Record<string, never>> = {};
 const MAX_NODE_ERROR_LENGTH = 2000;
 const ZSTD_HEADERS: RawAxiosRequestHeaders = { 'Content-Encoding': 'zstd' };
+const HOST_POLICY_PATH = '/node/xray/host-policy';
 
 type NodeCallResult<T> = TResult<T> & { nodeControlRevision?: string };
 type NodeVersionResult = NodeCallResult<string> & { strictPluginAck?: boolean };
@@ -289,7 +290,7 @@ export class AxiosService {
             opts,
             maxResponseBytes,
             ...(recoveryProof === undefined ? {} : { recoveryProof }),
-            path: '/node/xray/host-policy',
+            path: HOST_POLICY_PATH,
             method: data ? 'post' : 'get',
             data,
             timeout: 8_000,
@@ -822,10 +823,12 @@ export class AxiosService {
                 throw new Error('Node request deadline exceeded before dispatch');
             dispatched = true;
 
-            const startingCore = label === 'START XRAY' && path === StartXrayCommand.url;
+            const retryConfiguration =
+                (label === 'START XRAY' && path === StartXrayCommand.url) ||
+                (label === 'HOST POLICY' && path === HOST_POLICY_PATH);
             const retryCoreLock =
                 method === 'post' &&
-                (startingCore ||
+                (retryConfiguration ||
                     (label === 'ADD USER' && path === AddUserCommand.url) ||
                     (label === 'DELETE USER' && path === RemoveUserCommand.url) ||
                     (label === 'DELETE LEGACY USER' && path === RemoveUserCommand.url));
@@ -841,7 +844,7 @@ export class AxiosService {
                     const retryDelay = 75 * 2 ** attempt + Math.floor(Math.random() * 75);
                     if (
                         !retryCoreLock ||
-                        attempt >= (startingCore ? 4 : 2) ||
+                        attempt >= (retryConfiguration ? 4 : 2) ||
                         deadline - Date.now() <= retryDelay ||
                         !isCoreManagementBusy(error)
                     )

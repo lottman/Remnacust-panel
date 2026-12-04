@@ -211,6 +211,7 @@ async function fixture(t) {
                 } else if (req.url === contract.SyncCommand.url) {
                     res.end(JSON.stringify({ response: { accepted: false } }));
                 } else if (req.url === contract.StartXrayCommand.url) {
+                    if (await member.writeHook?.(req, res)) return;
                     res.end(
                         JSON.stringify({
                             response: {
@@ -618,16 +619,24 @@ test(
     },
 );
 
-for (const operation of ['add', 'remove']) {
+for (const operation of ['add', 'remove', 'start']) {
     test(`retry only a confirmed pre-dispatch Core lock rejection for ${operation}`, async (t) => {
         const f = await fixture(t);
         const node = f.members[0];
         const hashData = { vlessUuid: randomUUID() };
         const data = [{ tag: 'test', type: 'vless', username: 'test', uuid: hashData.vlessUuid }];
-        const send = () =>
-            operation === 'add'
-                ? f.service.addUser({ hashData, data }, f.opts)
-                : f.service.deleteUser({ hashData, username: 'test' }, f.opts);
+        const send = () => {
+            if (operation === 'add') return f.service.addUser({ hashData, data }, f.opts);
+            if (operation === 'remove')
+                return f.service.deleteUser({ hashData, username: 'test' }, f.opts);
+            return f.service.startXray(
+                {
+                    xrayConfig: { inbounds: [], outbounds: [] },
+                    internals: { forceRestart: false, hashes: { emptyConfig: 'fixture' } },
+                },
+                f.opts,
+            );
+        };
         const exact = 'Core configuration is changing; retry after synchronization';
         for (const [mode, reason, expected] of [
             ['short contention', exact, 2],
@@ -636,7 +645,7 @@ for (const operation of ['add', 'remove']) {
                 'Node user state is not synchronized; retry after panel reconciliation',
                 1,
             ],
-            ['persistent contention', exact, 3],
+            ['persistent contention', exact, operation === 'start' ? 5 : 3],
             ['changed route', exact, 1],
         ]) {
             let count = 0;

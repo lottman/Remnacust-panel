@@ -822,9 +822,11 @@ export class AxiosService {
                 throw new Error('Node request deadline exceeded before dispatch');
             dispatched = true;
 
-            const retryUserWrite =
+            const startingCore = label === 'START XRAY' && path === StartXrayCommand.url;
+            const retryCoreLock =
                 method === 'post' &&
-                ((label === 'ADD USER' && path === AddUserCommand.url) ||
+                (startingCore ||
+                    (label === 'ADD USER' && path === AddUserCommand.url) ||
                     (label === 'DELETE USER' && path === RemoveUserCommand.url) ||
                     (label === 'DELETE LEGACY USER' && path === RemoveUserCommand.url));
             let response: AxiosResponse<TResponse>;
@@ -838,8 +840,8 @@ export class AxiosService {
                 } catch (error) {
                     const retryDelay = 75 * 2 ** attempt + Math.floor(Math.random() * 75);
                     if (
-                        !retryUserWrite ||
-                        attempt >= 2 ||
+                        !retryCoreLock ||
+                        attempt >= (startingCore ? 4 : 2) ||
                         deadline - Date.now() <= retryDelay ||
                         !isCoreManagementBusy(error)
                     )

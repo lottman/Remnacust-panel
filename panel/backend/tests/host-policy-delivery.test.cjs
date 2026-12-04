@@ -30,7 +30,7 @@ function fixture(revisionAware = true) {
                 return { rows: [{ acquired: state.lockAvailable !== false }] };
             if (parts.join('').includes('xera_next_host_policy_revision')) {
                 state.seen.push(values);
-                return { rows: [{ revision: '42' }] };
+                return { rows: [{ revision: String(Math.max(42, Number(values[1]) + 1)) }] };
             }
             return { rows: [] };
         },
@@ -320,6 +320,34 @@ test('failed delivery invalidates cached capabilities before retry', async () =>
     state.failSend = false;
     await service.syncNode(node);
     assert.equal(state.events.filter((event) => event === 'status').length, 2);
+});
+
+test('a concurrent newer policy revision triggers a fresh acknowledged delivery', async () => {
+    const { state, service, node } = fixture();
+    const send = service.axios.hostPolicy;
+    let conflict = true;
+    service.axios.hostPolicy = async (target, body, proof) => {
+        const result = await send(target, body, proof);
+        if (body && conflict) {
+            conflict = false;
+            state.caps = { ...state.caps, policyRevision: '43' };
+            return { isOk: false, code: 'NODE_HTTP_409' };
+        }
+        return result;
+    };
+    await service.syncNode(node);
+    assert.deepEqual(
+        state.seen.map((params) => params[1]),
+        ['9', '43'],
+    );
+    const sent = state.events.filter((event) => Array.isArray(event) && event[0] === 'send');
+    assert.deepEqual(
+        sent.map(([, active, body]) => [active, body.revision]),
+        [
+            [false, '42'],
+            [false, '44'],
+        ],
+    );
 });
 test('an active caller transaction, malformed revision or autonomous policy cannot be silently replaced', async () => {
     for (const reason of ['caller', 'revision', 'autonomous']) {

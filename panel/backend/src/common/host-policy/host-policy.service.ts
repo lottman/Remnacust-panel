@@ -1124,14 +1124,22 @@ export class HostPolicyService {
                         staged?: boolean;
                         userQuotaRequired?: boolean;
                     }>(body, recoveryProof);
+                    if (revisionAware && !result.isOk && result.code === 'NODE_HTTP_409')
+                        throw Object.assign(new Error('Host policy revision was superseded'), {
+                            code: 'HOST_POLICY_BUSY',
+                        });
                     if (
                         !result.isOk ||
                         result.response.version !== HOST_POLICY_VERSION ||
                         !(result.response.applied || result.response.staged)
                     ) {
+                        const status =
+                            !result.isOk && /^NODE_HTTP_\d{3}$/.test(result.code ?? '')
+                                ? ` (${result.code})`
+                                : '';
                         throw Object.assign(
                             new Error(
-                                `Node ${node.uuid}: требуется нода и Xray с изоляцией хостов v2`,
+                                `Node ${node.uuid}: node did not acknowledge host policy v2${status}`,
                             ),
                             { code: 'HOST_POLICY_NOT_APPLIED' },
                         );

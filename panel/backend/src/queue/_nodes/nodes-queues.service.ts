@@ -10,7 +10,7 @@ import { IGetEnabledNodesPartialResponse } from '@modules/nodes/queries/get-enab
 import { QUEUES_NAMES } from '@queue/queue.enum';
 
 import { NODES_JOB_NAMES } from './constants/nodes-job-name.constant';
-import { PortPlanLeaseService } from './port-plan-lease.service';
+import { NodeStopRequest, PortPlanLeaseService } from './port-plan-lease.service';
 
 const NODE_DELIVERY_ATTEMPTS = 5;
 const NODE_DELIVERY_BACKOFF_MS = 30000;
@@ -121,10 +121,29 @@ export class NodesQueuesService implements OnApplicationBootstrap {
             payload.nodeUuid,
             payload.isNeedToBeDeleted,
         );
+        return this.enqueueStop(request, true);
+    }
+
+    public async recoverDisabledStops(): Promise<void> {
+        const nodes = await this.deliveries.dueDisabledStops();
+        await Promise.all(
+            nodes.map(({ uuid }) =>
+                this.enqueueStop(
+                    {
+                        nodeUuid: uuid,
+                        isNeedToBeDeleted: false,
+                    },
+                    false,
+                ),
+            ),
+        );
+    }
+
+    private enqueueStop(request: NodeStopRequest, keepLastIfActive: boolean) {
         return this.stopNodeQueue.add(NODES_JOB_NAMES.STOP_NODE, request, {
             deduplication: {
-                id: `${NODES_JOB_NAMES.STOP_NODE}-${payload.nodeUuid}`,
-                keepLastIfActive: true,
+                id: `${NODES_JOB_NAMES.STOP_NODE}-${request.nodeUuid}`,
+                keepLastIfActive,
             },
             attempts: NODE_DELIVERY_ATTEMPTS,
             backoff: { type: 'fixed', delay: NODE_DELIVERY_BACKOFF_MS },
@@ -206,6 +225,7 @@ export class NodesQueuesService implements OnApplicationBootstrap {
         return this.startAllNodesByProfileQueue.add(NODES_JOB_NAMES.START_ALL_BY_PROFILE, payload, {
             deduplication: {
                 id: payload.profileUuid,
+                keepLastIfActive: true,
             },
         });
     }

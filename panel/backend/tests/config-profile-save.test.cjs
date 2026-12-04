@@ -36,8 +36,10 @@ function setup(queueFails = false) {
     const record = { uuid: 'profile', name: 'Profile', config: config(), inbounds: [], nodes: [] };
     const repository = {
         getConfigProfileByUUID: async () => record,
+        lockProfileForUpdate: async () => true,
         getRevisions: async () => [record],
         saveRevision: async () => events.push('revision'),
+        markProfileNodesPending: async profileUuid => events.push('pending:' + profileUuid),
         createManyConfigProfileInbounds: async rows => events.push(['inbounds', rows]),
         update: async changes => { events.push('write'); Object.assign(record, changes); return record; },
     };
@@ -103,6 +105,29 @@ test('queue failure is reported as saved with failed synchronization, not an uns
     assert.equal(result.response.applyStatus, 'failed');
     assert.ok(events.includes('write'));
     assert.ok(events.includes('revision'));
+    assert.ok(events.indexOf('pending:profile') >= 0);
+    assert.ok(events.indexOf('pending:profile') < events.indexOf('write'));
+    assert.ok(events.indexOf('pending:profile') < events.indexOf('queue'));
+});
+
+test('a concurrent save compares inbounds against the committed state acquired under the profile lock', async () => {
+    const { service, record } = setup();
+    const repository = service.configProfileRepository;
+    const rawInbound = config().inbounds[0];
+    const inbound = { ...rawInbound, type: 'vless', rawInbound, network: null, security: null };
+    record.inbounds = [{ ...inbound, uuid: 'old-inbound' }];
+    repository.getConfigProfileByUUID = async () => structuredClone(record);
+    repository.lockProfileForUpdate = async () => {
+        record.inbounds = [{ ...inbound, uuid: 'recreated-inbound' }];
+        return true;
+    };
+    const updated = [];
+    repository.updateConfigProfileInbound = async row => updated.push(row.uuid);
+    const next = config();
+    next.inbounds[0].port = 8443;
+    const result = await service.updateConfigProfile(record.uuid, undefined, next);
+    assert.equal(result.isOk, true);
+    assert.deepEqual(updated, ['recreated-inbound']);
 });
 
 test('DB mode conflict remains HTTP409 through nested profile catches and queues no apply', async () => {

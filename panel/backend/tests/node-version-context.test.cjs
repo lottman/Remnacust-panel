@@ -165,6 +165,7 @@ async function fixture(t) {
         healthHook: undefined,
         inventoryHook: undefined,
         inventoryReset: false,
+        pluginAccepted: false,
     }));
     const servers = [];
     let port;
@@ -209,7 +210,8 @@ async function fixture(t) {
                         JSON.stringify({ response: { isRunning: true, version: 'fixture-core' } }),
                     );
                 } else if (req.url === contract.SyncCommand.url) {
-                    res.end(JSON.stringify({ response: { accepted: false } }));
+                    if (await member.writeHook?.(req, res)) return;
+                    res.end(JSON.stringify({ response: { accepted: member.pluginAccepted } }));
                 } else if (req.url === contract.StartXrayCommand.url) {
                     if (await member.writeHook?.(req, res)) return;
                     res.end(
@@ -222,6 +224,9 @@ async function fixture(t) {
                             },
                         }),
                     );
+                } else if (req.url === contract.StopXrayCommand.url) {
+                    if (await member.writeHook?.(req, res)) return;
+                    res.end(JSON.stringify({ response: { isStopped: true } }));
                 } else if (await member.writeHook?.(req, res)) {
                     return;
                 } else {
@@ -619,16 +624,35 @@ test(
     },
 );
 
-for (const operation of ['add', 'remove', 'start', 'policy']) {
+test('a configuration prepared for an older revision never reaches the replacement route', async (t) => {
+    const f = await fixture(t);
+    const preparedRevision = f.revision();
+    f.commit(f.members[1]);
+    const result = await f.service.startXray(
+        {
+            xrayConfig: { inbounds: [], outbounds: [] },
+            internals: { forceRestart: false, hashes: { emptyConfig: 'fixture' } },
+        },
+        f.opts,
+        preparedRevision,
+    );
+    assert.equal(result.code, 'NODE_ROUTE_BUSY');
+    assert.equal(f.members.flatMap((member) => member.calls).length, 0);
+});
+
+for (const operation of ['add', 'remove', 'start', 'stop', 'plugins', 'policy']) {
     test(`retry only a confirmed pre-dispatch Core lock rejection for ${operation}`, async (t) => {
         const f = await fixture(t);
         const node = f.members[0];
+        node.pluginAccepted = true;
         const hashData = { vlessUuid: randomUUID() };
         const data = [{ tag: 'test', type: 'vless', username: 'test', uuid: hashData.vlessUuid }];
         const send = () => {
             if (operation === 'add') return f.service.addUser({ hashData, data }, f.opts);
             if (operation === 'remove')
                 return f.service.deleteUser({ hashData, username: 'test' }, f.opts);
+            if (operation === 'stop') return f.service.stopXray(f.opts);
+            if (operation === 'plugins') return f.service.syncNodePlugins({ plugin: null }, f.opts);
             if (operation === 'policy')
                 return f.service.hostPolicy(f.opts, { version: 'xera-host-policy-v2' });
             return f.service.startXray(
@@ -650,7 +674,7 @@ for (const operation of ['add', 'remove', 'start', 'policy']) {
             [
                 'persistent contention',
                 exact,
-                operation === 'start' || operation === 'policy' ? 5 : 3,
+                ['start', 'stop', 'plugins', 'policy'].includes(operation) ? 5 : 3,
             ],
             ['changed route', exact, 1],
         ]) {

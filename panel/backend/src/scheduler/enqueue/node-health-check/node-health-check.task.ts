@@ -39,6 +39,12 @@ export class NodeHealthCheckTask {
                 this.isNodesRestarted = true;
             }
 
+            try {
+                await this.nodesQueuesService.recoverDisabledStops();
+            } catch (error) {
+                this.logger.warn(`Pending node stops could not be queued: ${error}`);
+            }
+
             const nodesResponse = await this.queryBus.execute(new GetEnabledNodesPartialQuery());
             if (!nodesResponse.isOk) {
                 return;

@@ -213,14 +213,20 @@ export class ConfigProfileService {
                 return fail(ERRORS.NAME_OR_CONFIG_REQUIRED);
             }
 
-            await this.updateConfigProfileTransactional(existingConfigProfile, uuid, name, config);
+            const previousInboundUuids = await this.updateConfigProfileTransactional(
+                existingConfigProfile,
+                uuid,
+                name,
+                config,
+            );
+            if (previousInboundUuids === null) return fail(ERRORS.CONFIG_PROFILE_NOT_FOUND);
 
             let applyStatus: 'queued' | 'failed' | 'unchanged' = 'unchanged';
             if (config) {
                 try {
                     await this.rawCache.delMany(
-                        existingConfigProfile.inbounds.map((inbound) =>
-                            CACHE_KEYS.RAW_INBOUND(inbound.uuid),
+                        previousInboundUuids.map((inboundUuid) =>
+                            CACHE_KEYS.RAW_INBOUND(inboundUuid),
                         ),
                     );
                     await this.nodesQueuesService.startAllNodesByProfile({
@@ -263,15 +269,14 @@ export class ConfigProfileService {
         uuid: string,
         name?: string,
         config?: object,
-    ): Promise<boolean> {
+    ): Promise<string[] | null> {
         const configProfileEntity = new ConfigProfileEntity({
             uuid,
             name,
         });
 
+        let previous = existingConfigProfile;
         if (config) {
-            const existingInbounds = existingConfigProfile.inbounds;
-
             const validatedConfig = new XRayConfig(config);
 
             validatedConfig.cleanInboundClients(false);
@@ -281,10 +286,14 @@ export class ConfigProfileService {
             const sortedConfig = validatedConfig.getSortedConfig();
             const inbounds = validatedConfig.getAllInbounds();
 
+            if (!(await this.configProfileRepository.lockProfileForUpdate(uuid))) return null;
+            const current = await this.configProfileRepository.getConfigProfileByUUID(uuid);
+            if (!current) return null;
+            previous = current;
             const inboundsEntities = inbounds.map(
                 (inbound) =>
                     new ConfigProfileInboundEntity({
-                        profileUuid: existingConfigProfile.uuid,
+                        profileUuid: uuid,
                         tag: inbound.tag,
                         type: inbound.type,
                         network: inbound.network,
@@ -294,7 +303,8 @@ export class ConfigProfileService {
                     }),
             );
 
-            await this.syncInbounds(existingInbounds, inboundsEntities);
+            await this.configProfileRepository.markProfileNodesPending(uuid);
+            await this.syncInbounds(previous.inbounds, inboundsEntities);
 
             configProfileEntity.config = sortedConfig as object;
         }
@@ -302,8 +312,8 @@ export class ConfigProfileService {
         if ((await this.configProfileRepository.getRevisions(uuid)).length === 0) {
             await this.configProfileRepository.saveRevision(
                 uuid,
-                existingConfigProfile.name,
-                existingConfigProfile.config as object,
+                previous.name,
+                previous.config as object,
             );
         }
         const updated = await this.configProfileRepository.update(configProfileEntity);
@@ -312,8 +322,7 @@ export class ConfigProfileService {
             updated.name,
             updated.config as object,
         );
-
-        return true;
+        return previous.inbounds.map((inbound) => inbound.uuid);
     }
 
     public async getInboundsByProfileUuid(

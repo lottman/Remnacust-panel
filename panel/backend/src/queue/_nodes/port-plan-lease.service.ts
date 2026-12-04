@@ -183,6 +183,25 @@ export class PortPlanLeaseService {
         return JSON.parse(saved) as NodeStopRequest;
     }
 
+    async dueDisabledStops(): Promise<{ uuid: string }[]> {
+        return this.db.kysely
+            .selectFrom('nodes')
+            .select('uuid')
+            .where('isDisabled', '=', true)
+            .where(
+                sql<boolean>`(
+                    (starts_with(last_status_message, '[NODE_STOP_PENDING]') AND
+                        last_status_change <= clock_timestamp() - interval '10 seconds')
+                    OR (starts_with(last_status_message, '[NODE_STOP_FAILED]') AND
+                        last_status_change <= clock_timestamp() - interval '1 minute')
+                )`,
+            )
+            .orderBy('lastStatusChange')
+            .orderBy('uuid')
+            .limit(32)
+            .execute();
+    }
+
     async currentStopRequest(request: NodeStopRequest): Promise<NodeStopRequest> {
         const saved = await this.redisCommand('get', `remnacust:node-stop:${request.nodeUuid}`);
         if (saved === null) return request;

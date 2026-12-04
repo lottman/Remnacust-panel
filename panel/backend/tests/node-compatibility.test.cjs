@@ -556,7 +556,7 @@ test('only the exact Core barrier response identifies a rejected start before mu
     }
 });
 
-for (const stage of ['health', 'plugin', 'start']) {
+for (const stage of ['health', 'queued-health', 'plugin', 'start']) {
     for (const owned of [false, true]) {
         test(`temporary Core contention at ${stage} leaves health and delivery acknowledgement intact (${owned ? 'owned' : 'legacy'} apply)`, async () => {
             const calls = [];
@@ -587,8 +587,9 @@ for (const stage of ['health', 'plugin', 'start']) {
                         response: {
                             isAlive: true,
                             nodeVersion: '1.1.41-remnacust',
-                            xrayInternalStatusCached: stage !== 'health',
-                            coreManagementBusy: stage === 'health',
+                            xrayInternalStatusCached: !stage.endsWith('health'),
+                            coreManagementBusy: stage.endsWith('health'),
+                            coreLifecycleQueueSupported: stage === 'queued-health',
                             portPlanDeliverySupported: true,
                             portPlanDeliveryEpoch: '1',
                             nativePortPlansSupported: true,
@@ -596,12 +597,12 @@ for (const stage of ['health', 'plugin', 'start']) {
                     }),
                     syncNodePlugins: async () => {
                         calls.push('plugin');
-                        return stage === 'start'
+                        return stage === 'start' || stage === 'queued-health'
                             ? result.ok({ accepted: true })
                             : { isOk: false, code: 'NODE_HTTP_503' };
                     },
                     startXray: async () => {
-                        assert.equal(stage, 'start');
+                        assert(stage === 'start' || stage === 'queued-health');
                         calls.push('start');
                         return { isOk: false, code: 'NODE_CORE_MANAGEMENT_BUSY' };
                     },
@@ -665,7 +666,9 @@ for (const stage of ['health', 'plugin', 'start']) {
             );
             assert.deepEqual(calls, [
                 ...(stage !== 'health' ? ['plugin'] : []),
-                ...(stage === 'start' ? ['connecting:true', 'start', 'connecting:false'] : []),
+                ...(stage === 'start' || stage === 'queued-health'
+                    ? ['connecting:true', 'start', 'connecting:false']
+                    : []),
                 ...(owned ? ['close'] : []),
             ]);
         });
@@ -1418,7 +1421,7 @@ test('bulk success and preparation failure preserve both running and manually pa
         }
 });
 
-for (const stage of ['health', 'plugin', 'start'])
+for (const stage of ['health', 'queued-health', 'plugin', 'start'])
     test(`bulk delivery defers ${stage} contention without dropping node telemetry`, async () => {
         const f = pendingFixture();
         f.failures.clear();
@@ -1429,8 +1432,9 @@ for (const stage of ['health', 'plugin', 'start'])
             result.ok({
                 isAlive: true,
                 nodeVersion: '1.1.41-remnacust',
-                xrayInternalStatusCached: stage !== 'health' || opts.uuid !== 'pending',
-                coreManagementBusy: stage === 'health' && opts.uuid === 'pending',
+                xrayInternalStatusCached: !stage.endsWith('health') || opts.uuid !== 'pending',
+                coreManagementBusy: stage.endsWith('health') && opts.uuid === 'pending',
+                coreLifecycleQueueSupported: stage === 'queued-health',
             });
         f.axios.syncNodePlugins = async (_data, opts) =>
             stage === 'plugin' && opts.uuid === 'pending'
@@ -1445,8 +1449,13 @@ for (const stage of ['health', 'plugin', 'start'])
             name: 'start-profile',
             data: { profileUuid: 'profile', force: true },
         });
-        assert.deepEqual(f.queued, [{ nodeUuid: 'pending', force: true }]);
-        assert(!evicted.some((key) => key.endsWith('pending')));
+        if (stage === 'queued-health') {
+            assert.deepEqual(f.queued, []);
+            assert(f.starts.some((item) => item.payload.internals.metadata.uuid === 'pending'));
+        } else {
+            assert.deepEqual(f.queued, [{ nodeUuid: 'pending', force: true }]);
+            assert(!evicted.some((key) => key.endsWith('pending')));
+        }
         assert.equal(f.nodes[0].isConnected, true);
         assert.equal(f.nodes[0].isConnecting, false);
         assert.equal(f.nodes[1].isConnected, true);

@@ -68,6 +68,33 @@ export class ConfigProfileRepository {
         });
     }
 
+    public async lockProfileForUpdate(uuid: string): Promise<boolean> {
+        const row = await this.qb.kysely
+            .selectFrom('configProfiles')
+            .select('uuid')
+            .where('uuid', '=', getKyselyUuid(uuid))
+            .forNoKeyUpdate()
+            .executeTakeFirst();
+        return row !== undefined;
+    }
+
+    public async markProfileNodesPending(profileUuid: string): Promise<void> {
+        await this.prisma.tx.$executeRaw`
+            UPDATE nodes AS node
+            SET control_revision = gen_random_uuid(),
+                last_status_message = '[NODE_UPDATE_PENDING]',
+                last_status_change = clock_timestamp(),
+                is_connecting = false
+            FROM (
+                SELECT uuid FROM nodes
+                WHERE active_config_profile_uuid = ${profileUuid}::uuid AND NOT is_disabled
+                ORDER BY uuid
+                FOR UPDATE
+            ) AS affected
+            WHERE node.uuid = affected.uuid
+        `;
+    }
+
     public async saveRevision(profileUuid: string, name: string, config: object) {
         const latest = await this.prisma.tx.configProfileRevisions.findFirst({
             where: { profileUuid },

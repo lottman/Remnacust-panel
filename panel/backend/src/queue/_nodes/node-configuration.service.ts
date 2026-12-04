@@ -204,7 +204,8 @@ export class NodeConfigurationService {
                 }
                 if (
                     xrayStatusResponse.response.isAlive === true &&
-                    xrayStatusResponse.response.coreManagementBusy === true
+                    xrayStatusResponse.response.coreManagementBusy === true &&
+                    xrayStatusResponse.response.coreLifecycleQueueSupported !== true
                 )
                     throw new NodeCoreManagementBusyError();
 
@@ -295,6 +296,7 @@ export class NodeConfigurationService {
                             port: node.port,
                             proxyUrl: node.proxyUrl,
                         },
+                        node.controlRevision,
                     );
 
                     await lease?.assert();
@@ -464,6 +466,7 @@ export class NodeConfigurationService {
                         port: node.port,
                         proxyUrl: node.proxyUrl,
                     },
+                    node.controlRevision,
                 );
 
                 await lease?.assert();

@@ -233,6 +233,65 @@ test('an offline node can still be deleted without any network acknowledgement',
     assert.equal(f.exists, false);
 });
 
+test('the scheduler retries a disabled node after a previous stop exhausted its attempts', async () => {
+    const f = fixture();
+    const request = await f.deliveries.saveStopRequest(f.node.uuid, false);
+    const stop = f.axios.stopXray;
+    f.axios.stopXray = async () => ({ isOk: false, message: 'offline' });
+    await assert.rejects(f.processor.process({ ...f.job(request), attemptsMade: 4 }));
+    assert.match(f.node.lastStatusMessage, /^\[NODE_STOP_FAILED\]/);
+    assert(f.node.lastStatusChange instanceof Date);
+    f.axios.stopXray = stop;
+    f.deliveries.dueDisabledStops = async () => [{ uuid: f.node.uuid }];
+    const { NodesQueuesService } = load(path.join(root, 'nodes-queues.service.ts'), {
+        ...common,
+        '../port-plan-lease.service': f.types,
+        './port-plan-lease.service': f.types,
+    });
+    const queued = [];
+    const queue = { add: async (...args) => queued.push(args) };
+    const service = new NodesQueuesService(...Array(11).fill(queue), f.deliveries);
+    const { NodeHealthCheckTask } = load(
+        path.join(root, '../../scheduler/enqueue/node-health-check/node-health-check.task.ts'),
+        {
+            '@nestjs/schedule': { Cron: () => () => {} },
+            '@modules/nodes/queries/get-enabled-nodes-partial/get-enabled-nodes-partial.query': {
+                GetEnabledNodesPartialQuery: class {},
+            },
+            '@queue/_nodes': { NodesQueuesService },
+            '../../intervals': { JOBS_INTERVALS: { NODE_HEALTH_CHECK: '' } },
+        },
+    );
+    const task = new NodeHealthCheckTask(
+        { execute: async () => ({ isOk: true, response: [] }) },
+        service,
+    );
+    task.isNodesRestarted = true;
+    await task.handleCron();
+    assert.equal(queued.length, 1);
+    const [, data, options] = queued[0];
+    assert.deepEqual(data, { nodeUuid: f.node.uuid, isNeedToBeDeleted: false });
+    assert.equal(options.deduplication.keepLastIfActive, false);
+    assert.equal(await f.processor.process(f.job(data)), true);
+    assert.equal(f.node.isConnected, false);
+    assert.equal(f.node.lastStatusMessage, null);
+});
+
+test('a concurrent profile save retains one follow-up delivery after the active job', async () => {
+    const { NodesQueuesService } = load(path.join(root, 'nodes-queues.service.ts'), {
+        ...common,
+        './port-plan-lease.service': {},
+    });
+    const queued = [];
+    const queue = { add: async (...args) => queued.push(args) };
+    const service = new NodesQueuesService(...Array(11).fill(queue), {});
+    await service.startAllNodesByProfile({
+        profileUuid: 'profile',
+        emitter: 'updateConfigProfile',
+    });
+    assert.deepEqual(queued[0][2], { deduplication: { id: 'profile', keepLastIfActive: true } });
+});
+
 test('enable and endpoint edits during a stop RPC cannot receive a stale disconnected result', async () => {
     for (const edit of [
         (node) => {

@@ -480,6 +480,8 @@ export class NodesService {
             const result = await this.nodesRepository.update({
                 uuid: node.uuid,
                 isDisabled: false,
+                lastStatusMessage: '[NODE_UPDATE_PENDING]',
+                lastStatusChange: new Date(),
             });
             await this.invalidateRoutesAfterCommit();
 
@@ -487,8 +489,8 @@ export class NodesService {
                 return fail(ERRORS.ENABLE_NODE_ERROR);
             }
 
-            await this.nodesQueuesService.startNode({
-                nodeUuid: result.uuid,
+            await this.nodesQueuesService.startNode({ nodeUuid: result.uuid }).catch(() => {
+                this.logger.warn(`Node ${result.uuid}: start is pending after a queue failure`);
             });
 
             this.eventEmitter.emit(EVENTS.NODE.ENABLED, new NodeEvent(result, EVENTS.NODE.ENABLED));
@@ -527,7 +529,7 @@ export class NodesService {
                 isDisabled: true,
                 isConnecting: false,
                 isConnected: false,
-                lastStatusMessage: null,
+                lastStatusMessage: '[NODE_STOP_PENDING]',
                 lastStatusChange: new Date(),
             });
             await this.invalidateRoutesAfterCommit();
@@ -536,10 +538,11 @@ export class NodesService {
                 return fail(ERRORS.DISABLE_NODE_ERROR);
             }
 
-            await this.nodesQueuesService.stopNode({
-                nodeUuid: result.uuid,
-                isNeedToBeDeleted: false,
-            });
+            await this.nodesQueuesService
+                .stopNode({ nodeUuid: result.uuid, isNeedToBeDeleted: false })
+                .catch(() => {
+                    this.logger.warn(`Node ${result.uuid}: stop is pending after a queue failure`);
+                });
 
             this.eventEmitter.emit(
                 EVENTS.NODE.DISABLED,

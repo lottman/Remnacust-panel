@@ -113,6 +113,7 @@ export class StopNodeProcessor extends WorkerHost {
                                 new UpdateNodeCommand({
                                     uuid: request.nodeUuid,
                                     lastStatusMessage: message,
+                                    lastStatusChange: new Date(),
                                 }),
                             );
                             if (!updated.isOk)

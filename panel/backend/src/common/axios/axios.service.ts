@@ -229,10 +229,23 @@ export class AxiosService {
         }
     }
 
-    private async getNodeVersion(opts: INodeConnectionOpts): Promise<NodeVersionResult> {
+    private async getNodeVersion(
+        opts: INodeConnectionOpts,
+        expectedControlRevision?: string,
+    ): Promise<NodeVersionResult> {
         const context = await this.readNodeControlRevision(opts);
         if (!context.isOk) return context;
         const nodeControlRevision = context.response;
+        if (
+            this.routeRegistry &&
+            expectedControlRevision !== undefined &&
+            expectedControlRevision !== nodeControlRevision
+        ) {
+            const error = new NodeRouteBusyError(
+                'Node desired state changed before configuration delivery',
+            );
+            return { isOk: false, code: error.code, message: error.message };
+        }
         const key = this.versionKey(opts, nodeControlRevision);
         const known = this.nodeVersions.get(key);
         if (known && known.expires > Date.now())
@@ -824,14 +837,17 @@ export class AxiosService {
             dispatched = true;
 
             const retryConfiguration =
-                (label === 'START XRAY' && path === StartXrayCommand.url) ||
-                (label === 'HOST POLICY' && path === HOST_POLICY_PATH);
+                (method === 'get' && label === 'STOP XRAY' && path === StopXrayCommand.url) ||
+                (method === 'post' &&
+                    ((label === 'START XRAY' && path === StartXrayCommand.url) ||
+                        (label === 'SYNC-NODE-PLUGINS' && path === SyncCommand.url) ||
+                        (label === 'HOST POLICY' && path === HOST_POLICY_PATH)));
             const retryCoreLock =
-                method === 'post' &&
-                (retryConfiguration ||
-                    (label === 'ADD USER' && path === AddUserCommand.url) ||
-                    (label === 'DELETE USER' && path === RemoveUserCommand.url) ||
-                    (label === 'DELETE LEGACY USER' && path === RemoveUserCommand.url));
+                retryConfiguration ||
+                (method === 'post' &&
+                    ((label === 'ADD USER' && path === AddUserCommand.url) ||
+                        (label === 'DELETE USER' && path === RemoveUserCommand.url) ||
+                        (label === 'DELETE LEGACY USER' && path === RemoveUserCommand.url)));
             let response: AxiosResponse<TResponse>;
             for (let attempt = 0; ; attempt++) {
                 try {
@@ -1054,8 +1070,9 @@ export class AxiosService {
     public async startXray(
         data: StartXrayCommand.Request,
         opts: INodeConnectionOpts,
+        expectedControlRevision?: string,
     ): Promise<TResult<INodeStartResponse>> {
-        const version = await this.getNodeVersion(opts);
+        const version = await this.getNodeVersion(opts, expectedControlRevision);
         if (!version.isOk) return version;
         if (this.xrayModes) {
             const { mode } = await this.xrayModes.assertCurrent();
@@ -1165,6 +1182,7 @@ export class AxiosService {
         NodeCallResult<
             GetNodeHealthCheckCommand.Response['response'] & {
                 profileGraphDeliverySupported?: boolean;
+                coreLifecycleQueueSupported?: boolean;
             }
         >
     > {
@@ -1176,6 +1194,7 @@ export class AxiosService {
         let result = await this.request<{
             response: GetNodeHealthCheckCommand.Response['response'] & {
                 profileGraphDeliverySupported?: boolean;
+                coreLifecycleQueueSupported?: boolean;
             };
         }>({
             label: 'GET NODE HEALTH',
@@ -1611,8 +1630,9 @@ export class AxiosService {
     public async syncNodePlugins(
         data: SyncCommand.Request,
         opts: INodeConnectionOpts,
+        expectedControlRevision?: string,
     ): Promise<TResult<SyncCommand.Response['response']>> {
-        const version = await this.getNodeVersion(opts);
+        const version = await this.getNodeVersion(opts, expectedControlRevision);
         if (!version.isOk) return version;
         if (!nodeSupportsPlugins(version.response)) {
             if (data.plugin === null) return { ...version, response: { accepted: true } };

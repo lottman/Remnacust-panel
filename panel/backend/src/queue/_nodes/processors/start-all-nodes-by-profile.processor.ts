@@ -347,7 +347,11 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                                 force: payload.force,
                             });
                         const health = xrayStatusResponse.response;
-                        if (health.isAlive === true && health.coreManagementBusy === true) {
+                        if (
+                            health.isAlive === true &&
+                            health.coreManagementBusy === true &&
+                            health.coreLifecycleQueueSupported !== true
+                        ) {
                             await retry();
                             return;
                         }
@@ -396,6 +400,7 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                                     port: node.port,
                                     proxyUrl: node.proxyUrl,
                                 },
+                                node.controlRevision,
                             );
 
                             if (!syncNodePluginsResponse.isOk) {
@@ -486,6 +491,7 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                                 port: node.port,
                                 proxyUrl: node.proxyUrl,
                             },
+                            node.controlRevision,
                         );
 
                         if (

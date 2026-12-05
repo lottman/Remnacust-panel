@@ -72,10 +72,10 @@ docker compose up -d --no-build --pull never
 Подготовьте домен панели и DNS-записи. Для подписок используйте отдельный публичный адрес. Откройте порты выбранного HTTPS proxy, сохраните SSH-доступ; внутренние порты БД, кеша и API ноды не должны быть общедоступны.
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/lottman/Remnacust-installer/main/Install.sh) @ install-panel
+bash <(curl -fsSL https://raw.githubusercontent.com/lottman/Remnacust-installer/main/Install.sh)
 ```
 
-Команда скачивает последний стабильный установщик. В вопросе о версии нажмите Enter для Latest; `--version` нужен только для выбора конкретного выпуска.
+Команда скачивает последний стабильный установщик. В меню выберите **Установить панель**. В вопросе о версии нажмите Enter для Latest; `--version` нужен только для выбора конкретного выпуска.
 
 Скрипт спрашивает домен, способ HTTPS и установку сайта подписки. Для своего reverse proxy предусмотрен `--proxy existing`. [Руководство установщика](https://github.com/lottman/Remnacust-installer#readme).
 

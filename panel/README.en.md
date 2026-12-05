@@ -36,10 +36,10 @@ Keep SSH reachable on your configured port. Do not expose PostgreSQL or Valkey p
 ## Install prebuilt images
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/lottman/Remnacust-installer/main/Install.sh) @ install-panel
+bash <(curl -fsSL https://raw.githubusercontent.com/lottman/Remnacust-installer/main/Install.sh)
 ```
 
-The command downloads the latest stable installer. Press Enter at the version prompt to select Latest; `--version` is only needed to pin a specific release.
+The command downloads the latest stable installer. In the menu, choose **Установить панель** (Install the panel). Press Enter at the version prompt to select Latest; `--version` is only needed to pin a specific release.
 
 Select a domain and HTTPS; the installer offers the subscription page separately. Create an administrator after startup. Main commands:
 

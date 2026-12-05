@@ -15,10 +15,10 @@
 Нужны домен, HTTPS proxy и доступ от страницы к API панели. Публичный HTTPS — TCP 443; TCP 80 нужен для HTTP/HTTP-01, если выбран этот способ. Порт приложения 3010 по умолчанию оставляйте на loopback или в приватной сети.
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/lottman/Remnacust-installer/main/Install.sh) @ install-subscription-page
+bash <(curl -fsSL https://raw.githubusercontent.com/lottman/Remnacust-installer/main/Install.sh)
 ```
 
-Команда скачивает последний стабильный установщик. В вопросе о версии нажмите Enter для Latest; `--version` нужен только для выбора конкретного выпуска.
+Команда скачивает последний стабильный установщик. В меню выберите **Установить страницу подписки**. В вопросе о версии нажмите Enter для Latest; `--version` нужен только для выбора конкретного выпуска.
 
 Укажите адрес backend панели и ограниченный API-токен. Токен вводится скрыто; для автоматизации поддерживается `--panel-token-file /root/subscription-token` с правами `0600`. Не передавайте значение токена в командной строке.
 

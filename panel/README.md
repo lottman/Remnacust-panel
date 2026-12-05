@@ -36,10 +36,10 @@ IP-адреса управления показаны компактным сп�
 ## Установка готовых образов
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/lottman/Remnacust-installer/main/Install.sh) @ install-panel
+bash <(curl -fsSL https://raw.githubusercontent.com/lottman/Remnacust-installer/main/Install.sh)
 ```
 
-Команда скачивает последний стабильный установщик. В вопросе о версии нажмите Enter для Latest; `--version` нужен только для выбора конкретного выпуска.
+Команда скачивает последний стабильный установщик. В меню выберите **Установить панель**. В вопросе о версии нажмите Enter для Latest; `--version` нужен только для выбора конкретного выпуска.
 
 Укажите домен и HTTPS; сайт подписки установщик предлагает отдельно. После запуска создайте администратора. Основные команды:
 

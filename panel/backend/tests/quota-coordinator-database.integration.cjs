@@ -453,7 +453,7 @@ const coordinateUntil=async(condition)=>{for(let step=0;step<30;step++){await se
     const exposureTag='exposure_restart';
     await prisma.$executeRaw`INSERT INTO xera_host_tag_limits(tag,user_traffic_limit_bytes) VALUES(${exposureTag},0)`;
     await prisma.$executeRaw`UPDATE hosts SET tags=array_append(tags,${exposureTag}) WHERE uuid=${H}::uuid`;
-    loseExposureOnce=true;await assert.rejects(syncPolicy(opts),/изоляцией хостов/);
+    loseExposureOnce=true;await assert.rejects(syncPolicy(opts),{code:'HOST_POLICY_NOT_APPLIED'});
     const exposedCore=remote.get(N1).core,unlimitedProof=await policyProof();
     assert.equal(unlimitedProof.applied_policy.scopes['tag:'+exposureTag],undefined,'A lost delivery ACK must not fabricate an applied proof');
     assert.equal(load(path.join(__dirname,'../src/common/host-policy/quota-policy-proof.ts')).quotaPolicyProof(remote.get(N1).body).proof.scopes['tag:'+exposureTag]['901'][0],'U');

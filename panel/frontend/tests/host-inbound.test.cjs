@@ -50,7 +50,6 @@ test('destination presets fit in the host rule schema and preserve shared or man
     assert.ok(!DOMAIN_PRESETS.some(({ id }) => id === 'social'))
     assert.ok(!all.some(domain => ['vk.com', 'vk.ru', 'userapi.com', 'vkuseraudio.net', 'vkuserlive.net'].includes(domain)))
     assert.equal(DOMAIN_PRESETS.find(({ id }) => id === 'chatgpt').label, 'ChatGPT / Codex')
-    assert.ok(all.includes('frontend-apps-multi-region.workos.com'))
     for (const domain of ['twitch.tv', 'whatsapp.net', 'gemini.google.com', 'claude.ai']) {
         assert.ok(all.includes(domain))
     }
@@ -65,6 +64,36 @@ test('destination presets fit in the host rule schema and preserve shared or man
     const original = presetDomains(state)
     const edited = presetDomains(editPresetDomains(state, original.filter(value => value !== 'gemini.google.com')))
     assert.deepEqual(new Set(edited), new Set(original.filter(value => value !== 'gemini.google.com')))
+})
+
+test('ChatGPT / Codex covers the OpenAI network list and standard sign-in endpoints', () => {
+    const { presetDomains } = load('shared/ui/forms/hosts/base-host-form/domain-presets.ts')
+    const schema = contract.CreateHostCommand.RequestBodySchema.shape.domainRules
+    const { domains } = schema.parse({
+        mode: 'ALLOW_ONLY',
+        domains: presetDomains({ manual: [], selected: ['chatgpt'] }),
+        directFallback: true
+    })
+    const covers = host => domains.some(domain => host === domain || host.endsWith(`.${domain}`))
+    const requiredHosts = [
+        'auth.openai.com', 'oauth.auth.openai.com', 'auth0.openai.com', 'setup.auth.openai.com',
+        'chatgpt.com', 'ws.chatgpt.com', 'api.openai.com', 'openai.com', 'cdn.platform.openai.com',
+        'android.chat.openai.com', 'chat.openai.com', 'desktop.chat.openai.com',
+        'ios.chat.openai.com', 'tcr9i.chat.openai.com', 'cdn.openaimerge.com',
+        'ct.sendgrid.net', 'intercom.io', 'intercomcdn.com', 'js.intercomcdn.com',
+        'oaistatic.com', 'oaiusercontent.com', 'oaistatsig.com', 'humb.apple.com',
+        'cdn.workos.com', 'forwarder.workos.com', 'frontend-apps-multi-region.workos.com',
+        'images.workoscdn.com', 'setup.workos.com', 'workos.imgix.net', 'challenges.cloudflare.com',
+        'js.stripe.com', 'o207216.ingest.sentry.io', 'o33249.ingest.sentry.io',
+        'rum.browser-intake-datadoghq.com',
+        'accounts.google.com', 'accounts.gstatic.com', 'www.gstatic.com',
+        'appleid.apple.com', 'appleid.cdn-apple.com',
+        'login.microsoftonline.com', 'login.live.com', 'aadcdn.msauth.net', 'aadcdn.msftauth.net'
+    ]
+    assert.deepEqual(requiredHosts.filter(host => !covers(host)), [])
+    assert.ok(!covers('openai.com.example.org'))
+    assert.ok(!covers('www.google.com'))
+    assert.ok(!covers('other.ingest.sentry.io'))
 })
 
 test('clicking an address chip removes just that destination without submitting the form', () => {

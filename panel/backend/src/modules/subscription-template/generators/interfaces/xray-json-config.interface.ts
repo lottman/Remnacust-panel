@@ -58,7 +58,20 @@ export interface Outbound {
 export interface XrayJsonConfig {
     remarks: string;
     dns?: DNSConfig;
-    routing?: RoutingConfig;
+    inbounds?: Array<{
+        protocol?: string;
+        sniffing?: {
+            enabled?: boolean;
+            routeOnly?: boolean;
+            metadataOnly?: boolean;
+            destOverride?: string[];
+            domainsExcluded?: string[];
+            ipsExcluded?: string[];
+        };
+    }>;
+    routing?: Omit<RoutingConfig, 'domainStrategy'> & {
+        domainStrategy?: RoutingConfig['domainStrategy'] | 'IPIfNonMatch' | 'IPOnDemand';
+    };
     outbounds: Outbound[];
     meta?: {
         serverDescription?: string;

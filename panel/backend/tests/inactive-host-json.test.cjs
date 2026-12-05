@@ -111,3 +111,41 @@ test('the renderer isolates inactive JSON by account status and expiry without c
         assert.equal(actual, expected, `${status}, expired=${expired}`);
     }
 });
+
+test('a host allowlist takes priority over template blocks and passes the sniffed hostname to the node', async () => {
+    const template = {
+        inbounds: [{ protocol: 'socks', sniffing: { enabled: true, routeOnly: true, destOverride: ['tls'], domainsExcluded: ['t.me'] } }],
+        outbounds: [{ tag: 'template-block', protocol: 'blackhole' }],
+        routing: { script: 'template.lua', rules: [{ domain: ['domain:t.me'], outboundTag: 'template-block' }] },
+    };
+    const generator = new XrayJsonGeneratorService({ getCachedTemplateByType: async () => template });
+    const input = host();
+    delete input.clientOverrides.xrayJsonTemplate;
+    input.metadata.domainRules.directFallback = true;
+    const [config] = JSON.parse(await generator.generateConfig({ hosts: [input], isExtendedClient: false }));
+    const sniffing = config.inbounds[0].sniffing;
+    assert.equal(sniffing.enabled, true);
+    assert.equal(sniffing.routeOnly, false);
+    assert.deepEqual(sniffing.destOverride, ['tls', 'http', 'quic']);
+    assert.deepEqual(sniffing.ipsExcluded, ['149.154.160.0/20', '2001:b28:f23d::/48']);
+    assert.deepEqual(sniffing.domainsExcluded, []);
+    assert.equal(config.routing.script, undefined);
+    assert.deepEqual(config.routing.rules[0], { domain: ['domain:t.me'], outboundTag: 'proxy' });
+    assert.equal(config.routing.rules.at(-1).outboundTag, 'remnacust-direct');
+    assert.equal(template.inbounds[0].sniffing.routeOnly, true);
+});
+
+test('a host restriction also takes priority in a template with an injected virtual outbound', async () => {
+    const template = {
+        outbounds: [{ tag: 'template-block', protocol: 'blackhole' }],
+        remnawave: { addVirtualHostAsOutbound: true },
+        routing: { rules: [{ domain: ['domain:t.me'], outboundTag: 'template-block' }] },
+    };
+    const generator = new XrayJsonGeneratorService({ getCachedTemplateByType: async () => template });
+    const input = host();
+    delete input.clientOverrides.xrayJsonTemplate;
+    input.metadata.domainRules.directFallback = true;
+    const [config] = JSON.parse(await generator.generateConfig({ hosts: [input], isExtendedClient: false }));
+    assert.equal(config.routing.rules[0].outboundTag, 'proxy');
+    assert.equal(config.routing.rules.at(-1).outboundTag, 'remnacust-direct');
+});

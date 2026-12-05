@@ -27,6 +27,7 @@ type VlessConfig = Extract<ResolvedProxyConfig, { protocol: 'vless' }>;
 type TrojanConfig = Extract<ResolvedProxyConfig, { protocol: 'trojan' }>;
 type ShadowsocksConfig = Extract<ResolvedProxyConfig, { protocol: 'shadowsocks' }>;
 type HysteriaConfig = Extract<ResolvedProxyConfig, { protocol: 'hysteria' }>;
+type ProxyTarget = { outboundTag: string } | { balancerTag: string };
 
 type ProtocolBuilderMap = {
     vless: (host: VlessConfig) => object;
@@ -312,21 +313,22 @@ export class XrayJsonGeneratorService {
                         const outboundConfig = this.buildOutboundConfig(host, isExtendedClient);
                         if (!outboundConfig) return undefined;
 
-                        const templateOutbounds = [...(baseTemplate.outbounds ?? [])];
-                        const routing = this.buildDomainRulesRouting(
-                            host,
-                            templateOutbounds,
-                            baseTemplate.routing,
-                        );
-
                         const { remnawave: _injector, ...clientTemplate } = baseTemplate;
-                        return serialize({
-                            ...clientTemplate,
-                            outbounds: [...outboundConfig.outbounds, ...templateOutbounds],
-                            ...(routing ? { routing } : {}),
-                            remarks: outboundConfig.remarks,
-                            meta: outboundConfig.meta,
-                        });
+                        return serialize(
+                            this.applyHostDestinationRules(
+                                host,
+                                {
+                                    ...clientTemplate,
+                                    outbounds: [
+                                        ...outboundConfig.outbounds,
+                                        ...(baseTemplate.outbounds ?? []),
+                                    ],
+                                    remarks: outboundConfig.remarks,
+                                    meta: outboundConfig.meta,
+                                },
+                                { outboundTag: outboundConfig.outbounds[0].tag },
+                            ),
+                        );
                     };
                     let serialized: string | undefined;
                     try {
@@ -377,11 +379,11 @@ export class XrayJsonGeneratorService {
         }
     }
 
-    private buildDomainRulesRouting(
+    private applyHostDestinationRules(
         host: ResolvedProxyConfig,
-        templateOutbounds: Outbound[],
-        templateRouting: XrayJsonConfig['routing'],
-    ): object | undefined {
+        config: XrayJsonConfig,
+        proxyTarget: ProxyTarget | undefined,
+    ): XrayJsonConfig {
         const rules = host.metadata.domainRules;
         const directFallback = rules?.mode === 'ALLOW_ONLY' && rules.directFallback === true;
         if (
@@ -390,64 +392,77 @@ export class XrayJsonGeneratorService {
             !Array.isArray(rules.domains) ||
             (rules.domains.length === 0 && !directFallback)
         ) {
-            return undefined;
+            return config;
         }
         const destinations = rules.domains.filter(
             (domain): domain is string => typeof domain === 'string' && domain.trim().length > 0,
         );
-        if (destinations.length === 0 && !directFallback) return undefined;
+        if (destinations.length === 0 && !directFallback) return config;
         const isIp = (value: string) => isIP(value.split('/')[0]) !== 0;
         const domains = destinations
             .filter((value) => !isIp(value))
             .map((value) => (/^(?:domain|full):/.test(value) ? value : `domain:${value}`));
         const ips = destinations.filter(isIp);
 
-        if (directFallback) {
-            let directTag = 'remnacust-direct';
-            while (templateOutbounds.some((outbound) => outbound.tag === directTag))
-                directTag = `_${directTag}`;
-            templateOutbounds.push({ tag: directTag, protocol: 'freedom' } as Outbound);
-            return {
-                ...templateRouting,
-                domainStrategy: 'IPIfNonMatch',
-                rules: [
-                    ...(domains.length ? [{ domain: domains, outboundTag: 'proxy' }] : []),
-                    ...(ips.length ? [{ ip: ips, outboundTag: 'proxy' }] : []),
-                    { network: 'tcp,udp', outboundTag: directTag },
-                ],
-            };
-        }
-
-        let blockTag = 'block';
+        const deny = rules.mode === 'DENY';
+        if (!deny && destinations.length && !proxyTarget)
+            throw new ClientPoolError('xray-route-reference');
+        const protocol = directFallback ? 'freedom' : 'blackhole';
+        const outbounds = [...config.outbounds];
+        let terminalTag = directFallback ? 'remnacust-direct' : 'block';
         while (
-            templateOutbounds.some(
-                (outbound) => outbound.tag === blockTag && outbound.protocol !== 'blackhole',
+            outbounds.some(
+                (outbound) =>
+                    outbound.tag === terminalTag &&
+                    (directFallback || outbound.protocol !== protocol),
             )
         )
-            blockTag = `_${blockTag}`;
-        if (!templateOutbounds.some((outbound) => outbound.tag === blockTag))
-            templateOutbounds.push({ tag: blockTag, protocol: 'blackhole' } as Outbound);
-        if (rules.mode === 'DENY') {
+            terminalTag = `_${terminalTag}`;
+        if (!outbounds.some((outbound) => outbound.tag === terminalTag))
+            outbounds.push({ tag: terminalTag, protocol } as Outbound);
+
+        const { script: _script, ...templateRouting } = config.routing ?? {};
+        const target = deny ? { outboundTag: terminalTag } : proxyTarget;
+        const network = 'tcp,udp' as const;
+        const inbounds = config.inbounds?.map((inbound) => {
+            if (
+                !['http', 'socks', 'mixed', 'dokodemo-door', 'tunnel', 'tun'].includes(
+                    inbound.protocol ?? '',
+                )
+            )
+                return inbound;
+            const sniffing = inbound.sniffing;
             return {
-                domainStrategy: 'IPIfNonMatch',
-                ...templateRouting,
-                // Host restrictions take priority; unrelated template/geofile routing remains effective.
-                rules: [
-                    ...(domains.length ? [{ domain: domains, outboundTag: blockTag }] : []),
-                    ...(ips.length ? [{ ip: ips, outboundTag: blockTag }] : []),
-                    ...(templateRouting?.rules ?? []),
-                ],
+                ...inbound,
+                sniffing: {
+                    ...sniffing,
+                    enabled: true,
+                    routeOnly: deny || !domains.length,
+                    metadataOnly: false,
+                    destOverride: [
+                        ...new Set([...(sniffing?.destOverride ?? []), 'http', 'tls', 'quic']),
+                    ],
+                    domainsExcluded: [],
+                    ipsExcluded: deny ? [] : ips,
+                },
             };
-        }
+        });
+
         return {
-            ...templateRouting,
-            domainStrategy: 'IPIfNonMatch',
-            // ALLOW_ONLY is a restrictive override; appending manual rules could bypass its deny rule.
-            rules: [
-                ...(domains.length ? [{ domain: domains, outboundTag: 'proxy' }] : []),
-                ...(ips.length ? [{ ip: ips, outboundTag: 'proxy' }] : []),
-                { network: 'tcp,udp', outboundTag: blockTag },
-            ],
+            ...config,
+            outbounds,
+            ...(inbounds && { inbounds }),
+            routing: {
+                ...templateRouting,
+                domainStrategy: deny ? (templateRouting.domainStrategy ?? 'IPIfNonMatch') : 'AsIs',
+                rules: [
+                    ...(domains.length ? [{ domain: domains, ...target }] : []),
+                    ...(ips.length ? [{ ip: ips, ...target }] : []),
+                    ...(deny
+                        ? (templateRouting.rules ?? [])
+                        : [{ network, outboundTag: terminalTag }]),
+                ],
+            },
         };
     }
 
@@ -805,6 +820,26 @@ export class XrayJsonGeneratorService {
             };
         }
 
-        return config;
+        const defaultPoolRule = template.routing?.rules?.find(
+            (rule) =>
+                rule.network === 'tcp,udp' &&
+                Object.keys(rule).every((key) =>
+                    ['type', 'ruleTag', 'network', 'outboundTag', 'balancerTag'].includes(key),
+                ),
+        );
+        const defaultPool = template.routing?.balancers?.find(
+            (balancer) =>
+                balancer.tag === defaultPoolRule?.balancerTag &&
+                balancer.selector?.some((prefix) =>
+                    injectedOutbounds.some((outbound) => outbound.tag.startsWith(prefix)),
+                ),
+        );
+        const proxy =
+            injectedOutbounds.find((outbound) => outbound.tag === defaultPoolRule?.outboundTag) ??
+            injectedOutbounds[0];
+        const proxyTarget = defaultPool?.tag
+            ? { balancerTag: defaultPool.tag }
+            : proxy && { outboundTag: proxy.tag };
+        return this.applyHostDestinationRules(host, config, proxyTarget);
     }
 }

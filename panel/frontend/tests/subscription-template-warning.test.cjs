@@ -4,6 +4,12 @@ const path = require('node:path');
 const test = require('node:test');
 const ts = require('typescript');
 
+const settingsStateSource = path.join(__dirname, '../src/shared/api/hooks/subscription-settings/subscription-settings-state.ts');
+const settingsStateModule = { exports: {} };
+new Function('exports', ts.transpileModule(fs.readFileSync(settingsStateSource, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS },
+}).outputText)(settingsStateModule.exports);
+
 function harness(template, editorType = 'json') {
     const states = [], refs = [];
     const settings = { isSuccess: true, data: { geofilesSystemEnabled: true, serveJsonAtBaseSubscription: true } };
@@ -27,6 +33,8 @@ function harness(template, editorType = 'json') {
             useMemo: callback => callback(), useDeferredValue: value => value, useLayoutEffect() {}, Suspense: 'Suspense',
         },
         '@shared/api/hooks/subscription-settings/subscription-settings.query.hooks': { useGetSubscriptionSettings: () => settings },
+        '@shared/api/hooks/subscription-settings/subscription-settings-state': settingsStateModule.exports,
+        '../template-card/template-geofiles-control': { TemplateGeofilesActivation: 'TemplateGeofilesActivation' },
         'react-router': {
             useBlocker: predicate => { checkNavigation = predicate; return blocker; },
             useBeforeUnload: handler => { beforeUnload = handler; },
@@ -168,23 +176,30 @@ test('saved server drafts and YAML retain their actual text as the recovery base
     assert.deepEqual(y.recoveries, [[yaml + 'rules: []\n', yaml + 'rules: []\n']]);
 });
 
-test('geofiles tab follows its confirmed template flag and preserves the unsaved editor value', () => {
+test('geofiles tab shows prerequisites before activation and preserves unsaved editor text', () => {
     const saved = template();
     const h = harness(saved);
     const tabs = () => h.render().filter(element => element.type === 'Tab').map(element => element.props.value);
-    assert(!tabs().includes('geofiles'));
-    h.edit('{"unsaved":"kept"}');
-    saved.geofilesEnabled = true;
     assert(tabs().includes('geofiles'));
+    h.edit('{"unsaved":"kept"}');
+    h.selectTab('geofiles');
+    assert.equal(h.render().find(element => element.type === 'TemplateGeofilesActivation').props.allowEnable, true);
+    assert(!h.render().some(element => element.type === 'GeofilesPanel'));
+    saved.geofilesEnabled = true;
+    assert(h.render().some(element => element.type === 'GeofilesPanel'));
     saved.geofilesEnabled = false;
-    assert(!tabs().includes('geofiles'));
+    assert(h.render().some(element => element.type === 'TemplateGeofilesActivation'));
+    h.selectTab('code');
     assert.equal(h.render().find(element => element.type === 'CodeEditor').props.value, '{"unsaved":"kept"}');
     saved.geofilesEnabled = true;
     h.settings.data.geofilesSystemEnabled = false;
     assert(!tabs().includes('geofiles'));
     h.settings.data.geofilesSystemEnabled = true;
     h.settings.data.serveJsonAtBaseSubscription = false;
-    assert(!tabs().includes('geofiles'));
+    assert(tabs().includes('geofiles'));
+    h.selectTab('geofiles');
+    assert.equal(h.render().find(element => element.type === 'TemplateGeofilesActivation').props.allowEnable, false);
+    assert(!h.render().some(element => element.type === 'GeofilesPanel'));
     h.settings.data.serveJsonAtBaseSubscription = true;
     h.settings.isSuccess = false;
     assert(!tabs().includes('geofiles'));

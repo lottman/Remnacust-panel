@@ -21,7 +21,7 @@ test('a shared global reserve covers ordinary hosts and legacy devices using the
  assert.equal(f.calls.filter(c=>c.query.includes('INSERT INTO xera_quota_node_epochs')).length,1);
  // Validate the actual generated body against the actual node-side Zod schema.
  const nodeRoot=process.env.REMNACUST_NODE_SOURCE||'D:/dedik/Remnacust-node/node';
- const nest={};for(const name of ['UseGuards','Controller','Get','Post','Body','Headers'])nest[name]=()=>()=>{};
+ const nest={};for(const name of ['UseGuards','Controller','Get','Post','Body','Headers','Res'])nest[name]=()=>()=>{};
  const schema=load(path.join(nodeRoot,'src/modules/xray-core/host-policy.controller.ts'),{
   '@nestjs/common':nest,'@common/guards/jwt-guards':{},'@common/utils/destination-rule':load(path.join(root,'destination-rule.ts')),
   './core-incarnation':{},'./live-core.service':{},'./core-management':{},'./xray-process.service':{},'./usage-receipt':load(path.join(nodeRoot,'src/modules/xray-core/usage-receipt.ts')),

@@ -949,6 +949,7 @@ export class ResolveProxyConfigService {
                 domainRules: inputHost.domainRules as {
                     mode: 'OFF' | 'ALLOW_ONLY' | 'DENY';
                     domains: string[];
+                    directFallback?: boolean;
                 } | null,
             },
             ...protocol,

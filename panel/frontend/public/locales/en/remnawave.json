@@ -2629,6 +2629,9 @@
     "blockedCount": "Traffic blocked: {{blocked}} of {{total}} recipients"
   },
   "interface": {
+    "host-selected-destinations-via-vpn": "Only selected destinations use VPN",
+    "host-send-other-destinations-direct": "Send other traffic directly",
+    "host-send-other-destinations-direct-help": "In standard Xray JSON profiles, selected destinations go through VPN. Other traffic uses the device’s own Internet connection.",
     "remarks-page-help": "Configure what subscribers see before expiry and when access is restricted. Messages do not grant access to extra hosts.",
     "remarks-refresh-needed": "Changes appear after the client refreshes its subscription. Saving these settings does not disconnect an existing session.",
     "remarks-display-disabled": "Custom remarks are disabled for this subscription context. You can prepare settings here; enable custom remarks in the general subscription settings to display them.",

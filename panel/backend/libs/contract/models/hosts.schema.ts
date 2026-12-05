@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const HostDomainRulesSchema = z.object({
     mode: z.enum(['OFF', 'ALLOW_ONLY', 'DENY']).default('OFF'),
     domains: z.array(z.string().trim().min(1).max(253)).max(200).default([]),
+    directFallback: z.boolean().optional(),
 });
 export type THostDomainRules = z.infer<typeof HostDomainRulesSchema>;
 

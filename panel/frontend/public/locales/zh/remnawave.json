@@ -2607,6 +2607,9 @@
         "blockedCount": "已阻止流量：{{blocked}} / {{total}} 位接收者"
     },
     "interface": {
+        "host-selected-destinations-via-vpn": "只有选定地址走 VPN",
+        "host-send-other-destinations-direct": "其余流量直连",
+        "host-send-other-destinations-direct-help": "在普通 Xray JSON 配置中，选定地址走 VPN，其余流量使用设备自身的互联网连接。",
     "remarks-page-help": "设置订阅到期前及访问受限时显示的消息。消息不会授予额外主机的访问权限。",
     "remarks-refresh-needed": "更改将在客户端刷新订阅后显示。保存这些设置不会断开现有连接。",
     "remarks-display-disabled": "当前订阅上下文已禁用自定义消息。您可以在此准备设置；要显示消息，请在订阅常规设置中启用自定义消息。",

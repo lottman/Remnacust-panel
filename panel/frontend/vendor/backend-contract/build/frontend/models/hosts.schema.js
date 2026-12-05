@@ -5,6 +5,7 @@ const zod_1 = require("zod");
 exports.HostDomainRulesSchema = zod_1.z.object({
     mode: zod_1.z.enum(['OFF', 'ALLOW_ONLY', 'DENY']).default('OFF'),
     domains: zod_1.z.array(zod_1.z.string().trim().min(1).max(253)).max(200).default([]),
+    directFallback: zod_1.z.boolean().optional(),
 });
 exports.HostSniRegenerationSchema = zod_1.z.object({
     enabled: zod_1.z.boolean().default(false),

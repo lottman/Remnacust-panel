@@ -71,6 +71,33 @@ test('active JSON retains assigned and shared templates while DENY separates dom
     assert.deepEqual(template.routing.rules, [{ network: 'tcp', outboundTag: 'direct' }]);
 });
 
+test('split routing uses the host for selected destinations and a dedicated direct outbound for the rest', async () => {
+    const template = {
+        inbounds: [],
+        outbounds: [{ tag: 'remnacust-direct', protocol: 'blackhole' }],
+        routing: { rules: [{ network: 'tcp,udp', outboundTag: 'proxy' }] }
+    };
+    const generator = new XrayJsonGeneratorService({ getCachedTemplateByType: async () => template });
+    const input = host();
+    delete input.clientOverrides.xrayJsonTemplate;
+    input.metadata.domainRules.directFallback = true;
+    const render = async () => JSON.parse(await generator.generateConfig({ hosts: [input], isExtendedClient: false }))[0];
+    const config = await render();
+    assert.deepEqual(config.routing.rules, [
+        { domain: ['domain:t.me'], outboundTag: 'proxy' },
+        { ip: ['149.154.160.0/20', '2001:b28:f23d::/48'], outboundTag: 'proxy' },
+        { network: 'tcp,udp', outboundTag: '_remnacust-direct' },
+    ]);
+    assert.deepEqual(config.outbounds.find(outbound => outbound.tag === '_remnacust-direct'), {
+        tag: '_remnacust-direct', protocol: 'freedom',
+    });
+    assert.equal(template.outbounds.length, 1);
+    input.metadata.domainRules.domains = [];
+    assert.deepEqual((await render()).routing.rules, [
+        { network: 'tcp,udp', outboundTag: '_remnacust-direct' },
+    ]);
+});
+
 test('the renderer isolates inactive JSON by account status and expiry without changing active templates', async () => {
     for (const [status, expired, expected] of [['EXPIRED', false, true], ['FROZEN', false, true], ['DISABLED', false, true], ['LIMITED', false, true], ['ACTIVE', true, true], ['ACTIVE', false, false]]) {
         const renderer = Object.create(RenderTemplatesService.prototype);

@@ -228,7 +228,11 @@ export interface IProxyEntryMetadata {
     vlessRouteId: number | null;
     rawInbound: object | null;
     speedLimitMbps: number | null;
-    domainRules: { mode: 'OFF' | 'ALLOW_ONLY' | 'DENY'; domains: string[] } | null;
+    domainRules: {
+        mode: 'OFF' | 'ALLOW_ONLY' | 'DENY';
+        domains: string[];
+        directFallback?: boolean;
+    } | null;
 }
 
 // ─── Resolved Proxy Config ───────────────────────────────

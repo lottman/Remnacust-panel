@@ -44,6 +44,7 @@ export declare const HostResponseSchema: z.ZodObject<{
                 OFF: "OFF";
             }>>;
             domains: z.ZodDefault<z.ZodArray<z.ZodString>>;
+            directFallback: z.ZodOptional<z.ZodBoolean>;
         }, z.core.$strip>>>;
         sniRegeneration: z.ZodOptional<z.ZodNullable<z.ZodObject<{
             enabled: z.ZodDefault<z.ZodBoolean>;

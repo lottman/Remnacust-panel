@@ -24619,6 +24619,8 @@ components:
                 type: string
                 minLength: 1
                 maxLength: 253
+            directFallback:
+              type: boolean
           nullable: true
         sniRegeneration:
           type: object
@@ -25595,6 +25597,8 @@ components:
                     type: string
                     minLength: 1
                     maxLength: 253
+                directFallback:
+                  type: boolean
               nullable: true
             sniRegeneration:
               type: object
@@ -26618,6 +26622,8 @@ components:
                 type: string
                 minLength: 1
                 maxLength: 253
+            directFallback:
+              type: boolean
           nullable: true
         sniRegeneration:
           type: object
@@ -27587,6 +27593,8 @@ components:
                       type: string
                       minLength: 1
                       maxLength: 253
+                  directFallback:
+                    type: boolean
                 nullable: true
               sniRegeneration:
                 type: object
@@ -28681,6 +28689,8 @@ components:
                 type: string
                 minLength: 1
                 maxLength: 253
+            directFallback:
+              type: boolean
           nullable: true
         sniRegeneration:
           type: object

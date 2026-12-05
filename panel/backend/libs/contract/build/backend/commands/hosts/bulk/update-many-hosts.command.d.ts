@@ -48,6 +48,7 @@ export declare namespace UpdateManyHostsCommand {
                 OFF: "OFF";
             }>>;
             domains: z.ZodDefault<z.ZodArray<z.ZodString>>;
+            directFallback: z.ZodOptional<z.ZodBoolean>;
         }, z.core.$strip>>>>;
         sniRegeneration: z.ZodOptional<z.ZodOptional<z.ZodNullable<z.ZodObject<{
             enabled: z.ZodDefault<z.ZodBoolean>;

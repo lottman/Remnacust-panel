@@ -1,10 +1,30 @@
-import { ActionIcon, Button, Group, Stack, TagsInput, Tooltip } from '@mantine/core'
-import { useState } from 'react'
 import {
-    TbBrandOpenai,
-    TbBrandTelegram,
-    TbBrandYoutube,
+    ActionIcon,
+    Button,
+    Group,
+    Pill,
+    Stack,
+    TagsInput,
+    Tooltip,
+    UnstyledButton
+} from '@mantine/core'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+    TbBrandApple,
     TbBrandDiscord,
+    TbBrandGoogle,
+    TbBrandNetflix,
+    TbBrandOpenai,
+    TbBrandReddit,
+    TbBrandSpotify,
+    TbBrandTelegram,
+    TbBrandTiktok,
+    TbBrandTwitch,
+    TbBrandWhatsapp,
+    TbBrandYoutube,
+    TbMessageCircle,
+    TbSparkles,
     TbUsers,
     TbInfoCircle,
     TbWorld,
@@ -22,18 +42,40 @@ import {
     togglePreset
 } from './domain-presets'
 
-const icons = [TbBrandTelegram, TbBrandOpenai, TbUsers, TbBrandYoutube, TbBrandDiscord]
+const icons = {
+    telegram: TbBrandTelegram,
+    chatgpt: TbBrandOpenai,
+    social: TbUsers,
+    youtube: TbBrandYoutube,
+    discord: TbBrandDiscord,
+    whatsapp: TbBrandWhatsapp,
+    signal: TbMessageCircle,
+    twitch: TbBrandTwitch,
+    tiktok: TbBrandTiktok,
+    spotify: TbBrandSpotify,
+    netflix: TbBrandNetflix,
+    gemini: TbSparkles,
+    claude: TbSparkles,
+    'google-workspace': TbBrandGoogle,
+    icloud: TbBrandApple,
+    reddit: TbBrandReddit
+}
+
+const MAX_DOMAINS = 200
 
 export function HostDomainRules({
     value,
     onChange,
-    mode
+    mode,
+    directFallback
 }: {
     value: string[]
     onChange: (value: string[]) => void
     mode: string
+    directFallback?: boolean
 }) {
     const uiText = useUiText()
+    const { t } = useTranslation()
 
     const [savedPresets, setPresets] = useState(() => inferPresetState(value))
     // A reset is derived from the new form values without a second effect-driven render.
@@ -57,7 +99,11 @@ export function HostDomainRules({
                 label={uiText('domains-and-ips-813c598')}
                 description={
                     mode === 'ALLOW_ONLY'
-                        ? uiText('allow-only-selected-destinations-8f26f18')
+                        ? uiText(
+                              directFallback
+                                  ? 'host-selected-destinations-via-vpn'
+                                  : 'allow-only-selected-destinations-8f26f18'
+                          )
                         : uiText('block-selected-destinations-b979531')
                 }
                 placeholder={
@@ -85,9 +131,35 @@ export function HostDomainRules({
                     </Tooltip>
                 }
                 styles={{ input: { maxHeight: 160, overflowY: 'auto' } }}
+                maxTags={MAX_DOMAINS}
                 splitChars={[',', ';', '\n']}
                 value={value}
                 error={error}
+                renderPill={({ value: address, onRemove, disabled }) => {
+                    const removeLabel = t('node-control-addresses.remove', { address })
+                    return (
+                        <Pill
+                            disabled={disabled}
+                            onRemove={onRemove}
+                            removeButtonProps={{ 'aria-label': removeLabel, tabIndex: -1 }}
+                            withRemoveButton={!disabled}
+                        >
+                            <UnstyledButton
+                                aria-label={removeLabel}
+                                disabled={disabled}
+                                onClick={(event) => {
+                                    event.stopPropagation()
+                                    onRemove?.()
+                                }}
+                                onMouseDown={(event) => event.preventDefault()}
+                                style={{ font: 'inherit', color: 'inherit' }}
+                                type="button"
+                            >
+                                <bdi>{address}</bdi>
+                            </UnstyledButton>
+                        </Pill>
+                    )
+                }}
                 onChange={(domains) => {
                     const next = editPresetDomains(presets, domains)
                     setPresets(next)
@@ -95,11 +167,12 @@ export function HostDomainRules({
                 }}
             />
             <Group gap={6} role="group" aria-label={uiText('destination-presets-27cd6c9')}>
-                {DOMAIN_PRESETS.map((preset, index) => {
+                {DOMAIN_PRESETS.map((preset) => {
                     const selected = presets.selected.includes(preset.id)
-                    const Icon = selected ? TbCheck : icons[index]
-                    const full =
-                        !selected && presetDomains(togglePreset(presets, preset.id)).length > 200
+                    const Icon = selected ? TbCheck : icons[preset.id]
+                    const next = togglePreset(presets, preset.id)
+                    const nextDomains = presetDomains(next)
+                    const full = !selected && nextDomains.length > MAX_DOMAINS
                     return (
                         <Tooltip
                             key={preset.id}
@@ -116,10 +189,9 @@ export function HostDomainRules({
                                 disabled={full}
                                 leftSection={<Icon size={14} />}
                                 onClick={() => {
-                                    const next = togglePreset(presets, preset.id)
-                                    if (presetDomains(next).length > 200) return
+                                    if (full) return
                                     setPresets(next)
-                                    onChange(presetDomains(next))
+                                    onChange(nextDomains)
                                 }}
                             >
                                 {preset.label}

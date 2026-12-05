@@ -299,17 +299,34 @@ export function HostLimitsAndRules() {
                     onChange={(value) => {
                         form.setFieldValue('domainRules', {
                             mode: value,
-                            domains: domainRules?.domains ?? []
+                            domains: domainRules?.domains ?? [],
+                            ...(value === 'ALLOW_ONLY' && domainRules?.directFallback
+                                ? { directFallback: true }
+                                : {})
                         })
                     }}
                     fullWidth
                 />
                 {domainRules?.mode && domainRules.mode !== 'OFF' && (
                     <HostDomainRules
+                        directFallback={domainRules.directFallback}
                         value={domainRules.domains ?? []}
                         mode={domainRules.mode}
                         onChange={(domains) =>
                             form.setFieldValue('domainRules', { ...domainRules, domains })
+                        }
+                    />
+                )}
+                {domainRules?.mode === 'ALLOW_ONLY' && (
+                    <Switch
+                        label={uiText('host-send-other-destinations-direct')}
+                        description={uiText('host-send-other-destinations-direct-help')}
+                        checked={domainRules.directFallback === true}
+                        onChange={(event) =>
+                            form.setFieldValue('domainRules', {
+                                ...domainRules,
+                                directFallback: event.currentTarget.checked
+                            })
                         }
                     />
                 )}

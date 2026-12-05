@@ -383,23 +383,40 @@ export class XrayJsonGeneratorService {
         templateRouting: XrayJsonConfig['routing'],
     ): object | undefined {
         const rules = host.metadata.domainRules;
+        const directFallback = rules?.mode === 'ALLOW_ONLY' && rules.directFallback === true;
         if (
             !rules ||
             rules.mode === 'OFF' ||
             !Array.isArray(rules.domains) ||
-            rules.domains.length === 0
+            (rules.domains.length === 0 && !directFallback)
         ) {
             return undefined;
         }
         const destinations = rules.domains.filter(
             (domain): domain is string => typeof domain === 'string' && domain.trim().length > 0,
         );
-        if (destinations.length === 0) return undefined;
+        if (destinations.length === 0 && !directFallback) return undefined;
         const isIp = (value: string) => isIP(value.split('/')[0]) !== 0;
         const domains = destinations
             .filter((value) => !isIp(value))
             .map((value) => (/^(?:domain|full):/.test(value) ? value : `domain:${value}`));
         const ips = destinations.filter(isIp);
+
+        if (directFallback) {
+            let directTag = 'remnacust-direct';
+            while (templateOutbounds.some((outbound) => outbound.tag === directTag))
+                directTag = `_${directTag}`;
+            templateOutbounds.push({ tag: directTag, protocol: 'freedom' } as Outbound);
+            return {
+                ...templateRouting,
+                domainStrategy: 'IPIfNonMatch',
+                rules: [
+                    ...(domains.length ? [{ domain: domains, outboundTag: 'proxy' }] : []),
+                    ...(ips.length ? [{ ip: ips, outboundTag: 'proxy' }] : []),
+                    { network: 'tcp,udp', outboundTag: directTag },
+                ],
+            };
+        }
 
         let blockTag = 'block';
         while (

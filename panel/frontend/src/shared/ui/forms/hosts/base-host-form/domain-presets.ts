@@ -88,6 +88,103 @@ export const DOMAIN_PRESETS = [
         id: 'discord',
         label: 'Discord',
         domains: ['discord.com', 'discord.gg', 'discordapp.com', 'discordapp.net', 'discord.media']
+    },
+    {
+        id: 'whatsapp',
+        label: 'WhatsApp',
+        domains: ['whatsapp.com', 'whatsapp.net', 'wa.me']
+    },
+    {
+        id: 'signal',
+        label: 'Signal',
+        domains: [
+            'signal.org',
+            'signal.art',
+            'signal.group',
+            'signal.link',
+            'signal.me',
+            'signal.tube'
+        ]
+    },
+    {
+        id: 'twitch',
+        label: 'Twitch',
+        domains: ['twitch.tv', 'twitchcdn.net', 'ttvnw.net', 'jtvnw.net']
+    },
+    {
+        id: 'tiktok',
+        label: 'TikTok',
+        domains: ['tiktok.com', 'tiktokcdn.com', 'tiktokv.com']
+    },
+    {
+        id: 'spotify',
+        label: 'Spotify',
+        domains: ['spotify.com', 'scdn.co', 'spotifycdn.com', 'spotifycdn.net']
+    },
+    {
+        id: 'netflix',
+        label: 'Netflix',
+        domains: [
+            'netflix.com',
+            'netflix.net',
+            'nflxvideo.net',
+            'nflximg.net',
+            'nflximg.com',
+            'nflxext.com',
+            'nflxso.net'
+        ]
+    },
+    {
+        id: 'gemini',
+        label: 'Gemini',
+        domains: [
+            'gemini.google.com',
+            'generativelanguage.googleapis.com',
+            'accounts.google.com',
+            'accounts.gstatic.com',
+            'www.gstatic.com'
+        ]
+    },
+    {
+        id: 'claude',
+        label: 'Claude',
+        domains: ['claude.ai', 'claude.com', 'anthropic.com', 'claudeusercontent.com']
+    },
+    {
+        id: 'google-workspace',
+        label: 'Google Workspace',
+        domains: [
+            'gmail.com',
+            'mail.google.com',
+            'calendar.google.com',
+            'docs.google.com',
+            'drive.google.com',
+            'sheets.google.com',
+            'slides.google.com',
+            'meet.google.com',
+            'drive.googleapis.com',
+            'meetings.googleapis.com',
+            'accounts.google.com',
+            'accounts.gstatic.com',
+            'www.gstatic.com',
+            'ssl.gstatic.com'
+        ]
+    },
+    {
+        id: 'icloud',
+        label: 'iCloud',
+        domains: [
+            'icloud.com',
+            'icloud-content.com',
+            'apple-cloudkit.com',
+            'appleid.apple.com',
+            'account.apple.com'
+        ]
+    },
+    {
+        id: 'reddit',
+        label: 'Reddit',
+        domains: ['reddit.com', 'redd.it', 'redditmedia.com', 'redditstatic.com']
     }
 ] as const
 

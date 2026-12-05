@@ -37446,6 +37446,9 @@
                   "minLength": 1,
                   "maxLength": 253
                 }
+              },
+              "directFallback": {
+                "type": "boolean"
               }
             },
             "nullable": true
@@ -38837,6 +38840,9 @@
                       "minLength": 1,
                       "maxLength": 253
                     }
+                  },
+                  "directFallback": {
+                    "type": "boolean"
                   }
                 },
                 "nullable": true
@@ -40286,6 +40292,9 @@
                   "minLength": 1,
                   "maxLength": 253
                 }
+              },
+              "directFallback": {
+                "type": "boolean"
               }
             },
             "nullable": true
@@ -41670,6 +41679,9 @@
                         "minLength": 1,
                         "maxLength": 253
                       }
+                    },
+                    "directFallback": {
+                      "type": "boolean"
                     }
                   },
                   "nullable": true
@@ -43225,6 +43237,9 @@
                   "minLength": 1,
                   "maxLength": 253
                 }
+              },
+              "directFallback": {
+                "type": "boolean"
               }
             },
             "nullable": true

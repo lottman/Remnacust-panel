@@ -41,6 +41,61 @@ function load(file, overrides = {}) {
     return exports
 }
 
+test('destination presets fit in the host rule schema and preserve shared or manual destinations', () => {
+    const { DOMAIN_PRESETS, presetDomains, togglePreset, editPresetDomains } = load(
+        'shared/ui/forms/hosts/base-host-form/domain-presets.ts'
+    )
+    const schema = contract.CreateHostCommand.RequestBodySchema.shape.domainRules
+    const all = presetDomains({ manual: [], selected: DOMAIN_PRESETS.map(preset => preset.id) })
+    for (const domain of ['twitch.tv', 'whatsapp.net', 'gemini.google.com', 'claude.ai']) {
+        assert.ok(all.includes(domain))
+    }
+    assert.deepEqual(schema.parse({ mode: 'ALLOW_ONLY', domains: all, directFallback: true }), {
+        mode: 'ALLOW_ONLY', domains: Array.from(all), directFallback: true
+    })
+    const state = { manual: ['192.0.2.5'], selected: ['gemini', 'google-workspace'] }
+    const remaining = presetDomains(togglePreset(state, 'gemini'))
+    assert.ok(remaining.includes('accounts.google.com'))
+    assert.ok(remaining.includes('192.0.2.5'))
+    assert.ok(!remaining.includes('gemini.google.com'))
+    const original = presetDomains(state)
+    const edited = presetDomains(editPresetDomains(state, original.filter(value => value !== 'gemini.google.com')))
+    assert.deepEqual(new Set(edited), new Set(original.filter(value => value !== 'gemini.google.com')))
+})
+
+test('clicking an address chip removes just that destination without submitting the form', () => {
+    const passthrough = ({ children }) => children
+    const value = ['192.0.2.5', '2001:db8::5', 'example.org']
+    let current = value
+    let chipButton
+    const { HostDomainRules } = load('shared/ui/forms/hosts/base-host-form/host-domain-rules.tsx', {
+        '@shared/i18n/interface-text': { useUiText: () => key => key },
+        'react-i18next': {
+            useTranslation: () => ({ t: (_key, { address }) => `Remove ${address}` })
+        },
+        '@mantine/core': {
+            ...mantine,
+            Stack: passthrough,
+            Group: passthrough,
+            Tooltip: passthrough,
+            Pill: passthrough,
+            Button: passthrough,
+            UnstyledButton: props => { chipButton = props; return null },
+            TagsInput: props => props.renderPill({
+                value: props.value[1],
+                onRemove: () => props.onChange(props.value.filter((_, index) => index !== 1))
+            })
+        }
+    })
+    renderToStaticMarkup(React.createElement(HostDomainRules, {
+        mode: 'ALLOW_ONLY', value, onChange: next => { current = Array.from(next) }
+    }))
+    assert.equal(chipButton.type, 'button')
+    assert.equal(chipButton['aria-label'], 'Remove 2001:db8::5')
+    chipButton.onClick({ stopPropagation() {} })
+    assert.deepEqual(current, ['192.0.2.5', 'example.org'])
+})
+
 function renderForm(kind, inbound = validInbound) {
     let form, props
     const effects = [], requests = [], confirmations = []

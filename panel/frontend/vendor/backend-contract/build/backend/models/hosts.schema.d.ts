@@ -6,6 +6,7 @@ export declare const HostDomainRulesSchema: z.ZodObject<{
         OFF: "OFF";
     }>>;
     domains: z.ZodDefault<z.ZodArray<z.ZodString>>;
+    directFallback: z.ZodOptional<z.ZodBoolean>;
 }, z.core.$strip>;
 export type THostDomainRules = z.infer<typeof HostDomainRulesSchema>;
 export declare const HostSniRegenerationSchema: z.ZodObject<{
@@ -62,6 +63,7 @@ export declare const HostsSchema: z.ZodObject<{
             OFF: "OFF";
         }>>;
         domains: z.ZodDefault<z.ZodArray<z.ZodString>>;
+        directFallback: z.ZodOptional<z.ZodBoolean>;
     }, z.core.$strip>>>;
     sniRegeneration: z.ZodOptional<z.ZodNullable<z.ZodObject<{
         enabled: z.ZodDefault<z.ZodBoolean>;

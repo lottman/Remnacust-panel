@@ -9,7 +9,7 @@ const { RenderTemplatesService } = source('modules/subscription-template/render-
     './geofiles/automatic-xray-delivery': { automaticXrayDelivery: async ({ generate }) => ({ subscription: await generate(), inline: true }) },
 });
 const { XrayJsonGeneratorService } = source('modules/subscription-template/generators/xray-json.generator.service.ts', {
-    '../host-mapper': { applyHostMapper: value => value },
+    '../host-mapper': { applyHostMapper: (value, mapper) => ({ ...value, ...mapper }) },
     '@common/utils': { isNonEmptyObject: value => value && Object.keys(value).length > 0 },
 });
 function host() {
@@ -96,6 +96,24 @@ test('split routing uses the host for selected destinations and a dedicated dire
     assert.deepEqual((await render()).routing.rules, [
         { network: 'tcp,udp', outboundTag: '_remnacust-direct' },
     ]);
+});
+
+test('split DNS resolves direct destinations locally and forwards VPN hostnames for node resolution', async () => {
+    const template = {
+        inbounds: [],
+        dns: { servers: ['localhost'] },
+        outbounds: [{ tag: 'template-direct', protocol: 'freedom', settings: { domainStrategy: 'ForceIPv4' } }],
+    };
+    const generator = new XrayJsonGeneratorService({ getCachedTemplateByType: async () => template });
+    const input = host();
+    delete input.clientOverrides.xrayJsonTemplate;
+    input.metadata.domainRules.directFallback = true;
+    input.clientOverrides.mapper.xrayJson = { targetStrategy: 'UseIP' };
+    const [config] = JSON.parse(await generator.generateConfig({ hosts: [input], isExtendedClient: false }));
+    assert.equal(config.outbounds.find(outbound => outbound.tag === 'proxy').targetStrategy, 'AsIs');
+    assert.equal(config.outbounds.find(outbound => outbound.tag === 'remnacust-direct').settings.domainStrategy, 'UseIP');
+    assert.deepEqual(config.outbounds.find(outbound => outbound.tag === 'template-direct'), template.outbounds[0]);
+    assert.deepEqual(config.dns, template.dns);
 });
 
 test('the renderer isolates inactive JSON by account status and expiry without changing active templates', async () => {

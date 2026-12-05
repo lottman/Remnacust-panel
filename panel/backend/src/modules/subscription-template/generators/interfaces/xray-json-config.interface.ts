@@ -24,6 +24,7 @@ export interface StreamSettings {
 }
 
 export interface OutboundSettings {
+    domainStrategy?: string;
     vnext?: Array<{
         address: string;
         port: number;
@@ -50,6 +51,7 @@ export interface OutboundSettings {
 export interface Outbound {
     tag: string;
     protocol: string;
+    targetStrategy?: string;
     settings: OutboundSettings;
     streamSettings?: StreamSettings;
     mux?: unknown;

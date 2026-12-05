@@ -31,7 +31,7 @@ export const DOMAIN_PRESETS = [
     },
     {
         id: 'chatgpt',
-        label: 'ChatGPT',
+        label: 'ChatGPT / Codex',
         domains: [
             'chatgpt.com',
             'openai.com',
@@ -42,33 +42,10 @@ export const DOMAIN_PRESETS = [
             'challenges.cloudflare.com',
             'cdn.workos.com',
             'forwarder.workos.com',
+            'frontend-apps-multi-region.workos.com',
             'images.workoscdn.com',
             'setup.workos.com',
             'workos.imgix.net'
-        ]
-    },
-    {
-        id: 'social',
-        get label() {
-            return uiText('message-325906e')
-        },
-        domains: [
-            'instagram.com',
-            'cdninstagram.com',
-            'facebook.com',
-            'fbcdn.net',
-            'messenger.com',
-            'threads.net',
-            'threads.com',
-            'x.com',
-            'twitter.com',
-            't.co',
-            'twimg.com',
-            'vk.com',
-            'vk.ru',
-            'vkuseraudio.net',
-            'vkuserlive.net',
-            'userapi.com'
         ]
     },
     {

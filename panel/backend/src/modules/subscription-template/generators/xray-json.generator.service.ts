@@ -408,7 +408,19 @@ export class XrayJsonGeneratorService {
         if (!deny && destinations.length && !proxyTarget)
             throw new ClientPoolError('xray-route-reference');
         const protocol = directFallback ? 'freedom' : 'blackhole';
-        const outbounds = [...config.outbounds];
+        const proxyBalancer =
+            proxyTarget && 'balancerTag' in proxyTarget
+                ? config.routing?.balancers?.find(({ tag }) => tag === proxyTarget.balancerTag)
+                : undefined;
+        const outbounds = config.outbounds.map((outbound) => {
+            if (deny || !domains.length || !outbound.targetStrategy) return outbound;
+            const selected =
+                proxyTarget && 'outboundTag' in proxyTarget
+                    ? outbound.tag === proxyTarget.outboundTag
+                    : proxyBalancer?.fallbackTag === outbound.tag ||
+                      proxyBalancer?.selector?.some((prefix) => outbound.tag.startsWith(prefix));
+            return selected ? { ...outbound, targetStrategy: 'AsIs' } : outbound;
+        });
         let terminalTag = directFallback ? 'remnacust-direct' : 'block';
         while (
             outbounds.some(
@@ -418,8 +430,13 @@ export class XrayJsonGeneratorService {
             )
         )
             terminalTag = `_${terminalTag}`;
-        if (!outbounds.some((outbound) => outbound.tag === terminalTag))
-            outbounds.push({ tag: terminalTag, protocol } as Outbound);
+        if (!outbounds.some((outbound) => outbound.tag === terminalTag)) {
+            outbounds.push({
+                tag: terminalTag,
+                protocol,
+                ...(directFallback && config.dns && { settings: { domainStrategy: 'UseIP' } }),
+            } as Outbound);
+        }
 
         const { script: _script, ...templateRouting } = config.routing ?? {};
         const target = deny ? { outboundTag: terminalTag } : proxyTarget;

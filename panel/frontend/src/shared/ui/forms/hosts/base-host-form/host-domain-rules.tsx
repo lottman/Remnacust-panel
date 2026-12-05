@@ -25,7 +25,6 @@ import {
     TbBrandYoutube,
     TbMessageCircle,
     TbSparkles,
-    TbUsers,
     TbInfoCircle,
     TbWorld,
     TbCheck
@@ -45,7 +44,6 @@ import {
 const icons = {
     telegram: TbBrandTelegram,
     chatgpt: TbBrandOpenai,
-    social: TbUsers,
     youtube: TbBrandYoutube,
     discord: TbBrandDiscord,
     whatsapp: TbBrandWhatsapp,

@@ -47,6 +47,10 @@ test('destination presets fit in the host rule schema and preserve shared or man
     )
     const schema = contract.CreateHostCommand.RequestBodySchema.shape.domainRules
     const all = presetDomains({ manual: [], selected: DOMAIN_PRESETS.map(preset => preset.id) })
+    assert.ok(!DOMAIN_PRESETS.some(({ id }) => id === 'social'))
+    assert.ok(!all.some(domain => ['vk.com', 'vk.ru', 'userapi.com', 'vkuseraudio.net', 'vkuserlive.net'].includes(domain)))
+    assert.equal(DOMAIN_PRESETS.find(({ id }) => id === 'chatgpt').label, 'ChatGPT / Codex')
+    assert.ok(all.includes('frontend-apps-multi-region.workos.com'))
     for (const domain of ['twitch.tv', 'whatsapp.net', 'gemini.google.com', 'claude.ai']) {
         assert.ok(all.includes(domain))
     }

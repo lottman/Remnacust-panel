@@ -19,6 +19,7 @@ import {
 import { useBeforeUnload, useBlocker } from 'react-router'
 
 import type { useGetHosts } from '@shared/api/hooks'
+import { getGeofilesSettingsState } from '@shared/api/hooks/subscription-settings/subscription-settings-state'
 import { useGetSubscriptionSettings } from '@shared/api/hooks/subscription-settings/subscription-settings.query.hooks'
 import { usePseudoFullscreen, useViewportFillHeight } from '@shared/hooks'
 import { useEditorRecovery } from '@shared/hooks/use-editor-recovery'
@@ -32,6 +33,7 @@ import { preventBackScroll } from '@shared/utils/misc'
 import { registerHostHoverData } from '@shared/utils/monaco/host-hover'
 import { setupSuggestWidget } from '@shared/utils/setup-monaco/setup-suggest-monaco'
 
+import { TemplateGeofilesActivation } from '../template-card/template-geofiles-control'
 import { parseTemplate, poolsOf, templateChanges, validationPath } from './autoselect-model'
 import panelStyles from './autoselect-panel.module.css'
 import {
@@ -85,15 +87,12 @@ export function SubscriptionTemplateEditorWidget(props: Props) {
     const { t } = useTranslation()
     const isXray = template.templateType === 'XRAY_JSON'
     const settings = useGetSubscriptionSettings()
-    const geofilesEnabled =
-        settings.isSuccess &&
-        settings.data?.geofilesSystemEnabled === true &&
-        settings.data.serveJsonAtBaseSubscription === true &&
-        template.geofilesEnabled === true
+    const geofiles = getGeofilesSettingsState(settings.data, settings.isSuccess)
+    const geofilesEnabled = geofiles.canGenerateClientSettings && template.geofilesEnabled === true
     const format = template.templateType as ClientFormat
     const [selectedTab, setActiveTab] = useState<string | null>('code')
     const [autoselectOpened, setAutoselectOpened] = useState(false)
-    const activeTab = !geofilesEnabled && selectedTab === 'geofiles' ? 'code' : selectedTab
+    const activeTab = !geofiles.canUpdateFiles && selectedTab === 'geofiles' ? 'code' : selectedTab
 
     const { isFullscreen, toggle: toggleFullscreen } = usePseudoFullscreen()
     const { containerRef: editorWrapperRef, footerRef } = useViewportFillHeight({
@@ -271,7 +270,7 @@ export function SubscriptionTemplateEditorWidget(props: Props) {
                     <Tabs.Tab value="autoselect" leftSection={<TbArrowsShuffle size={17} />}>
                         {t('autoselect.title')}
                     </Tabs.Tab>
-                    {geofilesEnabled && (
+                    {geofiles.canUpdateFiles && (
                         <Tabs.Tab value="geofiles" leftSection={<TbDatabaseImport size={17} />}>
                             {t('geofiles.title')}
                         </Tabs.Tab>
@@ -359,6 +358,12 @@ export function SubscriptionTemplateEditorWidget(props: Props) {
                         ) : null)}
                 </Tabs.Panel>
                 <Tabs.Panel value="geofiles">
+                    {activeTab === 'geofiles' && !geofilesEnabled && (
+                        <TemplateGeofilesActivation
+                            template={template}
+                            allowEnable={geofiles.canGenerateClientSettings}
+                        />
+                    )}
                     {geofilesEnabled &&
                         activeTab === 'geofiles' &&
                         (hostsReady ? (

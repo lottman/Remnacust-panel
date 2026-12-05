@@ -20,6 +20,7 @@ interface IProps {
     template: GetSubscriptionTemplatesCommand.Response['response']['templates'][number]
     themeLogo: ReactNode
     allowGeofiles?: boolean
+    showGeofiles?: boolean
 }
 
 export function TemplatesCardWidget(props: IProps) {
@@ -28,6 +29,7 @@ export function TemplatesCardWidget(props: IProps) {
         template,
         themeLogo,
         allowGeofiles = false,
+        showGeofiles = false,
         handleDeleteTemplate,
         isDragOverlay = false
     } = props
@@ -63,18 +65,21 @@ export function TemplatesCardWidget(props: IProps) {
                 </EntityCardShared.Header>
 
                 <EntityCardShared.Actions>
-                    {allowGeofiles && (
-                        <TemplateGeofilesStatus enabled={template.geofilesEnabled === true} />
+                    {showGeofiles && (
+                        <TemplateGeofilesStatus
+                            enabled={allowGeofiles && template.geofilesEnabled === true}
+                            requiresJson={!allowGeofiles}
+                        />
                     )}
                     <EntityCardShared.Menu>
-                        {allowGeofiles && (
+                        {showGeofiles && (
                             <TemplateGeofilesMenuItem
                                 template={template}
                                 allowEnable={allowGeofiles}
                                 inactive={isDragOverlay}
                             />
                         )}
-                        {allowGeofiles && <Menu.Divider />}
+                        {showGeofiles && <Menu.Divider />}
                         <Menu.Item
                             leftSection={<PiCopy size={18} />}
                             onClick={(event) => {

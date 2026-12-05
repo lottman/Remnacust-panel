@@ -1,6 +1,6 @@
 import type { GetSubscriptionTemplatesCommand } from '@remnawave/backend-contract'
 
-import { Menu, ThemeIcon, Tooltip } from '@mantine/core'
+import { Alert, Button, Menu, Stack, ThemeIcon, Tooltip } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
@@ -12,9 +12,21 @@ import { GeofileIcon } from '@shared/ui/geofile-icon/geofile-icon'
 
 type Template = GetSubscriptionTemplatesCommand.Response['response']['templates'][number]
 
-export function TemplateGeofilesStatus({ enabled }: { enabled: boolean }) {
+export function TemplateGeofilesStatus({
+    enabled,
+    requiresJson = false
+}: {
+    enabled: boolean
+    requiresJson?: boolean
+}) {
     const { t } = useTranslation()
-    const label = t(enabled ? 'geofiles.template-on' : 'geofiles.template-off')
+    const label = t(
+        requiresJson
+            ? 'geofiles.requires-json'
+            : enabled
+              ? 'geofiles.template-on'
+              : 'geofiles.template-off'
+    )
     return (
         <Tooltip label={label} withArrow>
             <ThemeIcon
@@ -31,19 +43,9 @@ export function TemplateGeofilesStatus({ enabled }: { enabled: boolean }) {
     )
 }
 
-export function TemplateGeofilesMenuItem({
-    template,
-    allowEnable,
-    inactive = false
-}: {
-    template: Template
-    allowEnable: boolean
-    inactive?: boolean
-}) {
-    const { t } = useTranslation()
+function useTemplateGeofilesUpdate(uuid: string) {
     const client = useQueryClient()
-    const enabled = template.geofilesEnabled === true
-    const update = useUpdateSubscriptionTemplate({
+    return useUpdateSubscriptionTemplate({
         mutationFns: {
             onSuccess: async (data) => {
                 await cacheCreatedTemplate(
@@ -70,13 +72,55 @@ export function TemplateGeofilesMenuItem({
                     }),
                     client.invalidateQueries({
                         queryKey: subscriptionTemplateQueryKeys.getSubscriptionTemplate({
-                            uuid: template.uuid
+                            uuid
                         }).queryKey
                     })
                 ])
             }
         }
     })
+}
+
+export function TemplateGeofilesActivation({
+    template,
+    allowEnable
+}: {
+    template: Pick<Template, 'uuid'>
+    allowEnable: boolean
+}) {
+    const { t } = useTranslation()
+    const update = useTemplateGeofilesUpdate(template.uuid)
+    if (!allowEnable) return <Alert color="yellow">{t('geofiles.requires-json')}</Alert>
+
+    return (
+        <Stack align="start">
+            <Alert color="blue">{t('geofiles.template-off')}</Alert>
+            <Button
+                loading={update.isPending}
+                onClick={() => {
+                    if (!update.isPending)
+                        update.mutate({ variables: { uuid: template.uuid, geofilesEnabled: true } })
+                }}
+                leftSection={<GeofileIcon />}
+            >
+                {t('geofiles.template-enable')}
+            </Button>
+        </Stack>
+    )
+}
+
+export function TemplateGeofilesMenuItem({
+    template,
+    allowEnable,
+    inactive = false
+}: {
+    template: Template
+    allowEnable: boolean
+    inactive?: boolean
+}) {
+    const { t } = useTranslation()
+    const enabled = template.geofilesEnabled === true
+    const update = useTemplateGeofilesUpdate(template.uuid)
     const disabled = inactive || update.isPending || (!enabled && !allowEnable)
     return (
         <Tooltip label={t('geofiles.requires-json')} disabled={enabled || allowEnable} withArrow>

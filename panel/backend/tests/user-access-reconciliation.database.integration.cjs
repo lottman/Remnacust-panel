@@ -33,6 +33,7 @@ const { UsersRepository } = load(usersSource, {
     '@nestjs/common': require('@nestjs/common'),
     '@nestjs-cls/transactional': { Transactional: () => () => {}, TransactionHost: class {} },
     kysely: k,
+    zod: require('zod'),
 });
 const deliverySource = path.join(__dirname, '../src/queue/_nodes/user-access-delivery.service.ts');
 const deliveryMocks = Object.fromEntries(

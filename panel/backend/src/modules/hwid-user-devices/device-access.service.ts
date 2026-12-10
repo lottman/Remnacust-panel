@@ -181,7 +181,9 @@ export class DeviceAccessService {
             // administrator may have deliberately changed this device in the meantime.
             const current = await this.devices.checkHwidExists(task.hwid, task.userId);
             const operations = [
-                this.syncDevice(task.userId, task.hwid, !current.exists || current.blocked),
+                this.syncDevice(task.userId, task.hwid, !current.exists || current.blocked, {
+                    requireAllNodesForGrant: true,
+                }),
             ];
             if (current.blocked) {
                 operations.push(this.retireBlockedSharedCredential(task.userId));
@@ -331,13 +333,13 @@ export class DeviceAccessService {
         userId: bigint,
         hwid: string,
         blocked: boolean,
-        allowOfflineNodes = false,
+        options: { allowOfflineNodes?: boolean; requireAllNodesForGrant?: boolean } = {},
     ): Promise<boolean> {
         // Start host-key and device-key synchronization together. A slow policy
         // update must not delay revoking an already connected device.
         const results = await Promise.allSettled([
             this.hostAccess.synchronizeUser(userId, hwid, blocked),
-            this.syncDeviceCredential(userId, hwid, blocked, allowOfflineNodes),
+            this.syncDeviceCredential(userId, hwid, blocked, options),
         ]);
         return results.every((result) => result.status === 'fulfilled' && result.value);
     }
@@ -346,7 +348,13 @@ export class DeviceAccessService {
         userId: bigint,
         hwid: string,
         blocked: boolean,
-        allowOfflineNodes: boolean,
+        {
+            allowOfflineNodes = false,
+            requireAllNodesForGrant = false,
+        }: {
+            allowOfflineNodes?: boolean;
+            requireAllNodesForGrant?: boolean;
+        },
     ): Promise<boolean> {
         let resolved = await this.queryBus.execute(new GetUserWithResolvedInboundsQuery(userId));
         if (!resolved.isOk) return false;
@@ -535,7 +543,10 @@ export class DeviceAccessService {
             );
             return false;
         }
-        return complete && results.every((result) => result.status === 'fulfilled' && result.value);
+        return (
+            (complete || !requireAllNodesForGrant) &&
+            results.every((result) => result.status === 'fulfilled' && result.value)
+        );
     }
 
     private async getNodeTargets() {

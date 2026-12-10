@@ -223,6 +223,22 @@ test('an offline node does not stop a permitted grant on reachable nodes', async
     assert.equal(await service.syncDevice(1n, 'device', false), true);
     assert.deepEqual(calls, [['add', '1~device']]);
 });
+
+test('registration delivers to reachable nodes while leaving the durable job pending', async () => {
+    const { service, state, devices, calls } = fixture({ offline: true });
+    const task = { userId: state.user.id, hwid: 'device', revision: 'v1', attempts: 1 };
+    devices.createWithAdvisoryLock = async () => ({ status: 'CREATED', hwidDevice: { blocked: false } });
+    devices.claimDeviceReconciliation = async (limit, target) => {
+        assert.equal(limit, 1);
+        assert.deepEqual(target, { userId: state.user.id, hwid: 'device' });
+        return [task];
+    };
+    let delivery;
+    devices.finishDeviceReconciliation = async (...args) => { delivery = args; };
+    assert.equal(await service.register(state.user, { hwid: 'device' }, { enabled: false }), 'OK');
+    assert.deepEqual(calls, [['add', '1~device']]);
+    assert.deepEqual(delivery, [task, false, 1]);
+});
 test('a healthy personal key does not revoke the shared migration key', async () => {
     const { service, calls } = fixture();
     const result = await service.register(
@@ -431,11 +447,13 @@ test('parallel refreshes coalesce durable reconciliation but recheck authorizati
     );
 });
 
-test('a newly registered device kicks its durable reconciliation without contacting nodes', async () => {
- const {service,state,devices,calls}=fixture();
- devices.createWithAdvisoryLock=async()=>({status:'CREATED',hwidDevice:{blocked:false}});
- assert.equal(await service.register(state.user,{hwid:'device'},{enabled:false}),'OK');
- assert.equal(state.kicked,true);assert.deepEqual(calls,[]);
+test('a concurrent worker claim does not dispatch a second delivery on registration', async () => {
+    const { service, state, devices, calls } = fixture();
+    devices.createWithAdvisoryLock = async () => ({ status: 'CREATED', hwidDevice: { blocked: false } });
+    devices.claimDeviceReconciliation = async () => [];
+    assert.equal(await service.register(state.user, { hwid: 'device' }, { enabled: false }), 'OK');
+    assert.equal(state.kicked, true);
+    assert.deepEqual(calls, []);
 });
 
 test('a ban during registration is observed again before subscription delivery',async()=>{

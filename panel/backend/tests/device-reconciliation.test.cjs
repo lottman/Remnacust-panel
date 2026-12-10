@@ -61,7 +61,7 @@ function fixture(tasks = [{ userId: 1n, hwid: 'deleted', revision: 'one', attemp
 test('failed/offline node leaves reconciliation pending and never restores a deleted row', async () => {
     const { service, done, calls } = fixture();
     await service.reconcilePendingDevices();
-    assert.deepEqual(calls, [[1n, 'deleted', true]]);
+    assert.deepEqual(calls, [[1n, 'deleted', true, { requireAllNodesForGrant: true }]]);
     assert.equal(done[0][1], false);
     service.syncDevice = async () => true;
     await service.reconcilePendingDevices();
@@ -71,7 +71,7 @@ test('a re-registered or administratively changed device is reconciled from curr
     const { service, repo, calls } = fixture();
     repo.checkHwidExists = async () => ({ exists: true, blocked: false });
     await service.reconcilePendingDevices();
-    assert.deepEqual(calls, [[1n, 'deleted', false]]);
+    assert.deepEqual(calls, [[1n, 'deleted', false, { requireAllNodesForGrant: true }]]);
 });
 test('reconciliation is bounded, coalesces concurrent runs and isolates failures', async () => {
     const tasks = Array.from({ length: 11 }, (_, i) => ({
@@ -113,7 +113,7 @@ test('blocked reconciliation revokes personal and shared keys concurrently and r
     };
     const running = service.reconcilePendingDevices();
     await new Promise((resolve) => setImmediate(resolve));
-    assert.deepEqual(calls, [[1n, 'deleted', true]]);
+    assert.deepEqual(calls, [[1n, 'deleted', true, { requireAllNodesForGrant: true }]]);
     assert.equal(done.length, 0);
     release(false);
     await running;

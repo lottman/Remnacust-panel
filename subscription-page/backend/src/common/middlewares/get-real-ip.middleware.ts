@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import morgan from 'morgan';
+import { isIP } from 'node:net';
 
 morgan.token('remote-addr', (req: { clientIp: string } & Request) => {
     return req.clientIp;
@@ -10,8 +11,11 @@ export const getRealIp = function (
     res: Response,
     next: NextFunction,
 ) {
-    const raw = req.ip || req.socket.remoteAddress || '0.0.0.0';
-    req.clientIp = raw.startsWith('::ffff:') ? raw.slice(7) : raw;
+    const candidates = [req.ip, req.socket.remoteAddress];
+    req.clientIp =
+        candidates
+            .map((address) => address?.replace(/^::ffff:(?=\d)/i, ''))
+            .find((address) => address && !address.includes('%') && isIP(address)) ?? '0.0.0.0';
 
     next();
 };

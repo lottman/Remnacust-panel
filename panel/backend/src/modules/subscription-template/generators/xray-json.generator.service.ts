@@ -18,6 +18,7 @@ import {
     StreamSettings,
     XrayJsonConfig,
 } from './interfaces/xray-json-config.interface';
+import openAiVoice from './openai-voice-ranges.json';
 import { materializePriority } from './priority-failover';
 import { assertRenderedXrayRoutes } from './rendered-xray-routes';
 import { ensureResponseTimeProbes } from './response-time-probes';
@@ -403,6 +404,11 @@ export class XrayJsonGeneratorService {
             .filter((value) => !isIp(value))
             .map((value) => (/^(?:domain|full):/.test(value) ? value : `domain:${value}`));
         const ips = destinations.filter(isIp);
+        const openAiVoiceEnabled =
+            directFallback &&
+            ['chatgpt.com', 'openai.com', 'oaistatic.com', 'oaiusercontent.com'].every((name) =>
+                domains.includes(`domain:${name}`),
+            );
 
         const deny = rules.mode === 'DENY';
         if (!deny && destinations.length && !proxyTarget)
@@ -440,6 +446,14 @@ export class XrayJsonGeneratorService {
 
         const { script: _script, ...templateRouting } = config.routing ?? {};
         const target = deny ? { outboundTag: terminalTag } : proxyTarget;
+        const dnsOutbounds = new Set(
+            outbounds.filter((outbound) => outbound.protocol === 'dns').map(({ tag }) => tag),
+        );
+        const dnsRules = directFallback
+            ? (templateRouting.rules?.filter(
+                  (rule) => rule.outboundTag && dnsOutbounds.has(rule.outboundTag),
+              ) ?? [])
+            : [];
         const network = 'tcp,udp' as const;
         const inbounds = config.inbounds?.map((inbound) => {
             if (
@@ -475,9 +489,19 @@ export class XrayJsonGeneratorService {
                 rules: [
                     ...(domains.length ? [{ domain: domains, ...target }] : []),
                     ...(ips.length ? [{ ip: ips, ...target }] : []),
+                    ...(openAiVoiceEnabled
+                        ? [
+                              {
+                                  network: 'udp' as const,
+                                  port: '3478',
+                                  ip: openAiVoice.ranges,
+                                  ...target,
+                              },
+                          ]
+                        : []),
                     ...(deny
                         ? (templateRouting.rules ?? [])
-                        : [{ network, outboundTag: terminalTag }]),
+                        : [...dnsRules, { network, outboundTag: terminalTag }]),
                 ],
             },
         };

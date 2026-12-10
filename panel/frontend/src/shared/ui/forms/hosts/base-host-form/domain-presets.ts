@@ -43,6 +43,7 @@ export const DOMAIN_PRESETS = [
             'intercom.io',
             'intercomcdn.com',
             'humb.apple.com',
+            'register.appattest.apple.com',
             'js.stripe.com',
             'o207216.ingest.sentry.io',
             'o33249.ingest.sentry.io',

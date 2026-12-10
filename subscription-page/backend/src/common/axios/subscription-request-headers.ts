@@ -1,4 +1,5 @@
 import type { IncomingHttpHeaders } from 'node:http';
+
 import { isCdnSelectorHeader } from '../utils/cdn-request-header';
 
 // Client metadata belongs to the public subscription request. Gateway
@@ -23,6 +24,14 @@ const EXCLUDED = new Set([
     'cf-access-client-id',
     'cf-access-client-secret',
     'forwarded',
+    'forwarded-for',
+    'cf-connecting-ip',
+    'cf-pseudo-ipv4',
+    'fastly-client-ip',
+    'true-client-ip',
+    'x-client-ip',
+    'x-cluster-client-ip',
+    'x-forwarded',
     'x-forwarded-for',
     'x-forwarded-host',
     'x-forwarded-port',
@@ -45,7 +54,10 @@ export function subscriptionRequestHeaders(headers: IncomingHttpHeaders): Incomi
     );
     return Object.fromEntries(
         Object.entries(headers).filter(
-            ([name]) => !EXCLUDED.has(name.toLowerCase()) && !named.has(name.toLowerCase()) && !isCdnSelectorHeader(name),
+            ([name]) =>
+                !EXCLUDED.has(name.toLowerCase()) &&
+                !named.has(name.toLowerCase()) &&
+                !isCdnSelectorHeader(name),
         ),
     );
 }

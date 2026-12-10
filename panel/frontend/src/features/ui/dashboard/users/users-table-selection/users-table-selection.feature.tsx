@@ -3,8 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { TbBolt, TbEdit, TbSelectAll } from 'react-icons/tb'
 
 import { showModal } from '@shared/_modals/show-modal'
-import { QueryKeys } from '@shared/api/hooks'
-import { queryClient } from '@shared/api/query-client'
 
 import { useUsersTableSelectionStoreActions } from '@entities/dashboard/users/users-table-selection'
 
@@ -21,17 +19,11 @@ export const UsersTableSelectionFeature = (props: IProps) => {
         usersTableSelectionStoreActions.resetState()
     }
 
-    const usersToUpdate = usersTableSelectionStoreActions.getIdsLength()
+    const userIds = usersTableSelectionStoreActions.getIds()
+    const usersToUpdate = userIds.length
 
     if (usersToUpdate === 0) {
         return null
-    }
-
-    const handleCloseModal = async () => {
-        resetRowSelection()
-        usersTableSelectionStoreActions.resetState()
-        await queryClient.refetchQueries({ queryKey: QueryKeys.users.getAllUsers._def })
-        await queryClient.refetchQueries({ queryKey: QueryKeys.system._def })
     }
 
     return (
@@ -61,12 +53,7 @@ export const UsersTableSelectionFeature = (props: IProps) => {
                 <Button
                     color="green"
                     leftSection={<TbBolt />}
-                    onClick={() =>
-                        showModal('users_bulkManyUsersActionsModal', {
-                            usersCount: usersToUpdate,
-                            onClose: handleCloseModal
-                        })
-                    }
+                    onClick={() => showModal('users_bulkManyUsersActionsModal', { userIds })}
                     size="sm"
                     variant="soft"
                 >
@@ -75,12 +62,7 @@ export const UsersTableSelectionFeature = (props: IProps) => {
                 <Button
                     color="red"
                     leftSection={<TbEdit />}
-                    onClick={() =>
-                        showModal('users_bulkManyUsersUpdateModal', {
-                            usersCount: usersToUpdate,
-                            onClose: handleCloseModal
-                        })
-                    }
+                    onClick={() => showModal('users_bulkManyUsersUpdateModal', { userIds })}
                     size="sm"
                     variant="soft"
                 >

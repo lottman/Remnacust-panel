@@ -2,11 +2,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const http = require('node:http');
+const express = require('express');
 require('reflect-metadata');
 const load = require('./load-typescript.cjs');
 const headersModule = load(
     path.join(__dirname, '../src/common/axios/subscription-request-headers.ts'),
 );
+const { getRealIp } = load(path.join(__dirname, '../src/common/middlewares/get-real-ip.middleware.ts'));
 const { AxiosService } = load(
     path.join(__dirname, '../src/common/axios/axios.service.ts'),
     {
@@ -26,6 +28,9 @@ test('subscription metadata cannot replace gateway credentials or forward hop-by
             'x-remnacust-geofile-origin': 'https://evil.test',
             'cf-access-client-secret': 'client',
             'x-forwarded-for': 'spoofed',
+            'x-remnawave-real-ip': 'spoofed',
+            'true-client-ip': 'spoofed',
+            'cf-connecting-ip': 'spoofed',
             connection: 'x-hop',
             'x-hop': 'discard',
             host: 'evil.test',
@@ -35,6 +40,32 @@ test('subscription metadata cannot replace gateway credentials or forward hop-by
         }),
         { 'user-agent': 'INCY/2.6.2', 'x-hwid': 'test-device', 'x-custom-rule': 'keep' },
     );
+});
+
+test('subscription page uses the first untrusted IP across a known proxy chain', async () => {
+    const app = express();
+    app.set('trust proxy', 'loopback, 192.0.2.10, 2001:db8::10');
+    app.use(getRealIp);
+    app.get('/', (req, res) => res.send(req.clientIp));
+    const server = await new Promise((resolve) => {
+        const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
+    });
+    const read = async (chain) => {
+        const response = await fetch(`http://127.0.0.1:${server.address().port}/`, {
+            headers: { 'x-forwarded-for': chain, 'x-remnawave-real-ip': '203.0.113.8' },
+        });
+        return response.text();
+    };
+    try {
+        assert.equal(await read('203.0.113.8, 198.51.100.5, 192.0.2.10'), '198.51.100.5');
+        assert.equal(await read('2001:db8:20::2, 2001:db8::10'), '2001:db8:20::2');
+        assert.equal(await read('198.51.100.5'), '198.51.100.5');
+        assert.equal(await read('bogus-address, 192.0.2.10'), '127.0.0.1');
+        assert.equal(await read('203.0.113.8, 192.0.2.11'), '192.0.2.11');
+    } finally {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    }
 });
 
 test('page information shares the subscription deadline and preserves cancellation', async () => {

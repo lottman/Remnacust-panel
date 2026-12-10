@@ -128,6 +128,7 @@ function fixture({
             registrationAllowed: async () => registration,
             checkHwidExists: describesDevice,
             createWithAdvisoryLock: createDevice,
+            claimDeviceReconciliation: async () => [],
         },
     );
     Object.defineProperty(access, 'enabled', { value: personal });

@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { source } = require('./upstream-filter-fixture.cjs');
 const constants = require('../libs/contract/build/backend/constants');
+const openAiVoice = require('../src/modules/subscription-template/generators/openai-voice-ranges.json');
 const { RenderTemplatesService } = source('modules/subscription-template/render-templates.service.ts', {
     '@libs/contracts/constants': constants,
     './constants/config-types': { SUBSCRIPTION_CONFIG_TYPES: { XRAY_JSON: { CONTENT_TYPE: 'application/json' } } },
@@ -11,6 +12,7 @@ const { RenderTemplatesService } = source('modules/subscription-template/render-
 const { XrayJsonGeneratorService } = source('modules/subscription-template/generators/xray-json.generator.service.ts', {
     '../host-mapper': { applyHostMapper: (value, mapper) => ({ ...value, ...mapper }) },
     '@common/utils': { isNonEmptyObject: value => value && Object.keys(value).length > 0 },
+    './openai-voice-ranges.json': openAiVoice,
 });
 function host() {
     return {
@@ -114,6 +116,39 @@ test('split DNS resolves direct destinations locally and forwards VPN hostnames 
     assert.equal(config.outbounds.find(outbound => outbound.tag === 'remnacust-direct').settings.domainStrategy, 'UseIP');
     assert.deepEqual(config.outbounds.find(outbound => outbound.tag === 'template-direct'), template.outbounds[0]);
     assert.deepEqual(config.dns, template.dns);
+});
+
+test('OpenAI Voice ranges match only UDP 3478 and leave disabled and unrelated host rules intact', async () => {
+    const template = {
+        inbounds: [],
+        outbounds: [{ tag: 'dns-out', protocol: 'dns' }, { tag: 'template-block', protocol: 'blackhole' }],
+        routing: { rules: [{ port: '53', outboundTag: 'dns-out' }, { network: 'tcp,udp', outboundTag: 'template-block' }] },
+    };
+    const generator = new XrayJsonGeneratorService({ getCachedTemplateByType: async () => template });
+    const input = host();
+    delete input.clientOverrides.xrayJsonTemplate;
+    const generate = async () =>
+        JSON.parse(await generator.generateConfig({ hosts: [input], isExtendedClient: false }))[0];
+    input.metadata.domainRules = {
+        mode: 'ALLOW_ONLY',
+        domains: ['chatgpt.com', 'openai.com', 'oaistatic.com', 'oaiusercontent.com'],
+        directFallback: true,
+    };
+    const config = await generate();
+    assert.ok(openAiVoice.ranges.length > 0 && openAiVoice.ranges.length <= 4096);
+    assert.equal(new Set(openAiVoice.ranges).size, openAiVoice.ranges.length);
+    assert.deepEqual(config.routing.rules.slice(1), [
+        { network: 'udp', port: '3478', ip: openAiVoice.ranges, outboundTag: 'proxy' },
+        { port: '53', outboundTag: 'dns-out' },
+        { network: 'tcp,udp', outboundTag: 'remnacust-direct' },
+    ]);
+    assert.deepEqual(config.routing.rules[0].domain, input.metadata.domainRules.domains.map(value => 'domain:' + value));
+    input.metadata.domainRules.directFallback = false;
+    assert.equal((await generate()).routing.rules.some(rule => rule.port === '3478'), false);
+    input.metadata.domainRules.directFallback = true;
+    input.metadata.domainRules.domains = ['discord.com'];
+    assert.equal((await generate()).routing.rules.some(rule => rule.port === '3478'), false);
+    assert.equal(template.routing.rules.length, 2);
 });
 
 test('the renderer isolates inactive JSON by account status and expiry without changing active templates', async () => {

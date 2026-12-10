@@ -38,6 +38,7 @@ export class DeviceAccessService {
     private readonly secret: string;
     private reconciliation: Promise<void> | null = null;
     private reconciliationScheduled = false;
+    private registrationDeliveries = 0;
 
     constructor(
         config: TypedConfigService,
@@ -165,25 +166,61 @@ export class DeviceAccessService {
     private async processPendingDevices(): Promise<void> {
         if (!this.enabled) return;
         const pending = await this.devices.claimDeviceReconciliation();
-        await settleConcurrent(pending, 4, async (task) => {
-            let success = false;
-            try {
-                // Reconcile the current row, not a stale delete event. Registration or an
-                // administrator may have deliberately changed this device in the meantime.
-                const current = await this.devices.checkHwidExists(task.hwid, task.userId);
-                const operations = [
-                    this.syncDevice(task.userId, task.hwid, !current.exists || current.blocked),
-                ];
-                if (current.blocked) {
-                    operations.push(this.retireBlockedSharedCredential(task.userId));
-                }
-                const results = await Promise.allSettled(operations);
-                success = results.every((result) => result.status === 'fulfilled' && result.value);
-            } catch {
-                this.logger.warn(`Device reconciliation pending for user ${task.userId}`);
+        await settleConcurrent(pending, 4, (task) => this.deliverDevice(task));
+    }
+
+    private async deliverDevice(task: {
+        userId: bigint;
+        hwid: string;
+        revision: string;
+        attempts: number;
+    }): Promise<void> {
+        let success = false;
+        try {
+            // Reconcile the current row, not a stale delete event. Registration or an
+            // administrator may have deliberately changed this device in the meantime.
+            const current = await this.devices.checkHwidExists(task.hwid, task.userId);
+            const operations = [
+                this.syncDevice(task.userId, task.hwid, !current.exists || current.blocked),
+            ];
+            if (current.blocked) {
+                operations.push(this.retireBlockedSharedCredential(task.userId));
             }
-            await this.devices.finishDeviceReconciliation(task, success, task.attempts);
-        });
+            const results = await Promise.allSettled(operations);
+            success = results.every((result) => result.status === 'fulfilled' && result.value);
+        } catch {
+            this.logger.warn(`Device reconciliation pending for user ${task.userId}`);
+        }
+        await this.devices.finishDeviceReconciliation(task, success, task.attempts);
+    }
+
+    private async deliverNewRegistration(userId: bigint, hwid: string): Promise<void> {
+        if (this.registrationDeliveries >= 4) {
+            this.kickReconciliation();
+            return;
+        }
+        this.registrationDeliveries++;
+        const delivery = this.devices
+            .claimDeviceReconciliation(1, { userId, hwid })
+            .then(([task]) => task && this.deliverDevice(task))
+            .catch(() =>
+                this.logger.warn('Device registration delivery will retry from the database'),
+            )
+            .finally(() => {
+                this.registrationDeliveries--;
+                this.kickReconciliation();
+            });
+        let timer: NodeJS.Timeout | undefined;
+        try {
+            await Promise.race([
+                delivery,
+                new Promise<void>((resolve) => {
+                    timer = setTimeout(resolve, 750);
+                }),
+            ]);
+        } finally {
+            clearTimeout(timer);
+        }
     }
 
     public async register(
@@ -213,10 +250,10 @@ export class DeviceAccessService {
         if (result.status === 'REGISTRATION_BLOCKED') return 'REGISTRATION_BLOCKED';
         if (result.status === 'LIMIT_REACHED') return 'LIMIT_REACHED';
         if (!result.hwidDevice) return 'NODE_ERROR';
-        if (result.status === 'CREATED') this.kickReconciliation();
         if (result.hwidDevice.blocked) {
             return 'BLOCKED';
         }
+        if (result.status === 'CREATED') await this.deliverNewRegistration(user.id, headers.hwid);
         const latest = await this.devices.checkHwidExists(headers.hwid, user.id);
         if (!latest.exists) return 'NODE_ERROR';
         if (latest.blocked) return 'BLOCKED';
@@ -371,9 +408,7 @@ export class DeviceAccessService {
             );
         }
 
-        // A grant is valid only on nodes that acknowledged it. An unreachable
-        // node cannot install a new key and receives the current device state
-        // on its next full start. Revocations above still require confirmation.
+        // A grant is valid only on nodes that acknowledged it.
         if (!nodes.length && !complete) return false;
 
         const results = await settleConcurrent(nodes, 8, async (node) => {
@@ -500,7 +535,7 @@ export class DeviceAccessService {
             );
             return false;
         }
-        return results.every((result) => result.status === 'fulfilled' && result.value);
+        return complete && results.every((result) => result.status === 'fulfilled' && result.value);
     }
 
     private async getNodeTargets() {

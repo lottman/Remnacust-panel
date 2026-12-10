@@ -28,10 +28,12 @@ export const useUsersTableSelectionStore = create<IActions & IState>()(
                     }))
                 },
                 getIdsLength: () => {
-                    return Object.keys(get().tableSelection).length
+                    return Object.values(get().tableSelection).filter(Boolean).length
                 },
                 getIds: (): number[] => {
-                    return Object.keys(get().tableSelection).map((id) => Number(id))
+                    return Object.entries(get().tableSelection)
+                        .filter(([, selected]) => selected)
+                        .map(([id]) => Number(id))
                 },
 
                 getInitialState: () => {

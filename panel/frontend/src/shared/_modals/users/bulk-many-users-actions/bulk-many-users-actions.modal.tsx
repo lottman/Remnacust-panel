@@ -36,26 +36,18 @@ import {
 import { ActionCardShared } from '@shared/ui'
 import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 
-import { useUsersTableSelectionStoreActions } from '@entities/dashboard/users/users-table-selection'
-
 interface IProps {
-    usersCount: number
-    onClose: () => void
+    userIds: number[]
 }
 
 export const BulkManyUsersActionsModal = NiceModal.create((props: IProps) => {
-    const { usersCount, onClose } = props
+    const { userIds } = props
     const { t } = useTranslation()
 
     const modal = useModal()
-    const { modalProps } = useNiceMantineModal({
-        modal,
-        onClose
-    })
+    const { modalProps } = useNiceMantineModal({ modal })
 
     const [searchQuery, setSearchQuery] = useState('')
-
-    const actions = useUsersTableSelectionStoreActions()
 
     const { data: internalSquads } = useGetInternalSquads()
 
@@ -67,8 +59,6 @@ export const BulkManyUsersActionsModal = NiceModal.create((props: IProps) => {
         useBulkSetActiveInternalSquads()
     const { mutate: extendExpirationDate, isPending: isExtendExpirationDatePending } =
         useBulkExtendUsersExpirationDate()
-
-    const userIds = actions.getIds()
 
     const form = useForm({
         name: 'change-active-internal-squads-form',
@@ -152,7 +142,7 @@ export const BulkManyUsersActionsModal = NiceModal.create((props: IProps) => {
                     IconComponent={TbDots}
                     iconVariant="soft"
                     subtitle={t('bulk-user-actions.actions.tab.feature.perform-action-on-users', {
-                        usersCount
+                        usersCount: userIds.length
                     })}
                     title={t('common.action.bulk-actions')}
                     titleOrder={5}

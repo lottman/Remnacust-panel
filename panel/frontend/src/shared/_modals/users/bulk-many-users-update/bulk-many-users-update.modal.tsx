@@ -18,8 +18,6 @@ import { ModalFooter } from '@shared/ui/modal-footer'
 import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 import { handleFormErrors } from '@shared/utils/misc'
 
-import { useUsersTableSelectionStoreActions } from '@entities/dashboard/users/users-table-selection'
-
 const MotionWrapper = motion.div
 const MotionStack = motion.create(Stack)
 
@@ -55,25 +53,19 @@ const customSchema = z.object({
 })
 
 interface IProps {
-    usersCount: number
-    onClose: () => void
+    userIds: number[]
 }
 
 export const BulkManyUsersUpdateModal = NiceModal.create((props: IProps) => {
-    const { usersCount, onClose } = props
+    const { userIds } = props
     const { t } = useTranslation()
     const isMobile = useIsMobile()
 
     const modal = useModal()
-    const { modalProps } = useNiceMantineModal({
-        modal,
-        onClose
-    })
+    const { modalProps } = useNiceMantineModal({ modal })
 
     const { data: externalSquads } = useGetExternalSquads()
     const { data: tags } = useGetUserTags()
-
-    const actions = useUsersTableSelectionStoreActions()
 
     const form = useForm<BulkUpdateUsersCommand.RequestBody>({
         mode: 'uncontrolled',
@@ -110,7 +102,7 @@ export const BulkManyUsersUpdateModal = NiceModal.create((props: IProps) => {
         updateUsers(
             {
                 variables: {
-                    userIds: actions.getIds(),
+                    userIds,
                     fields: {
                         ...values.fields,
                         frozenUntil:
@@ -157,7 +149,7 @@ export const BulkManyUsersUpdateModal = NiceModal.create((props: IProps) => {
                     title={t('bulk-all-user-actions-tabs.update.tab.feature.update-users')}
                     titleOrder={5}
                     subtitle={t('bulk-user-actions.actions.tab.feature.perform-action-on-users', {
-                        usersCount
+                        usersCount: userIds.length
                     })}
                 />
             }

@@ -104,9 +104,14 @@ async function main(timezone) {
             2,
             'old and concurrent bans must survive',
         );
-        const tasks = await repo.claimDeviceReconciliation();
-        const old = tasks.find((t) => t.userId === 992n && t.hwid === 'b');
+        const [old] = await repo.claimDeviceReconciliation(1, { userId: 992n, hwid: 'b' });
         assert.ok(old);
+        assert.equal(old.userId, 992n);
+        assert.equal(old.hwid, 'b');
+        assert.deepEqual(await repo.claimDeviceReconciliation(1, { userId: 992n, hwid: 'b' }), []);
+        const tasks = await repo.claimDeviceReconciliation();
+        assert.ok(tasks.some((task) => task.userId === 992n && task.hwid === 'a'));
+        assert.ok(!tasks.some((task) => task.userId === 992n && task.hwid === 'b'));
         await repo.finishDeviceReconciliation(old, false, old.attempts);
         const retry =
             await prisma.$queryRaw`SELECT next_attempt_at>now() AS delayed FROM xera_device_reconciliation WHERE user_id=992 AND hwid='b'`;

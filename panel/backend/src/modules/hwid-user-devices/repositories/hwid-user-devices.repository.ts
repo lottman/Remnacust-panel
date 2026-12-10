@@ -252,14 +252,16 @@ export class HwidUserDevicesRepository implements Omit<
 
     public async claimDeviceReconciliation(
         limit = 32,
+        device?: { userId: bigint; hwid: string },
     ): Promise<Array<{ userId: bigint; hwid: string; revision: string; attempts: number }>> {
+        const filter = device ? sql`AND user_id=${device.userId} AND hwid=${device.hwid}` : sql``;
         const result = await sql<{
             userId: bigint;
             hwid: string;
             revision: string;
             attempts: number;
         }>`WITH due AS (
-            SELECT user_id,hwid FROM xera_device_reconciliation WHERE next_attempt_at<=now()
+            SELECT user_id,hwid FROM xera_device_reconciliation WHERE next_attempt_at<=now() ${filter}
             ORDER BY next_attempt_at LIMIT ${limit} FOR UPDATE SKIP LOCKED
         ) UPDATE xera_device_reconciliation q SET attempts=q.attempts+1,next_attempt_at=now()+interval '2 minutes'
           FROM due WHERE q.user_id=due.user_id AND q.hwid=due.hwid

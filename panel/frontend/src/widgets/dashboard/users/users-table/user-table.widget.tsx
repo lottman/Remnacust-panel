@@ -52,6 +52,7 @@ export function UserTableWidget() {
     const tableColumns = useUserTableColumns(internalSquads, externalSquads, nodes)
     const usersTableSelectionStoreActions = useUsersTableSelectionStoreActions()
     const tableSelection = useUsersTableSelectionStoreTableSelection()
+    const hasSelectedUsers = Object.values(tableSelection).some(Boolean)
     const { state: persistedTableState, handlers: persistedTableHandlers } =
         useMrtTableBinding(useUsersTableStore)
 
@@ -93,9 +94,7 @@ export function UserTableWidget() {
     } = useGetUsers({
         query: params,
         rQueryParams: {
-            // enabled: bulkUsersActionsStoreActions.getUuidLength() === 0,
-            refetchInterval:
-                usersTableSelectionStoreActions.getIdsLength() === 0 ? sToMs(25) : false
+            refetchInterval: sToMs(25)
         }
     })
 
@@ -118,7 +117,10 @@ export function UserTableWidget() {
             }
             if (columnId === 'status') {
                 return new Map<string, number>(
-                    ['ACTIVE', 'DISABLED', 'LIMITED', 'EXPIRED', 'FROZEN'].map((status) => [status, 0]) ?? []
+                    ['ACTIVE', 'DISABLED', 'LIMITED', 'EXPIRED', 'FROZEN'].map((status) => [
+                        status,
+                        0
+                    ]) ?? []
                 )
             }
             return new Map<string, number>()
@@ -223,30 +225,32 @@ export function UserTableWidget() {
         selectAllMode: 'page',
         renderToolbarInternalActions: ({ table: tableInstance }) => (
             <>
-                <ActionIconGroup>
-                    <Tooltip label={t('common.action.bulk-actions')} withArrow>
-                        <ActionIcon
-                            aria-label={t('common.action.bulk-actions')}
-                            color="green"
-                            onClick={() => showModal('users_bulkAllUsersActionsModal')}
-                            size="lg"
-                            variant="soft"
-                        >
-                            <TbBolt size={20} />
-                        </ActionIcon>
-                    </Tooltip>
-                    <Tooltip label={t('common.action.bulk-edit')} withArrow>
-                        <ActionIcon
-                            aria-label={t('common.action.bulk-edit')}
-                            color="red"
-                            onClick={() => showModal('users_bulkAllUsersUpdateModal')}
-                            size="lg"
-                            variant="soft"
-                        >
-                            <TbEdit size={20} />
-                        </ActionIcon>
-                    </Tooltip>
-                </ActionIconGroup>
+                {!hasSelectedUsers && (
+                    <ActionIconGroup>
+                        <Tooltip label={t('common.action.bulk-actions')} withArrow>
+                            <ActionIcon
+                                aria-label={t('common.action.bulk-actions')}
+                                color="green"
+                                onClick={() => showModal('users_bulkAllUsersActionsModal')}
+                                size="lg"
+                                variant="soft"
+                            >
+                                <TbBolt size={20} />
+                            </ActionIcon>
+                        </Tooltip>
+                        <Tooltip label={t('common.action.bulk-edit')} withArrow>
+                            <ActionIcon
+                                aria-label={t('common.action.bulk-edit')}
+                                color="red"
+                                onClick={() => showModal('users_bulkAllUsersUpdateModal')}
+                                size="lg"
+                                variant="soft"
+                            >
+                                <TbEdit size={20} />
+                            </ActionIcon>
+                        </Tooltip>
+                    </ActionIconGroup>
+                )}
                 <ActionIconGroup>
                     <MRT_ToggleDensePaddingButton table={tableInstance} />
                     <MRT_ToggleFullScreenButton table={tableInstance} />

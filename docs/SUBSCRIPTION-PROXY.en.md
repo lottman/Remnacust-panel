@@ -12,6 +12,10 @@ In Subscription → Settings → Subscription pages, add primary origin.example.
 
 ## Provider CDN, separate origin and legacy links
 
+Subscription request history (SRH) shows the address determined by the subscription page. With client → load balancer → HTTPS proxy → subscription page, list the HTTPS proxy and load balancer addresses in the page's `TRUST_PROXY`. For example, a local HTTPS proxy and a load balancer with dedicated addresses can use `TRUST_PROXY=loopback,192.0.2.10/32,2001:db8::10/128`. In Docker, use the proxy address seen from the container. Use the actual addresses of your own proxies or the CDN's published origin-facing ranges.
+
+At the public HTTP edge, overwrite `X-Forwarded-For` with the connection address and retain the chain across trusted upstream hops. In Caddy receiving traffic from a load balancer, set its exact addresses in `trusted_proxies` and enable `trusted_proxies_strict`. A TCP proxy needs PROXY protocol at both ends and a dedicated receiver accessible only to that proxy. If the edge discarded the original IP, the application cannot recover it. The default `TRUST_PROXY=1` is for one HTTP proxy. For paths of different lengths, trust proxy addresses explicitly to prevent clients from spoofing the header. Check a new SRH entry with a test subscription after updating the chain.
+
 With a provider CDN: client → CDN → origin.example.net on a separate server → Caddy → local subscription page → private panel API; responses follow the reverse path. Point public sub.example.net to the CDN using the provider-required A or CNAME record. Set the CDN source to the page HTTPS hostname or its IP, with Host and SNI origin.example.net. Configure the individual panel header pair on CDN REQUESTS, never responses. Origin Caddy forwards the complete request to the local page. Port 3010 is an example: use your published port bound only to loopback. This block assumes Caddy on the same host; in a separate Docker network use the service name and its port instead of 127.0.0.1.
 
 ```caddyfile

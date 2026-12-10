@@ -186,3 +186,51 @@ test('Happ and INCY HWID subscription requests respond without node I/O, includi
         await new Promise((resolve) => server.close(resolve));
     }
 });
+
+test('first registration claims its own delivery and returns after the reachable nodes acknowledge', async () => {
+    const task = { userId: 7n, hwid: 'device-7', revision: 'fixture', attempts: 1 };
+    let acknowledged = false;
+    const access = new DeviceAccessService(
+        { getOrThrow: () => 'fixture-secret' },
+        {
+            createWithAdvisoryLock: async () => ({ status: 'CREATED', hwidDevice: { blocked: false } }),
+            checkHwidExists: async () => ({ exists: true, blocked: false }),
+            claimDeviceReconciliation: async (limit, device) => {
+                assert.equal(limit, 1);
+                assert.deepEqual(device, { userId: task.userId, hwid: task.hwid });
+                return [task];
+            },
+            finishDeviceReconciliation: async (entry, ok) => {
+                assert.equal(entry, task);
+                acknowledged = ok;
+            },
+        },
+        {}, {}, {}, {},
+    );
+    access.syncDevice = async () => true;
+    access.kickReconciliation = () => {};
+    assert.equal(await access.register({ id: task.userId }, { hwid: task.hwid }, {}), 'OK');
+    assert.equal(acknowledged, true);
+});
+
+test('a slow first delivery outlives the response budget and remains eligible for retry', async () => {
+    const task = { userId: 7n, hwid: 'device-7', revision: 'fixture', attempts: 1 };
+    const sync = Promise.withResolvers();
+    const finished = Promise.withResolvers();
+    const access = new DeviceAccessService(
+        { getOrThrow: () => 'fixture-secret' },
+        {
+            createWithAdvisoryLock: async () => ({ status: 'CREATED', hwidDevice: { blocked: false } }),
+            checkHwidExists: async () => ({ exists: true, blocked: false }),
+            claimDeviceReconciliation: async () => [task],
+            finishDeviceReconciliation: async (_, ok) => finished.resolve(ok),
+        },
+        {}, {}, {}, {},
+    );
+    access.syncDevice = () => sync.promise;
+    access.kickReconciliation = () => {};
+    assert.equal(await access.register({ id: task.userId }, { hwid: task.hwid }, {}), 'OK');
+    assert.equal(access.registrationDeliveries, 1);
+    sync.resolve(false);
+    assert.equal(await finished.promise, false);
+});

@@ -89,9 +89,13 @@ function database() {
     });
 }
 
-function userFilter(db, id, value) {
+function userFilter(db, id, value, mode) {
     const repository = Object.create(UsersRepository.prototype);
-    return repository.applyUsersFilters(db.selectFrom('users').select('users.id'), [{ id, value }]);
+    return repository.applyUsersFilters(
+        db.selectFrom('users').select('users.id'),
+        [{ id, value }],
+        mode ? { [id]: mode } : undefined,
+    );
 }
 
 function reportFilter(db, id, value) {

@@ -1,5 +1,27 @@
 const sections = [
     [
+        'users',
+        'find-and-filter-users',
+        [
+            [
+                'Поиск и фильтры пользователей',
+                'Введите точное имя пользователя или вставьте ссылку подписки и нажмите Enter, чтобы открыть карточку. Фильтр под именем пользователя ищет по части имени. В колонке «Истекает» можно выбрать период или один день. В колонке «Израсходовано» задайте нижнюю и/или верхнюю границу и единицу измерения. Фильтры действуют на весь список. На компьютере широкую таблицу можно прокручивать полосой над заголовками, на телефоне — жестом по таблице.'
+            ],
+            [
+                'Find and filter users',
+                'Enter an exact username or paste a subscription URL and press Enter to open the user card. The username column filter can match part of a name. Choose a date range or a single day under Expires. Under Data usage, enter a minimum, a maximum, or both, and choose a unit. Filters apply to the entire list. Use the scrollbar above the headers on desktop or swipe sideways across the table on a phone.'
+            ],
+            [
+                'جست‌وجو و فیلتر کاربران',
+                'نام کاربری دقیق یا پیوند اشتراک را وارد کنید و Enter را بزنید تا کارت کاربر باز شود. فیلتر ستون نام کاربری بخشی از نام را هم پیدا می‌کند. برای تاریخ انقضا یک بازه یا یک روز انتخاب کنید. برای مصرف ترافیک، حداقل، حداکثر یا هر دو را بنویسید و واحد را انتخاب کنید. فیلترها روی کل فهرست اعمال می‌شوند. در رایانه از نوار بالای سرستون‌ها و در تلفن از کشیدن افقی جدول استفاده کنید.'
+            ],
+            [
+                '查找和筛选用户',
+                '输入完整用户名或粘贴订阅链接，然后按 Enter 打开用户卡片。用户名列的筛选框支持部分匹配。在到期列选择日期范围或单日，在已用流量列填写最小值、最大值或两者，并选择单位。筛选应用于整个列表。电脑可使用表头上方的滚动条，手机可在表格上左右滑动。'
+            ]
+        ]
+    ],
+    [
         'architecture',
         'transactional-template-cache',
         [

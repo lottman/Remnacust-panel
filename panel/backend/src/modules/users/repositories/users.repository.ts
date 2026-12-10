@@ -14,6 +14,7 @@ import dayjs from 'dayjs';
 import { SelectExpression, sql, ExpressionBuilder } from 'kysely';
 import { jsonArrayFrom } from 'kysely/helpers/postgres';
 import { DB } from 'prisma/generated/types';
+import { z } from 'zod';
 
 import { Injectable, Logger } from '@nestjs/common';
 
@@ -66,6 +67,16 @@ const USERS_FILTER_COLUMN_MAP = {
 } as const;
 
 const NUMERIC_FILTER_IDS = new Set(['hwidDeviceLimit', 'trafficLimitBytes']);
+const EXPIRY_RANGE_BOUND = z
+    .iso.datetime({ offset: true })
+    .refine((value) => Number.isFinite(Date.parse(value)))
+    .transform((value) => new Date(value).toISOString())
+    .refine((value) => /^\d{4}-/.test(value) && !value.startsWith('0000-'));
+const TRAFFIC_RANGE_BOUND = z
+    .string()
+    .regex(/^\d{1,19}$/)
+    .transform((value) => BigInt(value))
+    .pipe(z.bigint().max(9223372036854775807n));
 
 type AllowedUsersFilterId = keyof typeof USERS_FILTER_COLUMN_MAP;
 
@@ -327,6 +338,39 @@ export class UsersRepository {
             }
 
             const mode = filterModes?.[filter.id] ?? 'contains';
+
+            if (
+                mode === 'between' &&
+                (filter.id === 'expireAt' || filter.id === 'usedTrafficBytes')
+            ) {
+                const isExpiry = filter.id === 'expireAt';
+                const bound = isExpiry ? EXPIRY_RANGE_BOUND : TRAFFIC_RANGE_BOUND;
+                const bounds = z
+                    .tuple([bound.nullable(), bound.nullable()])
+                    .safeParse(filter.value);
+                if (!bounds.success) {
+                    qb = qb.where(sql<boolean>`false`);
+                    continue;
+                }
+
+                const column = USERS_FILTER_COLUMN_MAP[filter.id];
+                const [from, to] = bounds.data;
+                if (from !== null) {
+                    qb = qb.where(
+                        column,
+                        '>=',
+                        isExpiry ? sql`${from}::timestamptz AT TIME ZONE 'UTC'` : from,
+                    );
+                }
+                if (to !== null) {
+                    qb = qb.where(
+                        column,
+                        '<=',
+                        isExpiry ? sql`${to}::timestamptz AT TIME ZONE 'UTC'` : to,
+                    );
+                }
+                continue;
+            }
 
             if (
                 ['createdAt', 'expireAt', 'lastTrafficResetAt', 'userTraffic.onlineAt'].includes(

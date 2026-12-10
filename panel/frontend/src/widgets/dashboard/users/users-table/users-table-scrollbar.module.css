@@ -1,0 +1,22 @@
+.track {
+    display: none;
+    overflow-x: scroll;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--mantine-color-dimmed) transparent;
+}
+
+.track > div {
+    height: 1px;
+}
+
+.track:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+}
+
+@media (min-width: 48em) and (pointer: fine) {
+    .track:not([hidden]) {
+        display: block;
+    }
+}

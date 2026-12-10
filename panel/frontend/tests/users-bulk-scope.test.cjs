@@ -31,6 +31,46 @@ function findControls(node) {
     return (node.props.onClick ? [node] : []).concat(findControls(node.props.children))
 }
 
+test('inline user lookup submits only the intended identifier and opens the resolved card', () => {
+    let input = '  account.42  '
+    let pending = false
+    const calls = []
+    const opened = []
+    const { FindUser } = load('pages/dashboard/users/ui/components/find-user.tsx', {
+        '@shared/_modals/show-modal': { showModal: (name, args) => opened.push([name, args.userId]) },
+        '@shared/api/hooks': {
+            useResolveUser: ({ mutationFns }) => {
+                assert.equal(mutationFns.gcTime, 0)
+                return {
+                    isPending: pending,
+                    reset: () => {},
+                    mutate: ({ variables }, { onSuccess }) => {
+                        calls.push(JSON.stringify(variables))
+                        onSuccess({ id: 42 })
+                    }
+                }
+            }
+        },
+        react: { useState: () => [input, (value) => { input = value }] },
+        'react-i18next': { useTranslation: () => ({ t: (key) => key }) }
+    })
+    const submit = () => FindUser().props.onSubmit({ preventDefault: () => {} })
+    submit()
+    assert.equal(input, '')
+    input = 'https://cdn.example.test/opaque-id'
+    submit()
+    input = '  '
+    submit()
+    pending = true
+    input = 'ignored-while-pending'
+    submit()
+    assert.deepEqual(calls.map((call) => JSON.parse(call)), [
+        { username: 'account.42' },
+        { subscriptionUrl: 'https://cdn.example.test/opaque-id' }
+    ])
+    assert.deepEqual(opened, [['users_viewUserModal', 42], ['users_viewUserModal', 42]])
+})
+
 test('only the all-user toolbar is shown with no selected rows', () => {
     let toolbar
     let selected = {}

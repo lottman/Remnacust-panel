@@ -1690,10 +1690,12 @@
             "import-base-translations": "导入基础翻译"
         }
     },
-    "user-link-search": {
-        "title": "按链接查找",
-        "label": "订阅链接或 CDN 链接",
-        "submit": "查找"
+    "user-search": {
+        "label": "用户名或订阅链接",
+        "submit": "查找用户",
+        "expiry-range": "到期日期范围",
+        "clear-expiry-range": "清除到期日期范围",
+        "horizontal-scroll": "横向滚动用户表"
     },
     "revoke-subscription-user": {
         "feature": {

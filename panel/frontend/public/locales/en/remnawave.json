@@ -1690,10 +1690,12 @@
       "import-base-translations": "Import base translations"
     }
   },
-  "user-link-search": {
-    "title": "Find by link",
-    "label": "Subscription or CDN URL",
-    "submit": "Find"
+  "user-search": {
+    "label": "Username or subscription URL",
+    "submit": "Find user",
+    "expiry-range": "Expiration dates",
+    "clear-expiry-range": "Clear expiration dates",
+    "horizontal-scroll": "Scroll users table horizontally"
   },
   "revoke-subscription-user": {
     "feature": {

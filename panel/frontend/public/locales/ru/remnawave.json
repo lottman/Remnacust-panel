@@ -1690,10 +1690,12 @@
             "import-base-translations": "Импортировать базовые переводы"
         }
     },
-    "user-link-search": {
-        "title": "Найти по ссылке",
-        "label": "Ссылка подписки или CDN",
-        "submit": "Найти"
+    "user-search": {
+        "label": "Имя пользователя или ссылка подписки",
+        "submit": "Найти пользователя",
+        "expiry-range": "Диапазон дат",
+        "clear-expiry-range": "Очистить диапазон дат",
+        "horizontal-scroll": "Горизонтальная прокрутка таблицы пользователей"
     },
     "revoke-subscription-user": {
         "feature": {

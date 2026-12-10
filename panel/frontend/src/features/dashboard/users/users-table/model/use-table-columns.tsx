@@ -18,8 +18,9 @@ import { ConnectedNodeColumnEntity } from '@entities/dashboard/users/ui/table-co
 import { StatusColumnEntity } from '@entities/dashboard/users/ui/table-columns/status'
 import { UsernameColumnEntity } from '@entities/dashboard/users/ui/table-columns/username'
 
+import { ExpiryRangeFilter } from './expiry-range-filter'
 import { NodeSelectItem, NodeSelectItemProps } from './node-select-item'
-import { TrafficLimitRangeFilter } from './traffic-limit-range-filter'
+import { TrafficRangeFilter } from './traffic-range-filter'
 
 const renderSelectOption: SelectProps['renderOption'] = ({ option }) => {
     const item = option as ComboboxItem & { membersCount: number }
@@ -119,8 +120,10 @@ export const useUserTableColumns = (
                 accessorKey: 'expireAt',
                 header: t('use-table-columns.expire-at'),
                 Cell: ({ cell }) => <StatusColumnEntity need="date" user={cell.row.original} />,
+                filterVariant: 'range',
+                Filter: ({ column, rangeFilterIndex }) =>
+                    rangeFilterIndex === 0 ? <ExpiryRangeFilter column={column} /> : null,
                 enableColumnFilterModes: false,
-                enableColumnFilter: false,
                 enableClickToCopy: false,
                 mantineTableBodyCellProps: {
                     align: 'center'
@@ -134,8 +137,10 @@ export const useUserTableColumns = (
                     align: 'center'
                 },
                 minSize: 150,
+                filterVariant: 'range',
+                Filter: ({ column, rangeFilterIndex }) =>
+                    rangeFilterIndex === 0 ? <TrafficRangeFilter column={column} /> : null,
                 enableColumnFilterModes: false,
-                enableColumnFilter: false,
                 maxSize: 700,
                 size: 300
             },
@@ -174,7 +179,7 @@ export const useUserTableColumns = (
                 },
                 filterVariant: 'range',
                 Filter: ({ column, rangeFilterIndex }) =>
-                    rangeFilterIndex === 0 ? <TrafficLimitRangeFilter column={column} /> : null,
+                    rangeFilterIndex === 0 ? <TrafficRangeFilter column={column} /> : null,
                 minSize: 230,
                 enableColumnFilterModes: false,
                 enableColumnFilter: true,

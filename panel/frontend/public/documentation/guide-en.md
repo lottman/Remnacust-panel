@@ -117,7 +117,7 @@ The Home refresh button requests user statistics, traffic and panel status again
 
 ### Identity and contacts
 
-The username identifies an account. Email, Telegram ID, description and tag help with searching and grouping. “Find by link” opens the account for a current subscription URL on a primary or CDN domain. Internal squads determine connection access.
+The username identifies an account. Email, Telegram ID, description and tag help with searching and grouping. The search field opens an account by exact username or a current subscription URL on a primary or CDN domain. Internal squads determine connection access.
 
 ### Access and quota
 
@@ -126,6 +126,10 @@ Set status, expiry, subscription traffic quota, reset strategy, internal squads 
 ### Saving
 
 Before saving, check squads and subscription expiry. Then verify the status and date in the detail view. Refresh the subscription in the client after revocation. The panel delivers new credentials in the background and retries when a node is temporarily unavailable.
+
+### Find and filter users
+
+Enter an exact username or paste a subscription URL and press Enter to open the user card. The username column filter can match part of a name. Choose a date range or a single day under Expires. Under Data usage, enter a minimum, a maximum, or both, and choose a unit. Filters apply to the entire list. Use the scrollbar above the headers on desktop or swipe sideways across the table on a phone.
 
 ### How expiry is checked
 

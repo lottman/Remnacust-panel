@@ -6,14 +6,14 @@ import { TbUsers } from 'react-icons/tb'
 
 import { Page, PageHeaderShared } from '@shared/ui'
 
-import { FindUserBySubscriptionLink } from './find-user-by-subscription-link'
+import { FindUser } from './find-user'
 
 export default function UsersPageComponent() {
     const { t } = useTranslation()
     return (
         <Page title={t('constants.users')}>
             <PageHeaderShared
-                actions={<FindUserBySubscriptionLink />}
+                actions={<FindUser />}
                 icon={<TbUsers size={24} />}
                 title={t('constants.users')}
             />

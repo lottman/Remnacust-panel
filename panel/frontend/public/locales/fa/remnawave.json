@@ -1690,10 +1690,12 @@
             "import-base-translations": "درون‌ریزی ترجمه‌های پایه"
         }
     },
-    "user-link-search": {
-        "title": "یافتن از روی پیوند",
-        "label": "نشانی اشتراک یا CDN",
-        "submit": "یافتن"
+    "user-search": {
+        "label": "نام کاربری یا پیوند اشتراک",
+        "submit": "یافتن کاربر",
+        "expiry-range": "بازهٔ تاریخ انقضا",
+        "clear-expiry-range": "پاک‌کردن بازهٔ تاریخ انقضا",
+        "horizontal-scroll": "پیمایش افقی جدول کاربران"
     },
     "revoke-subscription-user": {
         "feature": {

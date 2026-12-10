@@ -295,8 +295,8 @@ const edits = {
 
 const sectionHelp = {
     'users-1': [
-        'Имя пользователя помогает отличать учётные записи. Email, Telegram ID, описание и тег используются для поиска и группировки. Кнопка «Найти по ссылке» открывает карточку пользователя по действующей ссылке подписки на основном или CDN-домене. Доступ к подключениям задаётся внутренними сквадами.',
-        'The username identifies an account. Email, Telegram ID, description and tag help with searching and grouping. “Find by link” opens the account for a current subscription URL on a primary or CDN domain. Internal squads determine connection access.'
+        'Имя пользователя помогает отличать учётные записи. Email, Telegram ID, описание и тег используются для поиска и группировки. Поле поиска открывает карточку по точному имени или действующей ссылке подписки на основном или CDN-домене. Доступ к подключениям задаётся внутренними сквадами.',
+        'The username identifies an account. Email, Telegram ID, description and tag help with searching and grouping. The search field opens an account by exact username or a current subscription URL on a primary or CDN domain. Internal squads determine connection access.'
     ],
     'users-3': [
         'Перед сохранением проверьте сквады и срок подписки. Затем проверьте статус и дату в карточке. После отзыва обновите подписку в клиенте. Панель доставляет новые ключи в фоне и повторяет доставку при временной недоступности ноды.',

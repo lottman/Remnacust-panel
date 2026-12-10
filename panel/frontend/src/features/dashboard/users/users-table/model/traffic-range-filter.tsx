@@ -30,7 +30,7 @@ const toBytes = (bound: null | string): null | number => {
     return Number.isFinite(num) ? num : null
 }
 
-export const TrafficLimitRangeFilter = ({ column }: IProps) => {
+export const TrafficRangeFilter = ({ column }: IProps) => {
     const uiText = useUiText()
 
     const filterValue = column.getFilterValue() as TRange | undefined

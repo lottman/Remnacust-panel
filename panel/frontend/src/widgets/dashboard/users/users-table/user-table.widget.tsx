@@ -7,6 +7,7 @@ import {
     MRT_ShowHideColumnsButton,
     MRT_ToggleDensePaddingButton,
     MRT_ToggleFullScreenButton,
+    MRT_TopToolbar,
     useMantineReactTable
 } from '@kastov/mantine-react-table-open'
 import { ActionIcon, ActionIconGroup, Badge, Tooltip } from '@mantine/core'
@@ -38,6 +39,8 @@ import {
 import { useUsersTableStore } from '@entities/dashboard/users/users-table-store'
 import { userColumnBounds } from '@entities/dashboard/users/users-table-store/column-sizing'
 
+import { UsersTableScrollbar } from './users-table-scrollbar'
+
 export function UserTableWidget() {
     const uiText = useUiText()
 
@@ -57,9 +60,11 @@ export function UserTableWidget() {
         useMrtTableBinding(useUsersTableStore)
 
     const defaultFilterFns: Record<string, string> = {
+        expireAt: 'between',
         hwidDeviceLimit: 'equals',
         tag: 'equals',
-        trafficLimitBytes: 'between'
+        trafficLimitBytes: 'between',
+        usedTrafficBytes: 'between'
     }
 
     const [columnFilterFns, setColumnFilterFns] = useState<MRT_ColumnFilterFnsState>(() =>
@@ -100,6 +105,12 @@ export function UserTableWidget() {
 
     const table = useMantineReactTable({
         localization,
+        renderTopToolbar: ({ table }) => (
+            <>
+                <MRT_TopToolbar table={table} />
+                <UsersTableScrollbar viewportRef={table.refs.tableContainerRef} />
+            </>
+        ),
         columns: tableColumns.map((column) => ({
             ...column,
             ...userColumnBounds(String(column.id ?? column.accessorKey))

@@ -7,7 +7,7 @@ const load = require('./load-typescript.cjs');
 const filename = path.join(__dirname, '../src/modules/users/repositories/users.repository.ts');
 const mocks = {};
 for (const match of fs.readFileSync(filename, 'utf8').matchAll(/from '([^']+)'/g)) {
-    if (!['kysely', 'kysely/helpers/postgres', 'dayjs', '@nestjs/common'].includes(match[1])) mocks[match[1]] = {};
+    if (!['kysely', 'kysely/helpers/postgres', 'dayjs', '@nestjs/common', 'zod'].includes(match[1])) mocks[match[1]] = {};
 }
 mocks['@nestjs-cls/transactional'] = { Transactional: () => () => {} };
 const { UsersRepository } = load(filename, mocks);

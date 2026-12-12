@@ -246,7 +246,7 @@ test(
                     (await observer.query('SHOW server_version_num')).rows[0].server_version_num,
                 ) / 10_000,
             );
-            assert([14, 15, 16, 17, 18].includes(major));
+            assert([14, 15, 16, 17, 18, 19].includes(major));
             if (process.env.NODE_CONTROL_TEST_PG_VERSION)
                 assert.equal(major, Number(process.env.NODE_CONTROL_TEST_PG_VERSION.split('.')[0]));
             const migrations = fs

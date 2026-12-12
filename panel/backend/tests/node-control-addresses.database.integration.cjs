@@ -431,8 +431,8 @@ test(
                 ) / 10_000,
             );
             assert(
-                [14, 15, 16, 17, 18].includes(major),
-                'Run this regression on PostgreSQL 14 through 18',
+                [14, 15, 16, 17, 18, 19].includes(major),
+                'Run this regression on PostgreSQL 14 through 19',
             );
             if (process.env.NODE_CONTROL_TEST_PG_VERSION)
                 assert.equal(major, Number(process.env.NODE_CONTROL_TEST_PG_VERSION.split('.')[0]));

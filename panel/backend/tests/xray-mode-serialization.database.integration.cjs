@@ -25,7 +25,7 @@ const validatorMocks = Object.fromEntries(
 const { XRayConfig } = load(validatorFile, validatorMocks);
 const { customCoreConfigPaths } = load(path.join(root, 'xray-mode-policy.ts'));
 const postgresMajor = Number(process.env.XRAY_MODE_TEST_PG_MAJOR ?? 18);
-assert.ok([14,15,16,17,18].includes(postgresMajor));
+assert.ok([14,15,16,17,18,19].includes(postgresMajor));
 
 test(
     `PG${postgresMajor} serializes global flavor changes with real DB writers and preserves cleanup/outbox`,

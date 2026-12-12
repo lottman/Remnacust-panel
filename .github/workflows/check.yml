@@ -507,6 +507,7 @@ jobs:
           NODE_CONTROL_TEST_DATABASE_URL: ${{ env.DATABASE_URL }}
           NODE_CONTROL_TEST_DISPOSABLE: '1'
           NODE_CONTROL_TEST_REQUIRED: '1'
+          NODE_CONTROL_TEST_PG_VERSION: ${{ matrix.postgres }}
       - name: Verify geofile opt-in invariants and concurrent changes
         run: node --test tests/geofiles-opt-in.database.integration.cjs
         env:

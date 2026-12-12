@@ -14,13 +14,13 @@ export class NodeHealthCheckTask {
     private readonly logger = new Logger(NodeHealthCheckTask.name);
     private cronName: string;
 
-    private startupQueued: boolean;
+    private isNodesRestarted: boolean;
     constructor(
         private readonly queryBus: QueryBus,
         private readonly nodesQueuesService: NodesQueuesService,
     ) {
         this.cronName = NodeHealthCheckTask.CRON_NAME;
-        this.startupQueued = false;
+        this.isNodesRestarted = false;
     }
 
     @Cron(JOBS_INTERVALS.NODE_HEALTH_CHECK, {
@@ -29,14 +29,14 @@ export class NodeHealthCheckTask {
     })
     async handleCron() {
         try {
-            if (!this.startupQueued) {
+            if (!this.isNodesRestarted) {
                 this.logger.log('Reconciling node configurations on application start.');
 
                 try {
                     await this.nodesQueuesService.startAllNodes({
                         emitter: this.cronName,
                     });
-                    this.startupQueued = true;
+                    this.isNodesRestarted = true;
                 } catch {
                     this.logger.warn('Node reconciliation could not be queued, retrying next poll');
                 }

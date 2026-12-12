@@ -156,6 +156,47 @@ rollback_profile() {
     echo 'Original runtime values and sysctl configuration restored.'
 }
 
+ensure_conntrack() (
+    local key=net.netfilter.nf_conntrack_max minimum=131072 current
+    local conf=/etc/sysctl.d/99-z-remnacust-conntrack.conf
+    local module=/etc/modules-load.d/remnacust-conntrack.conf
+    local backup=/var/lib/remnacust-conntrack
+    has_key "$key" || modprobe nf_conntrack || return 1
+    current=$(sysctl -n "$key") || return 1
+    [[ $current =~ ^[1-9][0-9]{0,9}$ ]] || return 1
+    if (( current > minimum )); then
+        echo "Preserved $key=$current"
+        return 0
+    fi
+    [[ ! -L $conf && ! -L $module && ! -L $backup && ! -L $backup/original ]] || return 1
+    [[ ! -e $conf || ( -f $conf && $(cat "$conf") == "$key=$minimum" ) ]] || return 1
+    [[ ! -e $module || ( -f $module && $(cat "$module") == nf_conntrack ) ]] || return 1
+    install -d -m 700 "$backup" || return 1
+    [[ -e $backup/original ]] || printf '%s\n' "$current" > "$backup/original" || return 1
+    [[ -d /etc/modules-load.d ]] || install -d /etc/modules-load.d || return 1
+    [[ -d /etc/sysctl.d ]] || install -d /etc/sysctl.d || return 1
+    staged='' loader='' created=false
+    trap 'rm -f -- "$staged" "$loader"' EXIT
+    if [[ ! -e $module ]]; then
+        loader=$(mktemp /etc/modules-load.d/.remnacust.XXXXXX) || return 1
+        printf '%s\n' nf_conntrack > "$loader" && chmod 644 "$loader" && ln "$loader" "$module" || return 1
+        created=true
+    fi
+    if [[ ! -e $conf ]]; then
+        if ! { staged=$(mktemp /etc/sysctl.d/.remnacust.XXXXXX) &&
+            printf '%s\n' "$key=$minimum" > "$staged" && chmod 644 "$staged" && ln "$staged" "$conf"; }; then
+            if $created; then rm -f -- "$module"; fi
+            return 1
+        fi
+    fi
+    if (( current < minimum )) && ! sysctl -w "$key=$minimum"; then
+        if [[ -n $staged ]]; then rm -f -- "$conf"; fi
+        if $created; then rm -f -- "$module"; fi
+        return 1
+    fi
+    [[ $(sysctl -n "$key") == "$minimum" ]]
+)
+
 case "$action" in
     diagnose)
         printf 'Kernel: '; uname -sr
@@ -205,11 +246,23 @@ case "$action" in
         fi
         echo 'Only sysctl values change; Xray, Docker, routes, firewall and SSH are untouched.'
         ;;
-    apply)
+    apply|auto)
         [[ $EUID -eq 0 ]] || { echo 'Root is required.' >&2; exit 1; }
         command -v flock >/dev/null || { echo 'flock is required.' >&2; exit 1; }
         exec 9>/run/xera-node-optimizer.lock
         flock -x 9
+        if [[ $action == auto ]]; then
+            ensure_conntrack || { echo 'Cannot confirm conntrack configuration.' >&2; exit 1; }
+            if [[ -e $config || -e $state/baseline || -L $config || -L $state ]]; then
+                echo 'Existing optimizer settings preserved.'
+                exit 0
+            fi
+            level=$(awk '
+                /^MemTotal:/ { total=$2 }
+                /^MemAvailable:/ { available=$2 }
+                END { print (total < 2097152 || available * 100 <= total * 15) ? "safe" : "balanced" }
+            ' /proc/meminfo)
+        fi
         if [[ $level == none ]]; then
             if [[ -f $state/baseline ]]; then rollback_profile; else echo 'No XERA optimization is applied.'; fi
             exit 0
@@ -275,5 +328,5 @@ case "$action" in
         flock -x 9
         rollback_profile
         ;;
-    *) echo 'Usage: optimizer.sh {diagnose|status|preview|apply|rollback} [none|safe|balanced|performance]' >&2; exit 2 ;;
+    *) echo 'Usage: optimizer.sh {diagnose|status|preview|apply|auto|rollback} [none|safe|balanced|performance]' >&2; exit 2 ;;
 esac

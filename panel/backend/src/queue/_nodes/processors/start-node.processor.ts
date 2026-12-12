@@ -12,7 +12,7 @@ export class StartNodeProcessor extends WorkerHost {
         super();
     }
 
-    async process(job: Job<{ nodeUuid: string; force?: boolean }>) {
+    async process(job: Job<{ nodeUuid: string; force?: boolean; startup?: boolean }>) {
         return this.configurations.apply(job.data);
     }
 }

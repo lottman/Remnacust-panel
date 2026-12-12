@@ -24,7 +24,6 @@ import { ModalFooter } from '@shared/ui/modal-footer'
 import { NodeConfigProfilesCard } from './node-config-profiles.card'
 import { NodeConsumptionCard } from './node-consumption.card'
 import { NodeIpsCard } from './node-ips.card'
-import { NodeOptimizationCard } from './node-optimization.card'
 import { NodeTrackingAndBillingCard } from './node-tracking-and-billing.card'
 import { NodeVitalsCard } from './node-vitals.card'
 
@@ -101,10 +100,6 @@ export const BaseNodeForm = <T extends UpdateNodeCommand.RequestBody>(props: IPr
                     {nodeSystemCard && node.system && (
                         <MotionWrapper variants={cardVariants}>{nodeSystemCard}</MotionWrapper>
                     )}
-
-                    <MotionWrapper variants={cardVariants}>
-                        <NodeOptimizationCard node={node} />
-                    </MotionWrapper>
 
                     <NodeVitalsCard
                         cardVariants={cardVariants}
@@ -193,10 +188,6 @@ export const BaseNodeForm = <T extends UpdateNodeCommand.RequestBody>(props: IPr
                         {nodeSystemCard && node.system && (
                             <MotionWrapper variants={cardVariants}>{nodeSystemCard}</MotionWrapper>
                         )}
-
-                        <MotionWrapper variants={cardVariants}>
-                            <NodeOptimizationCard node={node} />
-                        </MotionWrapper>
 
                         <NodeConfigProfilesCard
                             managed={props.portPlansEnabled}

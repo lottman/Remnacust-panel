@@ -52,7 +52,12 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
             const connectionOpts = { ...queuedConnectionOpts, uuid: nodeUuid };
             const observedAt = job.timestamp ?? Date.now();
             const current = await this.queryBus.execute(new GetNodeByUuidQuery(nodeUuid));
-            if (!current.isOk) return;
+            if (!current.isOk || current.response.isDisabled) return;
+            if (
+                job.data.metricsOnly &&
+                (!current.response.isConnected || current.response.isConnecting)
+            )
+                return;
             if (
                 job.data.controlRevision &&
                 job.data.controlRevision !== current.response.controlRevision
@@ -71,6 +76,8 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
 
             while (attempts < attemptsLimit) {
                 const statResult = await this.axios.getSystemStats(connectionOpts);
+                if (job.data.metricsOnly && (!statResult.isOk || !statResult.response.xrayInfo))
+                    return;
                 if (!statResult.isOk && statResult.code === 'NODE_ROUTE_BUSY') return;
                 if (!statResult.isOk && statResult.code === 'NODE_ROUTE_DISABLED') {
                     const updated = await this.commandBus.execute(
@@ -188,6 +195,7 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
                             configurationPending,
                             controlRevision,
                             attempts + 1,
+                            job.data.metricsOnly,
                         );
                     case false:
                         message = statResult.message ?? 'Unknown error';
@@ -249,6 +257,7 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
         controlRevision: string | undefined,
     ): Promise<boolean> {
         if (
+            job.data.metricsOnly ||
             !controlRevision ||
             (job.data.ipScanAt != null && Date.now() - job.data.ipScanAt < NODE_IP_SCAN_INTERVAL_MS)
         )
@@ -322,6 +331,7 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
         configurationPending = false,
         controlRevision?: string,
         attempt = 1,
+        metricsOnly = false,
     ) {
         if (
             (await this.observeHealth(nodeUuid, controlRevision, observedAt, attempt, true)) ===
@@ -367,7 +377,7 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
             return;
         }
 
-        if (!isConnected || controlRevision !== undefined) {
+        if (!metricsOnly && (!isConnected || controlRevision !== undefined)) {
             const updated = await this.commandBus.execute(
                 this.healthUpdate(
                     { uuid: nodeUuid, isConnected: true },
@@ -432,6 +442,7 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
             },
         });
 
+        if (metricsOnly) return;
         const reports = stats.plugins?.torrentBlocker?.reportsCount;
         if (reports !== undefined && reports > 0) {
             await this.nodesQueuesService.collectReports({

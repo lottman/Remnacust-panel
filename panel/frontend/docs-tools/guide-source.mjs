@@ -456,21 +456,21 @@ add(
     'nodes',
     'Оптимизация сервера ноды',
     'Node server optimization',
-    ['src/shared/ui/forms/nodes/base-node-form/node-optimization.card.tsx'],
+    ['src/shared/_modals/nodes/node-ssh-terminal/session/ssh-session.tab.tsx'],
     '/dashboard/management/nodes',
     [],
     [
         [
-            'Профили оптимизации',
-            'Уровни none, safe, balanced и performance запускают встроенный сценарий через SSH-терминал. Это изменение настроек ОС сервера, а не лимит подписки. Рекомендация учитывает память: сервер с менее 2 GiB или занятостью памяти от 85% получает осторожный уровень safe; остальные — balanced.',
-            'Optimization levels',
-            'none, safe, balanced and performance launch the bundled script through the SSH terminal. They change server OS settings rather than subscription limits. Recommendations use memory: below 2 GiB or at least 85% memory usage suggests safe; other servers suggest balanced.'
+            'Автоматическая настройка',
+            'При установке и обновлении ноды установщик настраивает хост. При объёме памяти меньше 2 ГиБ или доступной памяти до 15% используется safe, иначе balanced. Ранее выбранный профиль сохраняется.',
+            'Automatic tuning',
+            'The node installer tunes the host during installation and upgrades. It uses safe with less than 2 GiB of RAM or at most 15% available memory, otherwise balanced. Existing profiles are preserved.'
         ],
         [
             'Проверка применения',
-            'Кнопка проверки читает фактическое состояние сервера. Выбранный уровень и последний подтверждённый уровень могут различаться до завершения команды и проверки. Если проверка не подтвердила состояние, не считайте профиль применённым: откройте SSH и изучите вывод.',
+            'На хосте проверьте sysctl net.netfilter.nf_conntrack_max. Минимум составляет 131072. Установщик сохраняет более высокие значения. Если настройка недоступна, проверьте предупреждение в журнале установки.',
             'Verifying application',
-            'Check reads the actual server state. A chosen level can differ from the last verified level until the command and verification finish. If verification fails, do not assume success: inspect SSH output.'
+            'Run sysctl net.netfilter.nf_conntrack_max on the host. The minimum is 131072. Higher values are preserved. Check the installer log for warnings if tuning is unavailable.'
         ]
     ]
 )

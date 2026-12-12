@@ -87,6 +87,7 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
         profileUuid: string;
         emitter: string;
         force?: boolean;
+        startup?: boolean;
     }) {
         try {
             const findNodesByCriteriaResult = await this.queryBus.execute(
@@ -121,6 +122,7 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                                 await this.configurations.apply({
                                     nodeUuid: node.uuid,
                                     force: payload.force,
+                                    ...(payload.startup ? { startup: true } : {}),
                                 });
                             } catch (error) {
                                 if (
@@ -131,6 +133,7 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                                     await this.nodesQueuesService.startNode({
                                         nodeUuid: node.uuid,
                                         force: payload.force,
+                                        ...(payload.startup ? { startup: true } : {}),
                                     });
                                 } else throw error;
                             }
@@ -183,6 +186,7 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                                         await this.nodesQueuesService.startNode({
                                             nodeUuid: node.uuid,
                                             force: payload.force,
+                                            ...(payload.startup ? { startup: true } : {}),
                                         });
                                     else throw error;
                                 }
@@ -219,6 +223,7 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                             await this.nodesQueuesService.startNode({
                                 nodeUuid: node.uuid,
                                 force: payload.force,
+                                ...(payload.startup ? { startup: true } : {}),
                             });
                             continue;
                         }
@@ -345,6 +350,7 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                             this.nodesQueuesService.startNode({
                                 nodeUuid: node.uuid,
                                 force: payload.force,
+                                ...(payload.startup ? { startup: true } : {}),
                             });
                         const health = xrayStatusResponse.response;
                         if (
@@ -455,6 +461,12 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                         await executeNodeCommand(
                             new UpdateNodeCommand({ uuid: node.uuid, isConnecting: true }),
                         );
+                        const liveOnly =
+                            payload.startup === true &&
+                            !payload.force &&
+                            health.isAlive === true &&
+                            health.xrayInternalStatusCached === true &&
+                            health.nativePortPlansSupported === true;
                         const startXrayResponse = await this.axios.startXray(
                             {
                                 xrayConfig: {
@@ -475,6 +487,7 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                                         inbounds: filteredInboundsHashes,
                                     },
                                     forceRestart: payload.force ?? false,
+                                    ...(liveOnly ? { requireLiveApply: true } : {}),
                                     metadata: {
                                         uuid: node.uuid,
                                         name: node.name,
@@ -504,7 +517,8 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                             await retry();
                             return;
                         }
-                        await invalidateTelemetry(node.uuid);
+                        if (!liveOnly || !startXrayResponse.isOk || !startXrayResponse.response.isStarted)
+                            await invalidateTelemetry(node.uuid);
 
                         switch (startXrayResponse.isOk) {
                             case false:
@@ -555,7 +569,7 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                                     },
                                 ]);
 
-                                await executeNodeCommand(
+                                const updated = await executeNodeCommand(
                                     new UpdateNodeCommand({
                                         uuid: node.uuid,
                                         isConnected: nodeResponse.isStarted,
@@ -572,6 +586,8 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                                         isConnecting: false,
                                     }),
                                 );
+                                if (updated.isOk && nodeResponse.isStarted)
+                                    await this.nodesQueuesService.refreshNodeMetrics(node);
 
                                 return;
                         }
@@ -630,6 +646,7 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                                 await this.nodesQueuesService.startNode({
                                     nodeUuid: node.uuid,
                                     force: payload.force,
+                                    ...(payload.startup ? { startup: true } : {}),
                                 });
                                 return;
                             }

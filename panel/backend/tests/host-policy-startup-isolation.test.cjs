@@ -364,7 +364,7 @@ function fixture() {
     };
     const configuration = new NodeConfigurationService(
         axios,
-        {},
+        { refreshNodeMetrics: async () => {} },
         queryBus,
         { emit() {} },
         {

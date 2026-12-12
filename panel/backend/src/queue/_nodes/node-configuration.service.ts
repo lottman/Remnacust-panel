@@ -68,7 +68,7 @@ export class NodeConfigurationService {
         private readonly xrayModes?: XrayModeService,
     ) {}
 
-    async apply(payload: { nodeUuid: string; force?: boolean }) {
+    async apply(payload: { nodeUuid: string; force?: boolean; startup?: boolean }) {
         const work = () =>
             this.leases.withLifecycle(payload.nodeUuid, (assert) =>
                 this.applyOwned(payload, assert),
@@ -77,7 +77,7 @@ export class NodeConfigurationService {
     }
 
     private async applyOwned(
-        payload: { nodeUuid: string; force?: boolean },
+        payload: { nodeUuid: string; force?: boolean; startup?: boolean },
         assertOwnership: () => Promise<void>,
     ) {
         let confirmedRunning = false;
@@ -426,6 +426,12 @@ export class NodeConfigurationService {
                     }),
                 );
                 startRequested = true;
+                const liveOnly =
+                    !force &&
+                    ((!!portPlan && portPlan.portPlanEnabled !== false) ||
+                        (payload.startup === true &&
+                            confirmedRunning &&
+                            xrayStatusResponse.response.nativePortPlansSupported === true));
                 const startNodeResult = await this.axios.startXray(
                     {
                         xrayConfig: {
@@ -447,9 +453,7 @@ export class NodeConfigurationService {
                                       },
                                   }
                                 : {}),
-                            ...(portPlan && portPlan.portPlanEnabled !== false && !force
-                                ? { requireLiveApply: true }
-                                : {}),
+                            ...(liveOnly ? { requireLiveApply: true } : {}),
                             metadata: {
                                 uuid: node.uuid,
                                 name: node.name,
@@ -478,7 +482,8 @@ export class NodeConfigurationService {
                     );
                     throw new NodeCoreManagementBusyError();
                 }
-                await invalidateTelemetry();
+                if (!liveOnly || !startNodeResult.isOk || !startNodeResult.response.isStarted)
+                    await invalidateTelemetry();
 
                 if (!startNodeResult.isOk) {
                     if (portPlan)
@@ -574,6 +579,7 @@ export class NodeConfigurationService {
                     return;
                 }
 
+                if (nodeResponse.isStarted) await this.nodesQueuesService.refreshNodeMetrics(node);
                 if (!node.isConnected && nodeResponse.isStarted) {
                     this.eventEmitter.emit(
                         EVENTS.NODE.CONNECTION_RESTORED,

@@ -731,6 +731,7 @@ for (const version of ['1.0.0', '1.6.4', '2.6.1', '3.4.1'])
         };
         let queueMutations = 0;
         const queues = {
+            refreshNodeMetrics: async () => {},
             queues: {
                 startNode: {
                     pause: async () => queueMutations++,
@@ -913,7 +914,9 @@ function pendingFixture() {
                 });
         },
     };
+    const refreshed = [];
     const queues = {
+        refreshNodeMetrics: async (node) => refreshed.push(node.uuid),
         queues: {
             startNode: { pause: async () => {}, resume: async () => {} },
             startAllNodes: { pause: async () => {}, resume: async () => {} },
@@ -937,6 +940,7 @@ function pendingFixture() {
     return {
         nodes,
         values,
+        refreshed,
         starts,
         queued,
         updates,
@@ -2407,4 +2411,32 @@ test('bulk profile delivery skips disabled control addresses and still applies i
         false,
     );
     assert.equal(f.nodes[0].lastStatusMessage, '[NODE_CONTROL_DISABLED]');
+});
+
+test('startup sync applies live on running native nodes and refreshes metrics without a gap', async () => {
+    const f = pendingFixture();
+    f.failures.clear();
+    const health = f.axios.getNodeHealth;
+    f.axios.getNodeHealth = async (...args) => {
+        const status = await health(...args);
+        status.response.nativePortPlansSupported = true;
+        return status;
+    };
+    const key = cacheKeys.NODE_TELEMETRY_SNAPSHOT('ordinary');
+    const snapshot = { xrayUptime: 42, controlRevision: f.nodes[1].controlRevision };
+    f.values.set(key, snapshot);
+    await f.bulk.process({ name: 'start-profile', data: { profileUuid: 'profile', startup: true } });
+    assert.equal(f.starts.length, 2);
+    assert.deepEqual(f.refreshed.sort(), ['ordinary', 'pending']);
+    assert.equal(f.values.get(key), snapshot);
+    await f.single.process({ data: { nodeUuid: 'ordinary', startup: true } });
+    assert.equal(f.starts.length, 3);
+    assert(f.starts.every(({ payload }) => payload.internals.requireLiveApply === true));
+    assert.equal(f.values.get(key), snapshot);
+    assert.equal(f.refreshed.length, 3);
+    await f.single.process({ data: { nodeUuid: 'ordinary', force: true } });
+    assert.equal(f.starts.at(-1).payload.internals.forceRestart, true);
+    assert.equal(f.starts.at(-1).payload.internals.requireLiveApply, undefined);
+    assert(!f.values.has(key));
+    assert.equal(f.refreshed.length, 4);
 });

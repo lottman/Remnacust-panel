@@ -34,8 +34,8 @@ docker compose up -d --no-build --pull never
 
 | Компонент | Версия комплекта |
 | --- | --- |
-| Панель и сайт подписки | [1.1.7.155](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.155) |
-| Установщик / Docker-комплект | [1.2.200](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.200) |
+| Панель и сайт подписки | [1.1.7.156](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.156) |
+| Установщик / Docker-комплект | [1.2.201](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.201) |
 | Агент ноды | [1.1.43](https://github.com/lottman/Remnacust-node/releases/tag/v1.1.43) |
 | Core / валидатор редактора | [1.1.24](https://github.com/lottman/Remnacust-core/releases/tag/v1.1.24), Xray v26.11.9 |
 
@@ -57,7 +57,7 @@ docker compose up -d --no-build --pull never
 
 | ПО | Требование |
 | --- | --- |
-| ОС установщика 1.2.200 | Ubuntu 22.04 / 24.04 / 26.04 LTS и Debian 12 / 13, Linux amd64 или arm64 |
+| ОС установщика 1.2.201 | Ubuntu 22.04 / 24.04 / 26.04 LTS и Debian 12 / 13, Linux amd64 или arm64 |
 | Контейнеры | Docker Engine и актуальный плагин Docker Compose v2; `docker-compose` v1 не поддерживается |
 | PostgreSQL | Для новой установки — поддерживаемая основная версия с текущими исправлениями; образы Compose в этом репозитории используют 19.0. Границы проверенной совместимости — в [руководстве БД](docs/DATABASE-COMPATIBILITY.md) |
 | Установка готовых образов | Root, доступ к APT, GitHub/GHCR и рабочий DNS; Node.js и Go на VPS не нужны |

@@ -141,7 +141,7 @@ export const EditNodeByUuidModalContent = (props: IProps) => {
 
     const { data: fetchedNode, refetch: refetchNode } = useGetNode({
         route: { uuid: nodeUuid },
-        rQueryParams: { enabled: !form.isTouched() && !isRescanningIps && !isUpdateNodePending }
+        rQueryParams: { enabled: !isRescanningIps && !isUpdateNodePending }
     })
 
     const handleRescanIps = () => {

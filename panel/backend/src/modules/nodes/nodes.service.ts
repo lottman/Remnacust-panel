@@ -248,9 +248,16 @@ export class NodesService {
                 return fail(ERRORS.NODE_NOT_FOUND);
             }
 
-            return ok(
-                new NodeResponseModel(node, await this.nodesSystemCacheService.getOne(node.uuid)),
-            );
+            const cache = await this.nodesSystemCacheService.getOne(node.uuid);
+            if (
+                node.isConnected &&
+                !node.isConnecting &&
+                !node.isDisabled &&
+                (cache.controlRevision !== node.controlRevision || !cache.system || !cache.xrayUptime)
+            )
+                await this.nodesQueuesService.refreshNodeMetrics(node);
+
+            return ok(new NodeResponseModel(node, cache));
         } catch (error) {
             this.logger.error(error);
             return fail(ERRORS.GET_ONE_NODE_ERROR);

@@ -75,6 +75,9 @@ export class StartAllNodesQueueProcessor extends WorkerHost {
                 await this.nodesQueuesService.startAllNodesByProfile({
                     profileUuid: profile,
                     emitter: 'StartAllNodesQueueProcessor',
+                    ...(job.data.emitter === 'nodeHealthCheck' && !forceRestart
+                        ? { startup: true }
+                        : {}),
                     force: forceRestart,
                 });
             }

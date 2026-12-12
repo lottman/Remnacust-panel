@@ -6,5 +6,6 @@ export interface INodeHealthCheckPayload {
     lastStatusMessage?: string | null;
     controlRevision?: string;
     ipScanAt?: number | null;
+    metricsOnly?: boolean;
     connectionOpts: INodeConnectionOpts;
 }

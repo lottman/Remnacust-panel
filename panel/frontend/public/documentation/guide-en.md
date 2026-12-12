@@ -230,9 +230,9 @@ The application must send supported HWID headers. Removing a registration is not
 
 ### Fields and controls
 
+- **Description**: An administrator description of the record, such as service terms or a note about its settings.
 - **Show generated configuration**: Contains private keys/links for this device. Do not share it publicly.
 - **Deny new devices**: Existing devices continue working. Allowing registration keeps the device limit.
-- **Description**: An administrator description of the record, such as service terms or a note about its settings.
 
 ## Internal squads
 
@@ -431,13 +431,13 @@ The SSH terminal supports administrative server work. Closing a tab does not gua
 
 ## Node server optimization
 
-### Optimization levels
+### Automatic tuning
 
-none, safe, balanced and performance launch the bundled script through the SSH terminal. They change server OS settings rather than subscription limits. Recommendations use memory: below 2 GiB or at least 85% memory usage suggests safe; other servers suggest balanced.
+The node installer tunes the host during installation and upgrades. It uses safe with less than 2 GiB of RAM or at most 15% available memory, otherwise balanced. Existing profiles are preserved.
 
 ### Verifying application
 
-Check reads the actual server state. A chosen level can differ from the last verified level until the command and verification finish. If verification fails, do not assume success: inspect SSH output.
+Run sysctl net.netfilter.nf_conntrack_max on the host. The minimum is 131072. Higher values are preserved. Check the installer log for warnings if tuning is unavailable.
 
 ## Node core management
 

@@ -96,7 +96,7 @@ export class NodesQueuesService implements OnApplicationBootstrap {
         await this.startAllNodesQueue.setGlobalConcurrency(1);
     }
 
-    public async startNode(payload: { nodeUuid: string; force?: boolean }) {
+    public async startNode(payload: { nodeUuid: string; force?: boolean; startup?: boolean }) {
         return this.startNodeQueue.add(NODES_JOB_NAMES.START_NODE, payload, {
             deduplication: {
                 id: `${NODES_JOB_NAMES.START_NODE}-${payload.nodeUuid}`,
@@ -150,6 +150,38 @@ export class NodesQueuesService implements OnApplicationBootstrap {
             removeOnComplete: true,
             removeOnFail: { count: 1000 },
         });
+    }
+
+    public async refreshNodeMetrics(
+        node: Pick<IGetEnabledNodesPartialResponse, 'uuid' | 'controlRevision'> &
+            Pick<INodeHealthCheckPayload['connectionOpts'], 'address' | 'port' | 'proxyUrl'>,
+    ) {
+        const id = `metrics-${node.uuid}-${node.controlRevision}`;
+        try {
+            await this.nodeHealthCheckQueue.add(
+                NODES_JOB_NAMES.NODE_HEALTH_CHECK,
+                {
+                    nodeUuid: node.uuid,
+                    controlRevision: node.controlRevision,
+                    isConnected: true,
+                    metricsOnly: true,
+                    connectionOpts: {
+                        uuid: node.uuid,
+                        address: node.address,
+                        port: node.port,
+                        proxyUrl: node.proxyUrl,
+                    },
+                } satisfies INodeHealthCheckPayload,
+                {
+                    jobId: id,
+                    deduplication: { id, ttl: 5000 },
+                    removeOnComplete: true,
+                    removeOnFail: true,
+                },
+            );
+        } catch {
+            this.logger.warn(`Metrics refresh for node ${node.uuid} could not be queued`);
+        }
     }
 
     public async checkNodeHealthBulk(payload: IGetEnabledNodesPartialResponse[]) {
@@ -221,6 +253,7 @@ export class NodesQueuesService implements OnApplicationBootstrap {
         emitter: string;
         profileUuid: string;
         force?: boolean;
+        startup?: boolean;
     }) {
         return this.startAllNodesByProfileQueue.add(NODES_JOB_NAMES.START_ALL_BY_PROFILE, payload, {
             deduplication: {

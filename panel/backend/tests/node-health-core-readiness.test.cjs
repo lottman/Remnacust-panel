@@ -605,6 +605,16 @@ test('actual inventory and bulk producer retain pending configuration after a fa
             return jobs;
         },
     };
+    let refresh;
+    producer.nodeHealthCheckQueue.add = async (name, data, opts) => {
+        refresh = { name, data, opts };
+    };
+    await producer.refreshNodeMetrics({ ...f.state, uuid: f.nodeUuid });
+    assert.equal(refresh.data.metricsOnly, true);
+    assert.equal(refresh.data.controlRevision, f.state.controlRevision);
+    assert.equal(refresh.data.connectionOpts.address, f.state.address);
+    assert.equal(refresh.opts.deduplication.ttl, 5000);
+    assert.equal(refresh.opts.deduplication.id, refresh.opts.jobId);
     async function scheduledPoll() {
         const [job] = await producer.checkNodeHealthBulk(
             await repository.findEnabledNodesPartial(),
@@ -754,4 +764,24 @@ test('a fresh poll restores missing host details without a restart or an IP inve
     await poll(f);
     assert.equal(f.cache.get(keys.NODE_TELEMETRY_SNAPSHOT(f.nodeUuid)).info, undefined);
     assert.deepEqual(f.starts, []);
+});
+
+test('a post-start poll refreshes metrics without triggering another start', async () => {
+    const f = fixture({ connected: true, validStats: true });
+    f.job.data.metricsOnly = true;
+    f.state.lastStatusMessage = '[NODE_UPDATE_PENDING]';
+    await poll(f);
+    assert(f.cache.get(keys.NODE_TELEMETRY_SNAPSHOT(f.nodeUuid)).xrayUptime > 0);
+    assert.deepEqual(f.starts, []);
+    const failed = fixture({ connected: true, code: 'NODE_HTTP_503' });
+    failed.job.data.metricsOnly = true;
+    await poll(failed);
+    assert.deepEqual(failed.starts, []);
+    assert.deepEqual(failed.writes, []);
+    assert.deepEqual(failed.deleted, []);
+    const stale = fixture({ connected: true, validStats: true });
+    stale.job.data.metricsOnly = true;
+    stale.job.data.controlRevision = 'obsolete';
+    await stale.worker.process(stale.job);
+    assert.equal(stale.calls.stats, 0);
 });

@@ -18,6 +18,7 @@ function fixture() {
         checks = [],
         nodes = [{ uuid: 'test-node' }];
     const queues = {
+        recoverDisabledStops: async () => {},
         startAllNodes: async (payload) => starts.push(payload),
         checkNodeHealthBulk: async (payload) => checks.push(payload),
     };
@@ -47,10 +48,11 @@ test('failed startup queue acceptance is retried on the next poll', async () => 
     };
     await f.task.handleCron();
     assert.deepEqual(f.starts, []);
+    assert.deepEqual(f.checks, [f.nodes]);
     await f.task.handleCron();
     assert.equal(calls, 2);
     assert.equal(f.starts.length, 1);
-    assert.deepEqual(f.checks, [f.nodes]);
+    assert.deepEqual(f.checks, [f.nodes, f.nodes]);
 });
 
 test('health queue failure does not repeat an already accepted initial start-all', async () => {

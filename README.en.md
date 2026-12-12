@@ -59,7 +59,7 @@ When sharing a server, leave headroom for all components. Panel/node requirement
 | --- | --- |
 | Installer 1.2.200 OS | Ubuntu 22.04 / 24.04 / 26.04 LTS and Debian 12 / 13; Linux amd64 or arm64 |
 | Containers | Docker Engine with a current Docker Compose v2 plugin; legacy `docker-compose` v1 is unsupported |
-| PostgreSQL | For a new installation, use a supported major version with current fixes; this repository's Compose files use 18.7. See [database compatibility](docs/DATABASE-COMPATIBILITY.md) for the validation scope |
+| PostgreSQL | For a new installation, use a supported major version with current fixes; this repository's Compose files use 19.0. See [database compatibility](docs/DATABASE-COMPATIBILITY.md) for the validation scope |
 | Prebuilt-image installation | Root, APT and GitHub/GHCR access, working DNS; no host Node.js or Go needed |
 | Building from source | Node.js 26.15.0, pinned in CI; Go 1.27.5 separately for Core/editor |
 

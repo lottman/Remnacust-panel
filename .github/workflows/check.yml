@@ -35,7 +35,7 @@ jobs:
       TEMPLATE_CACHE_TEST_REDIS_URL: redis://127.0.0.1:56382/15
     services:
       valkey:
-        image: valkey/valkey:9.1.4-alpine@sha256:56729e68bdda139cbd3f6a2538683dc3523325fc5711ea1a379938f1b37893f0
+        image: valkey/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
         ports:
           - 56381:6379
           - 56382:6379
@@ -433,7 +433,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        postgres: ['14.25', '15.20', '16.16', '17.12', '18.7']
+        postgres: ['14.25', '15.20', '16.16', '17.12', '18.7', '19.0']
     services:
       postgres:
         image: postgres:${{ matrix.postgres }}-alpine

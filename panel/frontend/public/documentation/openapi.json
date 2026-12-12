@@ -20226,9 +20226,9 @@
     }
   },
   "info": {
-    "title": "Remnacust API v1.1.7.154",
+    "title": "Remnacust API v1.1.7.155",
     "description": "\nRemnacust manages Xray users, nodes, configuration profiles and subscriptions.\n\n## Resources\n* https://t.me/lottman\n* https://github.com/lottman/Remnacust-panel\n",
-    "version": "1.1.7.154",
+    "version": "1.1.7.155",
     "contact": {},
     "license": {
       "name": "AGPL-3.0",
@@ -20881,8 +20881,8 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "tags": {
-            "maxItems": 10,
             "type": "array",
+            "maxItems": 10,
             "items": {
               "type": "string",
               "maxLength": 36,
@@ -21631,9 +21631,9 @@
             "description": "Unique username for the user. Required. Must be 3-36 characters long and contain only letters, numbers, underscores and dashes."
           },
           "status": {
+            "type": "string",
             "description": "Optional. User account status. Defaults to ACTIVE.",
             "default": "ACTIVE",
-            "type": "string",
             "enum": [
               "ACTIVE",
               "DISABLED",
@@ -21643,24 +21643,24 @@
             ]
           },
           "shortUuid": {
-            "description": "Optional. Short UUID identifier for the user.",
-            "type": "string"
+            "type": "string",
+            "description": "Optional. Short UUID identifier for the user."
           },
           "trojanPassword": {
-            "description": "Optional. Password for Trojan protocol. Must be 8-32 characters.",
             "type": "string",
+            "description": "Optional. Password for Trojan protocol. Must be 8-32 characters.",
             "minLength": 8,
             "maxLength": 32
           },
           "vlessUuid": {
-            "description": "Optional. UUID for VLESS protocol. Must be a valid UUID format.",
             "type": "string",
+            "description": "Optional. UUID for VLESS protocol. Must be a valid UUID format.",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
           },
           "ssPassword": {
-            "description": "Optional. Password for Shadowsocks protocol. Must be 8-32 characters.",
             "type": "string",
+            "description": "Optional. Password for Shadowsocks protocol. Must be 8-32 characters.",
             "minLength": 8,
             "maxLength": 32
           },
@@ -21672,14 +21672,14 @@
             "nullable": true
           },
           "trafficLimitBytes": {
-            "description": "Optional. Traffic limit in bytes. Set to 0 for unlimited traffic.",
             "type": "number",
+            "description": "Optional. Traffic limit in bytes. Set to 0 for unlimited traffic.",
             "minimum": 0
           },
           "trafficLimitStrategy": {
+            "type": "string",
             "default": "NO_RESET",
             "description": "Available reset periods",
-            "type": "string",
             "enum": [
               "NO_RESET",
               "DAY",
@@ -21689,23 +21689,23 @@
             ]
           },
           "expireAt": {
-            "description": "Account expiration date. Required. Format: 2025-01-17T15:38:45.065Z",
             "type": "string",
+            "description": "Account expiration date. Required. Format: 2025-01-17T15:38:45.065Z",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d))|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$"
           },
           "createdAt": {
-            "description": "Optional. Account creation date. Format: 2025-01-17T15:38:45.065Z",
             "type": "string",
+            "description": "Optional. Account creation date. Format: 2025-01-17T15:38:45.065Z",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d))|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$"
           },
           "lastTrafficResetAt": {
-            "description": "Optional. Date of last traffic reset. Format: 2025-01-17T15:38:45.065Z",
             "type": "string",
+            "description": "Optional. Date of last traffic reset. Format: 2025-01-17T15:38:45.065Z",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d))|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$"
           },
           "description": {
-            "description": "Optional. Additional notes or description for the user account.",
-            "type": "string"
+            "type": "string",
+            "description": "Optional. Additional notes or description for the user account."
           },
           "tag": {
             "type": "string",
@@ -21733,8 +21733,8 @@
             "description": "Optional. Maximum number of hardware devices allowed. Must be a positive integer."
           },
           "activeInternalSquads": {
-            "description": "Optional. Array of UUIDs representing enabled internal squads.",
             "type": "array",
+            "description": "Optional. Array of UUIDs representing enabled internal squads.",
             "items": {
               "type": "string",
               "format": "uuid",
@@ -22077,8 +22077,8 @@
             "description": "Traffic limit reset strategy"
           },
           "expireAt": {
-            "description": "Expiration date: 2025-01-17T15:38:45.065Z",
             "type": "string",
+            "description": "Expiration date: 2025-01-17T15:38:45.065Z",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d))|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$"
           },
           "description": {
@@ -22876,9 +22876,9 @@
         "type": "object",
         "properties": {
           "revokeOnlyPasswords": {
+            "type": "boolean",
             "default": false,
-            "description": "Optional. If true, only passwords will be revoked, without changing the short UUID (Subscription URL).",
-            "type": "boolean"
+            "description": "Optional. If true, only passwords will be revoked, without changing the short UUID (Subscription URL)."
           },
           "shortUuid": {
             "type": "string",
@@ -22969,9 +22969,9 @@
         "type": "object",
         "properties": {
           "userIds": {
+            "type": "array",
             "minItems": 1,
             "maxItems": 500,
-            "type": "array",
             "items": {
               "type": "number"
             }
@@ -22985,9 +22985,9 @@
         "type": "object",
         "properties": {
           "userIds": {
+            "type": "array",
             "minItems": 1,
             "maxItems": 500,
-            "type": "array",
             "items": {
               "type": "number"
             }
@@ -23001,9 +23001,9 @@
         "type": "object",
         "properties": {
           "userIds": {
+            "type": "array",
             "minItems": 1,
             "maxItems": 500,
-            "type": "array",
             "items": {
               "type": "number"
             }
@@ -23017,9 +23017,9 @@
         "type": "object",
         "properties": {
           "userIds": {
+            "type": "array",
             "minItems": 1,
             "maxItems": 500,
-            "type": "array",
             "items": {
               "type": "number"
             }
@@ -23110,9 +23110,9 @@
         "type": "object",
         "properties": {
           "userIds": {
+            "type": "array",
             "minItems": 1,
             "maxItems": 500,
-            "type": "array",
             "items": {
               "type": "number"
             }
@@ -23135,9 +23135,9 @@
         "type": "object",
         "properties": {
           "userIds": {
+            "type": "array",
             "minItems": 1,
             "maxItems": 500,
-            "type": "array",
             "items": {
               "type": "number"
             }
@@ -23190,8 +23190,8 @@
             "description": "Available reset periods"
           },
           "expireAt": {
-            "description": "Expiration date: 2025-01-17T15:38:45.065Z",
             "type": "string",
+            "description": "Expiration date: 2025-01-17T15:38:45.065Z",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d))|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$"
           },
           "description": {
@@ -24415,8 +24415,8 @@
             "maxLength": 255
           },
           "controlAddresses": {
-            "maxItems": 65,
             "type": "array",
+            "maxItems": 65,
             "items": {
               "type": "object",
               "properties": {
@@ -24445,8 +24445,8 @@
             "nullable": true
           },
           "isTrafficTrackingActive": {
-            "default": false,
-            "type": "boolean"
+            "type": "boolean",
+            "default": false
           },
           "trafficLimitBytes": {
             "type": "number",
@@ -24463,8 +24463,8 @@
             "maximum": 31
           },
           "countryCode": {
-            "default": "XX",
             "type": "string",
+            "default": "XX",
             "maxLength": 2
           },
           "consumptionMultiplier": {
@@ -24506,8 +24506,8 @@
             "nullable": true
           },
           "tags": {
-            "maxItems": 10,
             "type": "array",
+            "maxItems": 10,
             "items": {
               "type": "string",
               "maxLength": 36,
@@ -24521,8 +24521,8 @@
             "nullable": true
           },
           "integrationUuids": {
-            "maxItems": 20,
             "type": "array",
+            "maxItems": 20,
             "items": {
               "type": "string",
               "format": "uuid",
@@ -24534,8 +24534,8 @@
             "maxLength": 255
           },
           "ips": {
-            "maxItems": 64,
             "type": "array",
+            "maxItems": 64,
             "items": {
               "type": "object",
               "properties": {
@@ -25632,8 +25632,8 @@
             "maxLength": 255
           },
           "controlAddresses": {
-            "maxItems": 65,
             "type": "array",
+            "maxItems": 65,
             "items": {
               "type": "object",
               "properties": {
@@ -25652,9 +25652,9 @@
             }
           },
           "removedControlAddresses": {
+            "type": "array",
             "minItems": 1,
             "maxItems": 65,
-            "type": "array",
             "items": {
               "type": "string",
               "maxLength": 255
@@ -25735,8 +25735,8 @@
             "nullable": true
           },
           "tags": {
-            "maxItems": 10,
             "type": "array",
+            "maxItems": 10,
             "items": {
               "type": "string",
               "maxLength": 36,
@@ -25750,8 +25750,8 @@
             "nullable": true
           },
           "integrationUuids": {
-            "maxItems": 20,
             "type": "array",
+            "maxItems": 20,
             "items": {
               "type": "string",
               "format": "uuid",
@@ -25764,8 +25764,8 @@
             "nullable": true
           },
           "ips": {
-            "maxItems": 64,
             "type": "array",
+            "maxItems": 64,
             "items": {
               "type": "object",
               "properties": {
@@ -26384,8 +26384,8 @@
         "type": "object",
         "properties": {
           "uuids": {
-            "minItems": 1,
             "type": "array",
+            "minItems": 1,
             "items": {
               "type": "string",
               "format": "uuid",
@@ -26425,8 +26425,8 @@
         "type": "object",
         "properties": {
           "uuids": {
-            "minItems": 1,
             "type": "array",
+            "minItems": 1,
             "items": {
               "type": "string",
               "format": "uuid",
@@ -26452,8 +26452,8 @@
         "type": "object",
         "properties": {
           "uuids": {
-            "minItems": 1,
             "type": "array",
+            "minItems": 1,
             "items": {
               "type": "string",
               "format": "uuid",
@@ -30087,8 +30087,8 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "tags": {
-            "maxItems": 10,
             "type": "array",
+            "maxItems": 10,
             "items": {
               "type": "string",
               "maxLength": 36,
@@ -30675,8 +30675,8 @@
             "maxLength": 30
           },
           "scopes": {
-            "maxItems": 512,
             "type": "array",
+            "maxItems": 512,
             "items": {
               "type": "string",
               "minLength": 1,
@@ -30758,10 +30758,10 @@
             "nullable": true
           },
           "scopes": {
+            "type": "array",
             "default": [],
             "description": "Explicit scopes of the API token; omitted scopes grant no access",
             "maxItems": 512,
-            "type": "array",
             "items": {
               "type": "string",
               "minLength": 1,
@@ -30998,8 +30998,8 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "tags": {
-            "maxItems": 10,
             "type": "array",
+            "maxItems": 10,
             "items": {
               "type": "string",
               "maxLength": 36,
@@ -32283,8 +32283,8 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "tags": {
-            "maxItems": 10,
             "type": "array",
+            "maxItems": 10,
             "items": {
               "type": "string",
               "maxLength": 36,
@@ -33134,9 +33134,9 @@
         "type": "object",
         "properties": {
           "userIds": {
+            "type": "array",
             "minItems": 1,
             "maxItems": 1000,
-            "type": "array",
             "items": {
               "type": "number"
             }
@@ -33150,9 +33150,9 @@
         "type": "object",
         "properties": {
           "userIds": {
+            "type": "array",
             "minItems": 1,
             "maxItems": 1000,
-            "type": "array",
             "items": {
               "type": "number"
             }
@@ -33246,8 +33246,8 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "tags": {
-            "maxItems": 10,
             "type": "array",
+            "maxItems": 10,
             "items": {
               "type": "string",
               "maxLength": 36,
@@ -36098,8 +36098,8 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "tags": {
-            "maxItems": 10,
             "type": "array",
+            "maxItems": 10,
             "items": {
               "type": "string",
               "maxLength": 36,
@@ -37353,16 +37353,16 @@
             "nullable": true
           },
           "isDisabled": {
-            "default": false,
-            "type": "boolean"
+            "type": "boolean",
+            "default": false
           },
           "alwaysAvailable": {
-            "default": false,
-            "type": "boolean"
+            "type": "boolean",
+            "default": false
           },
           "onlyWhenInactive": {
-            "default": false,
-            "type": "boolean"
+            "type": "boolean",
+            "default": false
           },
           "userTrafficLimitBytes": {
             "type": "integer",
@@ -37501,8 +37501,8 @@
             "nullable": true
           },
           "securityLayer": {
-            "default": "DEFAULT",
             "type": "string",
+            "default": "DEFAULT",
             "enum": [
               "DEFAULT",
               "TLS",
@@ -37527,8 +37527,8 @@
             "nullable": true
           },
           "tags": {
-            "maxItems": 10,
             "type": "array",
+            "maxItems": 10,
             "items": {
               "type": "string",
               "maxLength": 36,
@@ -37536,16 +37536,16 @@
             }
           },
           "isHidden": {
-            "default": false,
-            "type": "boolean"
+            "type": "boolean",
+            "default": false
           },
           "overrideSniFromAddress": {
-            "default": false,
-            "type": "boolean"
+            "type": "boolean",
+            "default": false
           },
           "keepSniBlank": {
-            "default": false,
-            "type": "boolean"
+            "type": "boolean",
+            "default": false
           },
           "pinnedPeerCertSha256": {
             "type": "string",
@@ -37562,12 +37562,12 @@
             "nullable": true
           },
           "shuffleHost": {
-            "default": false,
-            "type": "boolean"
+            "type": "boolean",
+            "default": false
           },
           "mihomoX25519": {
-            "default": false,
-            "type": "boolean"
+            "type": "boolean",
+            "default": false
           },
           "mihomoIpVersion": {
             "type": "string",
@@ -37596,8 +37596,8 @@
             "nullable": true
           },
           "excludeFromSubscriptionTypes": {
-            "description": "Optional. Subscription types from which the host will be excluded from.",
             "type": "array",
+            "description": "Optional. Subscription types from which the host will be excluded from.",
             "items": {
               "type": "string",
               "enum": [
@@ -40372,8 +40372,8 @@
             "nullable": true
           },
           "tags": {
-            "maxItems": 10,
             "type": "array",
+            "maxItems": 10,
             "items": {
               "type": "string",
               "maxLength": 36,
@@ -40436,8 +40436,8 @@
             "nullable": true
           },
           "excludeFromSubscriptionTypes": {
-            "description": "Optional. Subscription types from which the host will be excluded from.",
             "type": "array",
+            "description": "Optional. Subscription types from which the host will be excluded from.",
             "items": {
               "type": "string",
               "enum": [
@@ -43317,8 +43317,8 @@
             "nullable": true
           },
           "tags": {
-            "maxItems": 10,
             "type": "array",
+            "maxItems": 10,
             "items": {
               "type": "string",
               "maxLength": 36,
@@ -43381,8 +43381,8 @@
             "nullable": true
           },
           "excludeFromSubscriptionTypes": {
-            "description": "Optional. Subscription types from which the host will be excluded from.",
             "type": "array",
+            "description": "Optional. Subscription types from which the host will be excluded from.",
             "items": {
               "type": "string",
               "enum": [
@@ -44256,8 +44256,8 @@
             ]
           },
           "uuids": {
-            "minItems": 1,
             "type": "array",
+            "minItems": 1,
             "items": {
               "type": "string",
               "format": "uuid",
@@ -44273,8 +44273,8 @@
         "type": "object",
         "properties": {
           "nodesUuids": {
-            "minItems": 1,
             "type": "array",
+            "minItems": 1,
             "items": {
               "type": "string",
               "format": "uuid",
@@ -44395,8 +44395,8 @@
         "type": "object",
         "properties": {
           "nodesUuids": {
-            "minItems": 1,
             "type": "array",
+            "minItems": 1,
             "items": {
               "type": "string",
               "format": "uuid",
@@ -45129,8 +45129,8 @@
             "minimum": 0
           },
           "billedAt": {
-            "description": "Billing date. Format: 2025-01-17T15:38:45.065Z",
             "type": "string",
+            "description": "Billing date. Format: 2025-01-17T15:38:45.065Z",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d))|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$"
           }
         },
@@ -45676,8 +45676,8 @@
             "nullable": true
           },
           "nextBillingAt": {
-            "description": "Next billing date. Format: 2025-01-17T15:38:45.065Z",
             "type": "string",
+            "description": "Next billing date. Format: 2025-01-17T15:38:45.065Z",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d))|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$"
           }
         },
@@ -49919,12 +49919,12 @@
         "type": "object",
         "properties": {
           "ip": {
-            "description": "Check from this IP address",
-            "type": "string"
+            "type": "string",
+            "description": "Check from this IP address"
           },
           "interface": {
-            "description": "Check from this network interface",
-            "type": "string"
+            "type": "string",
+            "description": "Check from this network interface"
           }
         }
       },
@@ -53167,14 +53167,14 @@
             "description": "Node ID the batch belongs to (bigint as string)."
           },
           "ts": {
-            "description": "Time the batch was exported (ISO 8601, UTC).",
             "type": "string",
+            "description": "Time the batch was exported (ISO 8601, UTC).",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "records": {
-            "description": "User traffic deltas: \"userId:totalBytes\" pairs separated by \";\".",
             "type": "string",
+            "description": "User traffic deltas: \"userId:totalBytes\" pairs separated by \";\".",
             "pattern": "^\\d+:\\d+(;\\d+:\\d+)*$"
           }
         },
@@ -53202,22 +53202,22 @@
             "description": "ID of the user who requested the subscription (bigint as string)."
           },
           "requestAt": {
-            "description": "Time of the subscription request (ISO 8601, UTC).",
             "type": "string",
+            "description": "Time of the subscription request (ISO 8601, UTC).",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "requestIp": {
-            "description": "Client IP address, omitted if unknown.",
-            "type": "string"
+            "type": "string",
+            "description": "Client IP address, omitted if unknown."
           },
           "userAgent": {
-            "description": "Client User-Agent, omitted if unknown.",
-            "type": "string"
+            "type": "string",
+            "description": "Client User-Agent, omitted if unknown."
           },
           "srrRuleName": {
-            "description": "SRR rule name, omitted if unknown.",
-            "type": "string"
+            "type": "string",
+            "description": "SRR rule name, omitted if unknown."
           },
           "srrResponseType": {
             "type": "string",
@@ -53248,14 +53248,14 @@
             "description": "Node ID the snapshot belongs to (bigint as string)."
           },
           "ts": {
-            "description": "Time the snapshot was exported (ISO 8601, UTC).",
             "type": "string",
+            "description": "Time the snapshot was exported (ISO 8601, UTC).",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "users": {
-            "description": "JSON-encoded array of users connected to the node with their IPs.\nExample:\n```json\n[{ \"userId\": \"42\", \"ips\": [{ \"ip\": \"1.2.3.4\", \"lastSeen\": \"2026-07-16T11:59:30.000Z\" }] }]\n```",
-            "type": "string"
+            "type": "string",
+            "description": "JSON-encoded array of users connected to the node with their IPs.\nExample:\n```json\n[{ \"userId\": \"42\", \"ips\": [{ \"ip\": \"1.2.3.4\", \"lastSeen\": \"2026-07-16T11:59:30.000Z\" }] }]\n```"
           }
         },
         "required": [

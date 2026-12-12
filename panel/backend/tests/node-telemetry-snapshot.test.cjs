@@ -105,3 +105,15 @@ test('snapshot pipeline offsets preserve independent nodes and return empty tele
         onlineUsers: 0,
     });
 });
+
+test('fresh host information in a snapshot takes precedence over startup metadata', async () => {
+    const service = fixture({ controlRevision: after, info: { cpus: 8 }, stats: { memoryUsed: 2 }, xrayUptime: 20 });
+    const current = await service.getOne(uuid);
+    assert.equal(current.system.info.cpus, 8);
+    assert.equal(current.system.stats.memoryUsed, 2);
+    const stale = new NodeResponseModel(
+        { uuid, controlRevision: before, isConnected: true, activeInbounds: [] },
+        current,
+    );
+    assert.equal(stale.system, null);
+});

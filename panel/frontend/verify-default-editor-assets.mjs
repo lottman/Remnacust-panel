@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex')
-const manifestSha256 = 'c7f0d8e388394faa87650973ed04e02c7c9fe27801ba647b11b7536d22076f84'
+const manifestSha256 = '0d1e71039189323d02b5a623a2c7bea9584c565fafd5e4f2b0baec7ee0ae4df2'
 const reviewedAssets = {
-    'default.wasm': 'f543bc85e7334a97ba66a1e784fb78e223d8ac2e80b2ff5d486c11ed310203f9',
+    'default.wasm': '110c08f8eb717235d8f23b850905d796394bae252a416997c1de395aca728eb8',
     'xray.default.schema.json': 'a8ece617e6af9fdf4a46adfabad8c299c4b3b40eb5b5e9c504cf668db1d105f9',
     'xray.default.schema.cn.json': 'a8ece617e6af9fdf4a46adfabad8c299c4b3b40eb5b5e9c504cf668db1d105f9'
 }
@@ -21,7 +21,7 @@ export function verifyDefaultEditorProvenance(
             'eab6fad20dfabc862c2537552e136e195de93d166c9a0bab72e408b4295eb7dc' ||
         provenance.configurationSourceSha256 !==
             '01666deb53beae1df9df9fccbca8e807dc7405996cc8a368c1be6713c26e7cba' ||
-        !provenance.goVersion?.startsWith('go version go1.27.4 ')
+        !provenance.goVersion?.startsWith('go version go1.27.5 ')
     )
         throw new Error('Stale default editor source provenance')
     const { manifestSha256: recordedHash, ...manifest } = provenance.dependencySecurityUpdates ?? {}

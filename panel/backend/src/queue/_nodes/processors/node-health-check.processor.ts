@@ -13,6 +13,7 @@ import { nodeBindingTrafficKey, parseProfileTraffic } from '@common/axios/profil
 import { hostPolicyRetryKey } from '@common/host-policy/sync-host-policy-for-start';
 import { RawCacheService } from '@common/raw-cache';
 import { CACHE_KEYS, CACHE_KEYS_TTL, EVENTS } from '@libs/contracts/constants';
+import { NodeSystemInfoSchema } from '@libs/contracts/models/node-system.schema';
 
 import { NodeEvent } from '@integration-modules/notifications/interfaces';
 
@@ -378,12 +379,18 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
             if (!updated.isOk) return;
         }
 
+        const host = stats.system?.hostInfo
+            ? NodeSystemInfoSchema.safeParse(stats.system.hostInfo)
+            : null;
+        const info =
+            host?.success && host.data.cpus > 0 && host.data.memoryTotal > 0 ? host.data : undefined;
         if (
             !(await this.writeTelemetry(nodeUuid, controlRevision, observedAt, attempt, [
                 {
                     key: CACHE_KEYS.NODE_TELEMETRY_SNAPSHOT(nodeUuid),
                     value: {
                         controlRevision: controlRevision ?? null,
+                        ...(info ? { info } : {}),
                         stats: stats.system?.stats ?? null,
                         xrayUptime: stats.xrayInfo.uptime,
                     },
@@ -417,7 +424,7 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
                 memoryTotal: stats.system
                     ? stats.system.stats.memoryUsed + stats.system.stats.memoryFree
                     : null,
-                cpuCount: null,
+                cpuCount: info?.cpus ?? null,
                 load1: stats.system?.stats.loadAvg[0] ?? null,
                 load5: stats.system?.stats.loadAvg[1] ?? null,
                 load15: stats.system?.stats.loadAvg[2] ?? null,

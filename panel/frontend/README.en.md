@@ -2,7 +2,7 @@
 
 # Remnacust Frontend
 
-Source for the panel **1.1.7.129** UI. It is included in the prebuilt panel image; a VPS deployment does not need a separate development server. See [installation, resources and ports](../README.en.md).
+Source for the panel **1.1.7.155** UI. It is included in the prebuilt panel image; a VPS deployment does not need a separate development server. See [installation, resources and ports](../README.en.md).
 
 ## Install ready components
 
@@ -14,7 +14,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/lottman/Remnacust-installer/
 
 ## Local development
 
-Use Node.js 26.13.1 LTS and an isolated test backend. From this directory:
+Use Node.js 26.15.0 LTS and an isolated test backend. From this directory:
 
 ```bash
 cp .env.sample .env
@@ -46,7 +46,7 @@ The test command targets Linux. Use the [Docker build from the repository root](
 
 ## Editor and documentation
 
-The current source includes Core/WASM **1.1.21**, Xray v26.11.9. Check editor assets with:
+The current source includes Core/WASM **1.1.24**, Xray v26.11.9. Check editor assets with:
 
 ```bash
 node verify-editor-assets.mjs

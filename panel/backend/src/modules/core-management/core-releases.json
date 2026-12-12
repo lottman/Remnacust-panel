@@ -1,16 +1,16 @@
 [
   {
-    "id": "remnacust-core-1.1.23",
-    "build": "1.1.23",
-    "sourceCommit": "caf79cc8d662f0542530a53625e1ab615ac6dab4",
+    "id": "remnacust-core-1.1.24",
+    "build": "1.1.24",
+    "sourceCommit": "753f6e2817c3116e4c14b84bdda2ab24d80f319c",
     "artifacts": {
       "amd64": {
-        "url": "https://github.com/lottman/Remnacust-core/releases/download/v1.1.23/remnacust-core-1.1.23-linux-amd64",
-        "sha256": "0ce0882e2ecacda719902bb71d83488e5d5afa970508dfc3278ae647b5bca941"
+        "url": "https://github.com/lottman/Remnacust-core/releases/download/v1.1.24/remnacust-core-1.1.24-linux-amd64",
+        "sha256": "ad2a4063490d7e5998e719852a89840c5c6531e55b77acc3fe6037be50160e11"
       },
       "arm64": {
-        "url": "https://github.com/lottman/Remnacust-core/releases/download/v1.1.23/remnacust-core-1.1.23-linux-arm64",
-        "sha256": "29f15c7799038393611f32a5fee589786ec81ca8e4db518bdd792650edc6d5af"
+        "url": "https://github.com/lottman/Remnacust-core/releases/download/v1.1.24/remnacust-core-1.1.24-linux-arm64",
+        "sha256": "d8c712657b22ff22b4ab740a0fd53c0670402d5c2798ad78ca0a507832cd8afe"
       }
     }
   }

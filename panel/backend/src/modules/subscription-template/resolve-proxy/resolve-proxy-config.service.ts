@@ -471,7 +471,7 @@ export class ResolveProxyConfigService {
                         if (key.toLowerCase() === 'authorization') delete settings.headers![key];
                     }
                 }
-                return { transport: 'masque', transportOptions: { settings } };
+                return { transport: 'masque', transportOptions: { settings: { ...settings } } };
             }
             case 'xdrive':
                 return {

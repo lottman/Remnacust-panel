@@ -12155,9 +12155,9 @@ paths:
       x-remnacust-resource: metadata
       x-remnacust-kind: write
 info:
-  title: Remnacust API v1.1.7.154
+  title: Remnacust API v1.1.7.155
   description: "\nRemnacust manages Xray users, nodes, configuration profiles and subscriptions.\n\n## Resources\n* https://t.me/lottman\n* https://github.com/lottman/Remnacust-panel\n"
-  version: 1.1.7.154
+  version: 1.1.7.155
   contact: {}
   license:
     name: AGPL-3.0
@@ -12587,8 +12587,8 @@ components:
           format: uuid
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         tags:
-          maxItems: 10
           type: array
+          maxItems: 10
           items:
             type: string
             maxLength: 36
@@ -13137,9 +13137,9 @@ components:
           pattern: ^[a-zA-Z0-9_-]+$
           description: Unique username for the user. Required. Must be 3-36 characters long and contain only letters, numbers, underscores and dashes.
         status:
+          type: string
           description: Optional. User account status. Defaults to ACTIVE.
           default: ACTIVE
-          type: string
           enum:
             - ACTIVE
             - DISABLED
@@ -13147,21 +13147,21 @@ components:
             - LIMITED
             - EXPIRED
         shortUuid:
+          type: string
           description: Optional. Short UUID identifier for the user.
-          type: string
         trojanPassword:
-          description: Optional. Password for Trojan protocol. Must be 8-32 characters.
           type: string
+          description: Optional. Password for Trojan protocol. Must be 8-32 characters.
           minLength: 8
           maxLength: 32
         vlessUuid:
-          description: Optional. UUID for VLESS protocol. Must be a valid UUID format.
           type: string
+          description: Optional. UUID for VLESS protocol. Must be a valid UUID format.
           format: uuid
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$
         ssPassword:
-          description: Optional. Password for Shadowsocks protocol. Must be 8-32 characters.
           type: string
+          description: Optional. Password for Shadowsocks protocol. Must be 8-32 characters.
           minLength: 8
           maxLength: 32
         frozenUntil:
@@ -13171,13 +13171,13 @@ components:
           description: Automatic resume deadline in ISO 8601 with a UTC offset. Required when entering FROZEN; immutable after being set until activation.
           nullable: true
         trafficLimitBytes:
-          description: Optional. Traffic limit in bytes. Set to 0 for unlimited traffic.
           type: number
+          description: Optional. Traffic limit in bytes. Set to 0 for unlimited traffic.
           minimum: 0
         trafficLimitStrategy:
+          type: string
           default: NO_RESET
           description: Available reset periods
-          type: string
           enum:
             - NO_RESET
             - DAY
@@ -13185,20 +13185,20 @@ components:
             - MONTH
             - MONTH_ROLLING
         expireAt:
-          description: "Account expiration date. Required. Format: 2025-01-17T15:38:45.065Z"
           type: string
+          description: "Account expiration date. Required. Format: 2025-01-17T15:38:45.065Z"
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d))|(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?)$
         createdAt:
-          description: "Optional. Account creation date. Format: 2025-01-17T15:38:45.065Z"
           type: string
+          description: "Optional. Account creation date. Format: 2025-01-17T15:38:45.065Z"
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d))|(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?)$
         lastTrafficResetAt:
-          description: "Optional. Date of last traffic reset. Format: 2025-01-17T15:38:45.065Z"
           type: string
+          description: "Optional. Date of last traffic reset. Format: 2025-01-17T15:38:45.065Z"
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d))|(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?)$
         description:
-          description: Optional. Additional notes or description for the user account.
           type: string
+          description: Optional. Additional notes or description for the user account.
         tag:
           type: string
           maxLength: 16
@@ -13221,8 +13221,8 @@ components:
           maximum: 9007199254740991
           description: Optional. Maximum number of hardware devices allowed. Must be a positive integer.
         activeInternalSquads:
-          description: Optional. Array of UUIDs representing enabled internal squads.
           type: array
+          description: Optional. Array of UUIDs representing enabled internal squads.
           items:
             type: string
             format: uuid
@@ -13491,8 +13491,8 @@ components:
             - MONTH_ROLLING
           description: Traffic limit reset strategy
         expireAt:
-          description: "Expiration date: 2025-01-17T15:38:45.065Z"
           type: string
+          description: "Expiration date: 2025-01-17T15:38:45.065Z"
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d))|(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?)$
         description:
           type: string
@@ -14100,9 +14100,9 @@ components:
       type: object
       properties:
         revokeOnlyPasswords:
+          type: boolean
           default: false
           description: Optional. If true, only passwords will be revoked, without changing the short UUID (Subscription URL).
-          type: boolean
         shortUuid:
           type: string
           minLength: 16
@@ -14165,9 +14165,9 @@ components:
       type: object
       properties:
         userIds:
+          type: array
           minItems: 1
           maxItems: 500
-          type: array
           items:
             type: number
       required:
@@ -14176,9 +14176,9 @@ components:
       type: object
       properties:
         userIds:
+          type: array
           minItems: 1
           maxItems: 500
-          type: array
           items:
             type: number
       required:
@@ -14187,9 +14187,9 @@ components:
       type: object
       properties:
         userIds:
+          type: array
           minItems: 1
           maxItems: 500
-          type: array
           items:
             type: number
       required:
@@ -14198,9 +14198,9 @@ components:
       type: object
       properties:
         userIds:
+          type: array
           minItems: 1
           maxItems: 500
-          type: array
           items:
             type: number
         fields:
@@ -14271,9 +14271,9 @@ components:
       type: object
       properties:
         userIds:
+          type: array
           minItems: 1
           maxItems: 500
-          type: array
           items:
             type: number
         activeInternalSquads:
@@ -14289,9 +14289,9 @@ components:
       type: object
       properties:
         userIds:
+          type: array
           minItems: 1
           maxItems: 500
-          type: array
           items:
             type: number
         extendDays:
@@ -14332,8 +14332,8 @@ components:
             - MONTH_ROLLING
           description: Available reset periods
         expireAt:
-          description: "Expiration date: 2025-01-17T15:38:45.065Z"
           type: string
+          description: "Expiration date: 2025-01-17T15:38:45.065Z"
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d))|(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?)$
         description:
           type: string
@@ -15225,8 +15225,8 @@ components:
           type: string
           maxLength: 255
         controlAddresses:
-          maxItems: 65
           type: array
+          maxItems: 65
           items:
             type: object
             properties:
@@ -15247,8 +15247,8 @@ components:
           maxLength: 2048
           nullable: true
         isTrafficTrackingActive:
-          default: false
           type: boolean
+          default: false
         trafficLimitBytes:
           type: number
           minimum: 0
@@ -15261,8 +15261,8 @@ components:
           minimum: 0
           maximum: 31
         countryCode:
-          default: XX
           type: string
+          default: XX
           maxLength: 2
         consumptionMultiplier:
           type: number
@@ -15294,8 +15294,8 @@ components:
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
           nullable: true
         tags:
-          maxItems: 10
           type: array
+          maxItems: 10
           items:
             type: string
             maxLength: 36
@@ -15306,8 +15306,8 @@ components:
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
           nullable: true
         integrationUuids:
-          maxItems: 20
           type: array
+          maxItems: 20
           items:
             type: string
             format: uuid
@@ -15316,8 +15316,8 @@ components:
           type: string
           maxLength: 255
         ips:
-          maxItems: 64
           type: array
+          maxItems: 64
           items:
             type: object
             properties:
@@ -16133,8 +16133,8 @@ components:
           type: string
           maxLength: 255
         controlAddresses:
-          maxItems: 65
           type: array
+          maxItems: 65
           items:
             type: object
             properties:
@@ -16147,9 +16147,9 @@ components:
               - address
               - enabled
         removedControlAddresses:
+          type: array
           minItems: 1
           maxItems: 65
-          type: array
           items:
             type: string
             maxLength: 255
@@ -16211,8 +16211,8 @@ components:
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
           nullable: true
         tags:
-          maxItems: 10
           type: array
+          maxItems: 10
           items:
             type: string
             maxLength: 36
@@ -16223,8 +16223,8 @@ components:
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
           nullable: true
         integrationUuids:
-          maxItems: 20
           type: array
+          maxItems: 20
           items:
             type: string
             format: uuid
@@ -16234,8 +16234,8 @@ components:
           maxLength: 255
           nullable: true
         ips:
-          maxItems: 64
           type: array
+          maxItems: 64
           items:
             type: object
             properties:
@@ -16690,8 +16690,8 @@ components:
       type: object
       properties:
         uuids:
-          minItems: 1
           type: array
+          minItems: 1
           items:
             type: string
             format: uuid
@@ -16720,8 +16720,8 @@ components:
       type: object
       properties:
         uuids:
-          minItems: 1
           type: array
+          minItems: 1
           items:
             type: string
             format: uuid
@@ -16740,8 +16740,8 @@ components:
       type: object
       properties:
         uuids:
-          minItems: 1
           type: array
+          minItems: 1
           items:
             type: string
             format: uuid
@@ -19313,8 +19313,8 @@ components:
           format: uuid
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         tags:
-          maxItems: 10
           type: array
+          maxItems: 10
           items:
             type: string
             maxLength: 36
@@ -19743,8 +19743,8 @@ components:
           minLength: 2
           maxLength: 30
         scopes:
-          maxItems: 512
           type: array
+          maxItems: 512
           items:
             type: string
             minLength: 1
@@ -19806,10 +19806,10 @@ components:
           description: Expiration in whole days; null explicitly creates a token without expiration
           nullable: true
         scopes:
+          type: array
           default: []
           description: Explicit scopes of the API token; omitted scopes grant no access
           maxItems: 512
-          type: array
           items:
             type: string
             minLength: 1
@@ -19977,8 +19977,8 @@ components:
           format: uuid
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         tags:
-          maxItems: 10
           type: array
+          maxItems: 10
           items:
             type: string
             maxLength: 36
@@ -20917,8 +20917,8 @@ components:
           format: uuid
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         tags:
-          maxItems: 10
           type: array
+          maxItems: 10
           items:
             type: string
             maxLength: 36
@@ -21539,9 +21539,9 @@ components:
       type: object
       properties:
         userIds:
+          type: array
           minItems: 1
           maxItems: 1000
-          type: array
           items:
             type: number
       required:
@@ -21550,9 +21550,9 @@ components:
       type: object
       properties:
         userIds:
+          type: array
           minItems: 1
           maxItems: 1000
-          type: array
           items:
             type: number
       required:
@@ -21615,8 +21615,8 @@ components:
           format: uuid
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         tags:
-          maxItems: 10
           type: array
+          maxItems: 10
           items:
             type: string
             maxLength: 36
@@ -23715,8 +23715,8 @@ components:
           format: uuid
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         tags:
-          maxItems: 10
           type: array
+          maxItems: 10
           items:
             type: string
             maxLength: 36
@@ -24545,14 +24545,14 @@ components:
           type: string
           nullable: true
         isDisabled:
-          default: false
           type: boolean
+          default: false
         alwaysAvailable:
-          default: false
           type: boolean
+          default: false
         onlyWhenInactive:
-          default: false
           type: boolean
+          default: false
         userTrafficLimitBytes:
           type: integer
           minimum: 0
@@ -24660,8 +24660,8 @@ components:
               nullable: true
           nullable: true
         securityLayer:
-          default: DEFAULT
           type: string
+          default: DEFAULT
           enum:
             - DEFAULT
             - TLS
@@ -24679,21 +24679,21 @@ components:
           maxLength: 30
           nullable: true
         tags:
-          maxItems: 10
           type: array
+          maxItems: 10
           items:
             type: string
             maxLength: 36
             pattern: ^[A-Za-z0-9_:]+$
         isHidden:
-          default: false
           type: boolean
+          default: false
         overrideSniFromAddress:
-          default: false
           type: boolean
+          default: false
         keepSniBlank:
-          default: false
           type: boolean
+          default: false
         pinnedPeerCertSha256:
           type: string
           nullable: true
@@ -24706,11 +24706,11 @@ components:
           maximum: 65535
           nullable: true
         shuffleHost:
-          default: false
           type: boolean
+          default: false
         mihomoX25519:
-          default: false
           type: boolean
+          default: false
         mihomoIpVersion:
           type: string
           enum:
@@ -24733,8 +24733,8 @@ components:
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
           nullable: true
         excludeFromSubscriptionTypes:
-          description: Optional. Subscription types from which the host will be excluded from.
           type: array
+          description: Optional. Subscription types from which the host will be excluded from.
           items:
             type: string
             enum:
@@ -26681,8 +26681,8 @@ components:
           maxLength: 30
           nullable: true
         tags:
-          maxItems: 10
           type: array
+          maxItems: 10
           items:
             type: string
             maxLength: 36
@@ -26730,8 +26730,8 @@ components:
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
           nullable: true
         excludeFromSubscriptionTypes:
-          description: Optional. Subscription types from which the host will be excluded from.
           type: array
+          description: Optional. Subscription types from which the host will be excluded from.
           items:
             type: string
             enum:
@@ -28748,8 +28748,8 @@ components:
           maxLength: 30
           nullable: true
         tags:
-          maxItems: 10
           type: array
+          maxItems: 10
           items:
             type: string
             maxLength: 36
@@ -28797,8 +28797,8 @@ components:
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
           nullable: true
         excludeFromSubscriptionTypes:
-          description: Optional. Subscription types from which the host will be excluded from.
           type: array
+          description: Optional. Subscription types from which the host will be excluded from.
           items:
             type: string
             enum:
@@ -29438,8 +29438,8 @@ components:
             - mode
             - squads
         uuids:
-          minItems: 1
           type: array
+          minItems: 1
           items:
             type: string
             format: uuid
@@ -29450,8 +29450,8 @@ components:
       type: object
       properties:
         nodesUuids:
-          minItems: 1
           type: array
+          minItems: 1
           items:
             type: string
             format: uuid
@@ -29533,8 +29533,8 @@ components:
       type: object
       properties:
         nodesUuids:
-          minItems: 1
           type: array
+          minItems: 1
           items:
             type: string
             format: uuid
@@ -30057,8 +30057,8 @@ components:
           type: number
           minimum: 0
         billedAt:
-          description: "Billing date. Format: 2025-01-17T15:38:45.065Z"
           type: string
+          description: "Billing date. Format: 2025-01-17T15:38:45.065Z"
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d))|(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?)$
       required:
         - providerUuid
@@ -30459,8 +30459,8 @@ components:
           maxLength: 255
           nullable: true
         nextBillingAt:
-          description: "Next billing date. Format: 2025-01-17T15:38:45.065Z"
           type: string
+          description: "Next billing date. Format: 2025-01-17T15:38:45.065Z"
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d))|(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?)$
       required:
         - providerUuid
@@ -33672,11 +33672,11 @@ components:
       type: object
       properties:
         ip:
+          type: string
           description: Check from this IP address
-          type: string
         interface:
-          description: Check from this network interface
           type: string
+          description: Check from this network interface
     GeocheckByNodeResponseDto:
       type: object
       properties:
@@ -36236,13 +36236,13 @@ components:
           pattern: ^\d+$
           description: Node ID the batch belongs to (bigint as string).
         ts:
-          description: Time the batch was exported (ISO 8601, UTC).
           type: string
+          description: Time the batch was exported (ISO 8601, UTC).
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
         records:
-          description: 'User traffic deltas: "userId:totalBytes" pairs separated by ";".'
           type: string
+          description: 'User traffic deltas: "userId:totalBytes" pairs separated by ";".'
           pattern: ^\d+:\d+(;\d+:\d+)*$
       required:
         - v
@@ -36263,19 +36263,19 @@ components:
           pattern: ^\d+$
           description: ID of the user who requested the subscription (bigint as string).
         requestAt:
-          description: Time of the subscription request (ISO 8601, UTC).
           type: string
+          description: Time of the subscription request (ISO 8601, UTC).
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
         requestIp:
+          type: string
           description: Client IP address, omitted if unknown.
-          type: string
         userAgent:
+          type: string
           description: Client User-Agent, omitted if unknown.
-          type: string
         srrRuleName:
-          description: SRR rule name, omitted if unknown.
           type: string
+          description: SRR rule name, omitted if unknown.
         srrResponseType:
           type: string
           description: SRR response type.
@@ -36298,11 +36298,12 @@ components:
           pattern: ^\d+$
           description: Node ID the snapshot belongs to (bigint as string).
         ts:
-          description: Time the snapshot was exported (ISO 8601, UTC).
           type: string
+          description: Time the snapshot was exported (ISO 8601, UTC).
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
         users:
+          type: string
           description: 'JSON-encoded array of users connected to the node with their IPs.
 
             Example:
@@ -36312,7 +36313,6 @@ components:
             [{ "userId": "42", "ips": [{ "ip": "1.2.3.4", "lastSeen": "2026-07-16T11:59:30.000Z" }] }]
 
             ```'
-          type: string
       required:
         - v
         - nodeId

@@ -47,6 +47,19 @@ export declare namespace GetSystemStatsCommand {
                         txTotal: z.ZodNumber;
                     }, z.core.$strip>>;
                 }, z.core.$strip>;
+                hostInfo: z.ZodOptional<z.ZodObject<{
+                    arch: z.ZodString;
+                    cpus: z.ZodInt;
+                    cpuModel: z.ZodString;
+                    memoryTotal: z.ZodNumber;
+                    hostname: z.ZodString;
+                    platform: z.ZodString;
+                    release: z.ZodString;
+                    type: z.ZodString;
+                    version: z.ZodString;
+                    networkInterfaces: z.ZodArray<z.ZodString>;
+                    ipAddresses: z.ZodOptional<z.ZodPipe<z.ZodArray<z.ZodPipe<z.ZodString, z.ZodTransform<string, string>>>, z.ZodTransform<string[], string[]>>>;
+                }, z.core.$strip>>;
                 info: z.ZodOptional<z.ZodObject<{
                     ipAddresses: z.ZodPipe<z.ZodArray<z.ZodPipe<z.ZodString, z.ZodTransform<string, string>>>, z.ZodTransform<string[], string[]>>;
                 }, z.core.$strip>>;

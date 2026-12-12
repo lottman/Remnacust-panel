@@ -42,7 +42,7 @@ import { userSubscriptionDomainSelection } from './user-subscription-domain-quer
 const USERS_FILTER_COLUMN_MAP = {
     id: sql.ref('users.id'),
     createdAt: sql.ref('users.created_at'),
-    expireAt: sql`CASE WHEN users.status = 'FROZEN' THEN coalesce(users.frozen_until,statement_timestamp() AT TIME ZONE 'UTC') + greatest(users.expire_at - users.frozen_at, interval '0 seconds') ELSE users.expire_at END`,
+    expireAt: sql`CASE WHEN users.status = 'FROZEN' AND users.frozen_at IS NOT NULL THEN coalesce(users.frozen_until,statement_timestamp() AT TIME ZONE 'UTC') + greatest(users.expire_at - users.frozen_at, interval '0 seconds') ELSE users.expire_at END`,
     lastTrafficResetAt: sql.ref('users.last_traffic_reset_at'),
     subRevokedAt: sql.ref('users.sub_revoked_at'),
     telegramId: sql.ref('users.telegram_id'),
@@ -251,12 +251,16 @@ export class UsersRepository {
                     continue;
                 }
 
-                const sortId = sort.id === 'id' ? 'users.id' : sort.id;
-                qb = qb.orderBy(sql.ref(sortId), (ob) =>
+                const column =
+                    sort.id === 'expireAt' || sort.id === 'id'
+                        ? USERS_FILTER_COLUMN_MAP[sort.id]
+                        : sql.ref(sort.id);
+                qb = qb.orderBy(column, (ob) =>
                     (sort.desc ? ob.desc() : ob.asc()).nullsLast(),
                 );
             }
-        } else {
+        }
+        if (!sorting?.some((sort) => sort.id === 'id')) {
             qb = qb.orderBy('users.id', 'desc');
         }
 

@@ -8,6 +8,7 @@ import { INodeHotCache, INodeSystem } from './interfaces';
 
 interface NodeTelemetrySnapshot {
     controlRevision: string | null;
+    info?: INodeSystem['info'];
     stats: INodeSystem['stats'] | null;
     xrayUptime: number;
 }
@@ -60,7 +61,8 @@ export class NodesSystemCacheService {
                   ? JSON.parse(rawStats as string)
                   : null;
 
-            const info = !infoErr && rawInfo && stats ? JSON.parse(rawInfo as string) : null;
+            const info =
+                snapshot?.info ?? (!infoErr && rawInfo && stats ? JSON.parse(rawInfo as string) : null);
             const system = info !== null && stats ? { info, stats } : null;
 
             const versions = !versionsErr && rawVersions ? JSON.parse(rawVersions as string) : null;

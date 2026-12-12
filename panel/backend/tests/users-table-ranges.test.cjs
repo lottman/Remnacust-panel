@@ -1,6 +1,38 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { database, userFilter } = require('./upstream-filter-fixture.cjs');
+const { database, source, userFilter } = require('./upstream-filter-fixture.cjs');
+
+test('expiry sorting uses the filtered date and breaks ties after explicit sort columns', async () => {
+    let query;
+    const { UsersRepository } = source('modules/users/repositories/users.repository.ts', {
+        './user-subscription-domain-query': { userSubscriptionDomainSelection: () => 'users.id' },
+        '@common/helpers/kysely': {
+            paginateQuery: async (builder, { offset, limit }) => {
+                query = builder.limit(limit).offset(offset).compile();
+                return { rows: [], count: 0 };
+            },
+        },
+    });
+    const repository = Object.create(UsersRepository.prototype);
+    repository.qb = { kysely: database() };
+    repository.includeActiveInternalSquads = () => 'users.id';
+    for (const desc of [true, false]) {
+        await repository.getAllUsers({
+            start: 5,
+            size: 5,
+            filters: [{ id: 'expireAt', value: ['2026-01-01T00:00:00Z', null] }],
+            filterModes: { expireAt: 'between' },
+            sorting: [{ id: 'expireAt', desc }, { id: 'username', desc: false }],
+        });
+        const [filter, order] = query.sql.split(' order by ');
+        const projection = filter.split(' where ')[1].split(' >= ')[0];
+        assert.match(projection, /users\.frozen_at IS NOT NULL/);
+        assert.equal(
+            order,
+            `${projection} ${desc ? 'desc' : 'asc'} nulls last, "username" asc nulls last, "users"."id" desc limit $2 offset $3`,
+        );
+    }
+});
 
 test('expiration ranges use the same projected expiration as sorting and preserve UTC boundaries', () => {
     const from = '2026-12-10T00:00:00.000+03:00';

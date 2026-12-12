@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { compileShortUuidPattern } from '@common/utils/short-uuid';
 
+import packageMetadata from '../../../../package.json';
 import { configuredSubscriptionDomain } from '../../utils/public-subscription-domain';
 
 const booleanString = (def: 'true' | 'false' = 'false') =>
@@ -16,7 +17,7 @@ const booleanString = (def: 'true' | 'false' = 'false') =>
 
 export const configSchema = z
     .object({
-        __RW_METADATA_VERSION: z.string().default('1.1.7.6'),
+        __RW_METADATA_VERSION: z.string().default(packageMetadata.version),
         __RW_METADATA_GIT_BACKEND_COMMIT: z.string().default('unknown'),
         __RW_METADATA_GIT_FRONTEND_COMMIT: z.string().default('unknown'),
         __RW_METADATA_GIT_BRANCH: z.string().default('local'),

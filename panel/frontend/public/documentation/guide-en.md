@@ -230,9 +230,9 @@ The application must send supported HWID headers. Removing a registration is not
 
 ### Fields and controls
 
-- **Description**: An administrator description of the record, such as service terms or a note about its settings.
 - **Show generated configuration**: Contains private keys/links for this device. Do not share it publicly.
 - **Deny new devices**: Existing devices continue working. Allowing registration keeps the device limit.
+- **Description**: An administrator description of the record, such as service terms or a note about its settings.
 
 ## Internal squads
 
@@ -404,7 +404,7 @@ The health log helps locate connection failures, application errors and restarts
 
 ### How node health is calculated
 
-Disabled, disconnected or connecting nodes show 0/100. Missing active profile/inbounds or fresh running-Xray confirmation also gives zero. Once these prerequisites hold, each of four signals contributes 25 points: configuration, connection, running core and normal resources. Missing metrics do not count as success. Check the observation time: old data from an unavailable node does not establish its current state. Unknown values, memory pressure and sustained CPU load are shown separately.
+Disabled, disconnected or connecting nodes show 0/100. Missing active profile/inbounds or fresh running-Xray confirmation also gives zero. Once these prerequisites hold, each of four signals contributes 25 points: configuration, connection, running core and normal resources. Missing metrics do not count as success. Check the observation time: old data from an unavailable node does not establish its current state. Unknown values, memory pressure and sustained CPU load are shown separately. Node 1.1.43 and later report host details with metrics. After a cache reset, wait for a successful poll. If metrics are still missing, check the node API connection and Xray readiness. During an outage, the node enforces the last rules, expiry dates and remaining allowances issued by the panel.
 
 ## Node SSH terminal
 

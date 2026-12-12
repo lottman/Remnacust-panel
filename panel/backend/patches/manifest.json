@@ -1,57 +1,38 @@
 [
   {
-    "path": "node_modules/xray-typed/dist/config/inbound.d.ts",
-    "beforeSha256": "d5f856e136736caa02c1b13ff1bf1c57de90b1c3a5d88b9cf9fa67290bb6ed91",
-    "afterSha256": "ff6cdeb5a34fffe11746233be2abb6c63882ff0c7695f6beb32bb4fa4f2fa6e9",
+    "path": "node_modules/xray-typed/dist/proxies/masque.d.ts",
+    "beforeSha256": "a533196b00a6f905cb2f2f381247077db120853c8a3f9d20fa8aac25e5905e4e",
+    "afterSha256": "db653b8f3ce159026c96ba50e5f575b0e519bff27d56d7672062cc619143bd8d",
     "changes": [
       {
-        "before": " *\n * @see https://xtls.github.io/en/config/inbound.html\n */\nexport type InboundConfig = InboundVLess | InboundVMess | InboundTrojan | InboundShadowsocks | InboundSocks | InboundHTTP | InboundDokodemo | InboundTunnel | InboundMixed | InboundHysteria;\nexport interface InboundVLess extends InboundConfigBase {\n    protocol: 'vless';\n    settings?: VLessInboundConfig;\n",
-        "after": " *\n * @see https://xtls.github.io/en/config/inbound.html\n */\nexport type InboundConfig = InboundVLess | InboundVMess | InboundTrojan | InboundShadowsocks | InboundSocks | InboundHTTP | InboundDokodemo | InboundTunnel | InboundMixed | InboundHysteria | InboundMasque;\nexport interface InboundVLess extends InboundConfigBase {\n    protocol: 'vless';\n    settings?: VLessInboundConfig;\n"
+        "before": "    address: string[];",
+        "after": "    address?: string[];"
       },
       {
-        "before": "    protocol: 'hysteria';\n    settings?: HysteriaInboundConfig;\n}\n/** Fallback for unknown/custom protocols. */\nexport interface InboundGeneric extends InboundConfigBase {\n    protocol?: string;\n",
-        "after": "    protocol: 'hysteria';\n    settings?: HysteriaInboundConfig;\n}\nexport interface MasqueInboundConfig {\n    clients?: Array<{ email: string; pass: string; level?: number }>;\n    users?: Array<{ email: string; pass: string; level?: number }>;\n    address?: string[];\n    mtu?: number;\n}\nexport interface InboundMasque extends InboundConfigBase {\n    protocol: 'masque';\n    settings?: MasqueInboundConfig;\n}\n/** Fallback for unknown/custom protocols. */\nexport interface InboundGeneric extends InboundConfigBase {\n    protocol?: string;\n"
-      },
-      {
-        "before": " * Union type for all possible inbound protocol settings.\n */\nexport type InboundSettings = VLessInboundConfig | VMessInboundConfig | TrojanInboundConfig | ShadowsocksInboundConfig | SocksInboundConfig | HTTPInboundConfig | DokodemoInboundConfig | HysteriaInboundConfig;\nexport type InboundProtocol = 'vless' | 'vmess' | 'trojan' | 'shadowsocks' | 'socks' | 'http' | 'dokodemo-door' | 'tunnel' | 'mixed' | 'hysteria';\nexport {};\n//# sourceMappingURL=inbound.d.ts.map",
-        "after": " * Union type for all possible inbound protocol settings.\n */\nexport type InboundSettings = VLessInboundConfig | VMessInboundConfig | TrojanInboundConfig | ShadowsocksInboundConfig | SocksInboundConfig | HTTPInboundConfig | DokodemoInboundConfig | HysteriaInboundConfig;\nexport type InboundProtocol = 'vless' | 'vmess' | 'trojan' | 'shadowsocks' | 'socks' | 'http' | 'dokodemo-door' | 'tunnel' | 'mixed' | 'hysteria' | 'masque';\nexport {};\n//# sourceMappingURL=inbound.d.ts.map"
-      }
-    ]
-  },
-  {
-    "path": "node_modules/xray-typed/dist/index.d.ts",
-    "beforeSha256": "45dd31266841e006ba7ae8438323d1b206d1b0ba569502c209ad1d41f9a8d32a",
-    "afterSha256": "c844b15d5aab403b6f762d47f27b5f9a96fbc93aac46250994d2b87f3737500b",
-    "changes": [
-      {
-        "before": "export { WireGuardOutboundConfig, WireGuardPeer, } from './proxies/wireguard';\nexport { LoopbackOutboundConfig, } from './proxies/loopback';\nexport { HysteriaInboundConfig, HysteriaUser, HysteriaOutboundConfig, } from './proxies/hysteria';\n//# sourceMappingURL=index.d.ts.map",
-        "after": "export { WireGuardOutboundConfig, WireGuardPeer, } from './proxies/wireguard';\nexport { LoopbackOutboundConfig, } from './proxies/loopback';\nexport { HysteriaInboundConfig, HysteriaUser, HysteriaOutboundConfig, } from './proxies/hysteria';\nexport type { MasqueInboundConfig, InboundMasque } from './config/inbound';\n//# sourceMappingURL=index.d.ts.map"
+        "before": "    id: string;",
+        "after": "    id?: string;"
       }
     ]
   },
   {
     "path": "node_modules/xray-typed/dist/transport/common.d.ts",
-    "beforeSha256": "8e434cb036834a188f4401b9970ca2bd13fa3ea78aa4bd8bf0fb623684333f10",
+    "beforeSha256": "d5fa81b6a0d8a1beed1cf78192f30adefc8dc354b4b95395502446b7ffdd4c77",
     "afterSha256": "90f211dccbdd914c4ace04d4dd03b981f71e493b83216172c5fd6df7e686dc67",
     "changes": [
       {
-        "before": "/**\n * Transport protocol type.\n */\nexport type TransportProtocol = 'tcp' | 'raw' | 'kcp' | 'ws' | 'grpc' | 'httpupgrade' | 'xhttp' | 'hysteria';\n/**\n * Security type for stream settings.\n */\n",
-        "after": "/**\n * Transport protocol type.\n */\nexport type TransportProtocol = 'tcp' | 'raw' | 'kcp' | 'ws' | 'grpc' | 'httpupgrade' | 'xhttp' | 'hysteria' | 'masque' | 'xdrive' | 'xera' | 'xera-http';\n/**\n * Security type for stream settings.\n */\n"
+        "before": "export type TransportProtocol = 'tcp' | 'raw' | 'kcp' | 'ws' | 'grpc' | 'httpupgrade' | 'xhttp' | 'hysteria' | 'masque';",
+        "after": "export type TransportProtocol = 'tcp' | 'raw' | 'kcp' | 'ws' | 'grpc' | 'httpupgrade' | 'xhttp' | 'hysteria' | 'masque' | 'xdrive' | 'xera' | 'xera-http';"
       }
     ]
   },
   {
     "path": "node_modules/xray-typed/dist/transport/stream.d.ts",
-    "beforeSha256": "f6e71bd3ae764baf21abbc44e7ea3e4922383cd3b97b304cbd9fb936c76879da",
-    "afterSha256": "d96daa247fd8efacc24f16094f64ea1da184e73a0396cdf09a534960a0d67583",
+    "beforeSha256": "0be43ba8fcce39e405a41131ac902919ed01a30737046ea8137ce637b1e66567",
+    "afterSha256": "2946805fd02c931a3a23bcad62bee8a6d97698806252e02b9af1290a5c7d6b2a",
     "changes": [
       {
-        "before": "    hysteriaSettings?: HysteriaConfig;\n    /** Socket options. */\n    sockopt?: SocketConfig;\n}\n/**\n * Maps transport protocol to its corresponding settings type.\n",
-        "after": "    hysteriaSettings?: HysteriaConfig;\n    /** Socket options. */\n    sockopt?: SocketConfig;\n    masqueSettings?: { host?: string; path?: string; user?: string; pass?: string; headers?: Record<string, string> };\n    xdriveSettings?: Record<string, unknown>;\n    xeraHttpSettings?: Record<string, unknown>;\n}\n/**\n * Maps transport protocol to its corresponding settings type.\n"
-      },
-      {
-        "before": "    hysteriaSettings?: HysteriaConfig;\n",
-        "after": "    hysteriaSettings?: HysteriaConfig;\n    /** MASQUE CONNECT-IP transport, including WARP and XMUX (26.10.10+). */\n    masqueSettings?: {\n        host?: string;\n        path?: string;\n        user?: string;\n        pass?: string;\n        headers?: Record<string, string>;\n        warp?: { privateKey: string; publicKey: string; address: string[] };\n        xmux?: SplitHTTPConfig['xmux'];\n    };\n"
+        "before": "    masqueSettings?: MasqueConfig;",
+        "after": "    masqueSettings?: MasqueConfig;\n    xdriveSettings?: Record<string, unknown>;\n    xeraHttpSettings?: Record<string, unknown>;"
       }
     ]
   },

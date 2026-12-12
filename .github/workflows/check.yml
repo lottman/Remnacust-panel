@@ -14,11 +14,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: 26.13.1
+          node-version: 26.15.0
           cache: npm
           cache-dependency-path: panel/frontend/package-lock.json
-      - name: Use npm 12.2.2
-        run: npm install --global --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org npm@12.2.2 && test "$(npm --version)" = "12.2.2"
+      - name: Use npm 12.2.3
+        run: npm install --global --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org npm@12.2.3 && test "$(npm --version)" = "12.2.3"
       - run: npm ci
       - run: npm ci --prefix ../backend
       - run: npm run migrate:generate --prefix ../backend
@@ -63,14 +63,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: lottman/Remnacust-node
-          ref: d09dee4c4f17410dedb092eaaef07cca55a2d7b6
+          ref: d4d64fc016a90a598a1785d36aa86bed4586c56f
           path: node-repository
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: 26.13.1
+          node-version: 26.15.0
           package-manager-cache: false
-      - name: Use npm 12.2.2
-        run: npm install --global --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org npm@12.2.2 && test "$(npm --version)" = "12.2.2"
+      - name: Use npm 12.2.3
+        run: npm install --global --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org npm@12.2.3 && test "$(npm --version)" = "12.2.3"
       - run: npm ci
       - run: npm ci --prefix ../frontend
       - run: npm ci --prefix ../../node-repository/node
@@ -136,11 +136,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: lottman/Remnacust-core
-          ref: 8a2e1cc5fef327bc82e9f23da610fed5d121a766
+          ref: 753f6e2817c3116e4c14b84bdda2ab24d80f319c
           path: core-repository
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
         with:
-          go-version: '1.27.4'
+          go-version: '1.27.5'
           cache-dependency-path: core-repository/xray/go.sum
       - name: Verify response-time autoselect with the native Xray core
         env:
@@ -411,10 +411,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: 26.13.1
+          node-version: 26.15.0
           package-manager-cache: false
-      - name: Use npm 12.2.2
-        run: npm install --global --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org npm@12.2.2 && test "$(npm --version)" = "12.2.2"
+      - name: Use npm 12.2.3
+        run: npm install --global --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org npm@12.2.3 && test "$(npm --version)" = "12.2.3"
       - run: npm ci && npm run typecheck
         working-directory: subscription-page/backend
       - run: npm ci --include=dev && npm run typecheck && npm run cb
@@ -458,11 +458,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: 26.13.1
+          node-version: 26.15.0
           cache: npm
           cache-dependency-path: panel/backend/package-lock.json
-      - name: Use npm 12.2.2
-        run: npm install --global --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org npm@12.2.2 && test "$(npm --version)" = "12.2.2"
+      - name: Use npm 12.2.3
+        run: npm install --global --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org npm@12.2.3 && test "$(npm --version)" = "12.2.3"
       - run: npm ci
       - run: npm run migrate:generate
       - name: Create a non-superuser database owner

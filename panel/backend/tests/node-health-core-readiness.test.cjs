@@ -37,6 +37,9 @@ const keys = Object.fromEntries(
         'NODE_VERSIONS',
     ].map((name) => [name, (uuid) => `${name}:${uuid}`]),
 );
+mocks['@libs/contracts/models/node-system.schema'] = load(
+    path.join(__dirname, '../libs/contract/models/node-system.schema.ts'),
+);
 const { NodeHealthCheckQueueProcessor } = load(processor, {
     ...mocks,
     'node:timers/promises': { setTimeout: async (delay) => assert.equal(delay, 1000) },
@@ -727,3 +730,28 @@ for (const [status, code] of [
         assert(f.errors.some((value) => value.includes('Fixture start queue unavailable')));
     });
 }
+
+test('a fresh poll restores missing host details without a restart or an IP inventory change', async () => {
+    const f = fixture({ connected: true, cachedCore: true });
+    const hostInfo = {
+        arch: 'x64', cpus: 4, cpuModel: 'test', memoryTotal: 1024, hostname: 'node',
+        platform: 'linux', release: '6.8', type: 'Linux', version: 'test',
+        networkInterfaces: ['eth0'], ipAddresses: ['192.0.2.1'],
+    };
+    const stats = { memoryFree: 256, memoryUsed: 768, loadAvg: [1, 2, 3], uptime: 100, interface: null };
+    f.worker.axios.getSystemStats = async () => {
+        f.calls.stats++;
+        return { isOk: true, response: { xrayInfo: { uptime: 30 }, system: { hostInfo, stats } } };
+    };
+    await poll(f);
+    const snapshot = f.cache.get(keys.NODE_TELEMETRY_SNAPSHOT(f.nodeUuid));
+    assert.equal(snapshot.info.cpus, 4);
+    assert.equal(snapshot.info.ipAddresses, undefined);
+    assert.equal(snapshot.stats.memoryUsed, 768);
+    assert.equal(f.records.at(-1).metrics.cpuCount, 4);
+    assert.deepEqual(f.starts, []);
+    hostInfo.cpus = -1;
+    await poll(f);
+    assert.equal(f.cache.get(keys.NODE_TELEMETRY_SNAPSHOT(f.nodeUuid)).info, undefined);
+    assert.deepEqual(f.starts, []);
+});

@@ -527,6 +527,9 @@ const { NodeHealthCheckQueueProcessor } = load(
         ...processorMocks,
         '@modules/nodes/node-health-log.service': {},
         '@contract/constants': { ERRORS: { NODE_ERROR_500_WITH_MSG: { code: 'N002' } } },
+        '@libs/contracts/models/node-system.schema': load(
+            path.join(__dirname, '../libs/contract/models/node-system.schema.ts'),
+        ),
         '@common/axios/profile-traffic.schema': load(
             path.join(__dirname, '../src/common/axios/profile-traffic.schema.ts'),
         ),

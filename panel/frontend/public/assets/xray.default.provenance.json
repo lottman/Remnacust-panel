@@ -2,11 +2,11 @@
   "flavor": "default",
   "upstreamVersion": "v26.11.9",
   "upstreamCommit": "676eaf66f8f05d4d558ee7a74b4736623d3feeb9",
-  "goVersion": "go version go1.27.4 windows/amd64",
+  "goVersion": "go version go1.27.5 linux/amd64",
   "sourceArchiveSha256": "eab6fad20dfabc862c2537552e136e195de93d166c9a0bab72e408b4295eb7dc",
   "configurationSourceSha256": "01666deb53beae1df9df9fccbca8e807dc7405996cc8a368c1be6713c26e7cba",
   "dependencySecurityUpdates": {
-    "manifestSha256": "c7f0d8e388394faa87650973ed04e02c7c9fe27801ba647b11b7536d22076f84",
+    "manifestSha256": "0d1e71039189323d02b5a623a2c7bea9584c565fafd5e4f2b0baec7ee0ae4df2",
     "schemaVersion": 1,
     "policy": "official-baseline-with-security-dependency-updates",
     "upstreamVersion": "v26.11.9",
@@ -18,10 +18,10 @@
     "configurationSourceSha256": "01666deb53beae1df9df9fccbca8e807dc7405996cc8a368c1be6713c26e7cba",
     "originalGoModSha256": "05b5ec4430acb5898c9c95e3886a41b4399a4e05d605165833498432baa4ade9",
     "originalGoSumSha256": "d36f2d9ff1786fd06aa382b718375a4d50336d4d50ebcb4573110a4c1eae25fc",
-    "goModSha256": "ae819b0c54db11edd9b6b7b06cefa339a0bc9ed3d4353f7fd5060db9dcf966af",
-    "goSumSha256": "fd22d65cff1c9fdcd95dbe47380c9a7d48eb7f8c33d092aa3a610e8f096845d3",
-    "reviewedAt": "2026-12-01",
-    "goVersion": "go1.27.4",
+    "goModSha256": "c391e70e5923fa76caa3951724e09f77d6f159f402be04c1c79e3fa04ae72ce3",
+    "goSumSha256": "596414051fab86b545acf4f3e53b3ae214fd2230cf281875d6970d753354e103",
+    "reviewedAt": "2026-12-12",
+    "goVersion": "go1.27.5",
     "govulncheckVersion": "v1.9.0",
     "dependencyOverrides": [
       {
@@ -37,8 +37,8 @@
       {
         "module": "golang.org/x/crypto",
         "previousVersion": "v0.58.0",
-        "version": "v0.59.0",
-        "source": "https://go.googlesource.com/crypto/+/refs/tags/v0.59.0",
+        "version": "v0.61.0",
+        "source": "https://go.googlesource.com/crypto/+/refs/tags/v0.61.0",
         "reports": [
           "https://pkg.go.dev/vuln/GO-2026-5932"
         ]
@@ -64,24 +64,66 @@
       {
         "module": "golang.org/x/sys",
         "previousVersion": "v0.49.0",
-        "version": "v0.50.0",
-        "source": "https://go.googlesource.com/sys/+/refs/tags/v0.50.0"
+        "version": "v0.51.0",
+        "source": "https://go.googlesource.com/sys/+/refs/tags/v0.51.0"
       },
       {
         "module": "golang.org/x/text",
         "previousVersion": "v0.43.0",
-        "version": "v0.44.0",
-        "source": "https://go.googlesource.com/text/+/refs/tags/v0.44.0"
+        "version": "v0.45.0",
+        "source": "https://go.googlesource.com/text/+/refs/tags/v0.45.0"
       },
       {
         "module": "golang.org/x/tools",
         "previousVersion": "v0.51.0",
-        "version": "v0.52.0",
-        "source": "https://go.googlesource.com/tools/+/refs/tags/v0.52.0"
+        "version": "v0.54.0",
+        "source": "https://go.googlesource.com/tools/+/refs/tags/v0.54.0"
+      },
+      {
+        "module": "github.com/miekg/dns",
+        "previousVersion": "v1.1.73",
+        "version": "v1.1.74",
+        "source": "https://github.com/miekg/dns/tree/v1.1.74"
+      },
+      {
+        "module": "golang.org/x/crypto/x509roots/fallback",
+        "previousVersion": "v0.0.0-20261020153306-9f2b28d4331a",
+        "version": "v0.0.0-20261211175646-6ecee1051c3c",
+        "source": "https://go.googlesource.com/crypto/+/6ecee1051c3c"
+      },
+      {
+        "module": "golang.org/x/exp",
+        "previousVersion": "v0.0.0-20240506185415-9bf2ced13842",
+        "version": "v0.0.0-20261211212107-2c960c75c82f",
+        "source": "https://go.googlesource.com/exp/+/2c960c75c82f"
+      },
+      {
+        "module": "golang.org/x/net",
+        "previousVersion": "v0.62.0",
+        "version": "v0.65.0",
+        "source": "https://go.googlesource.com/net/+/refs/tags/v0.65.0"
+      },
+      {
+        "module": "google.golang.org/grpc",
+        "previousVersion": "v1.85.0",
+        "version": "v1.86.0",
+        "source": "https://github.com/grpc/grpc-go/tree/v1.86.0"
+      },
+      {
+        "module": "lukechampine.com/blake3",
+        "previousVersion": "v1.4.1",
+        "version": "v1.5.3",
+        "source": "https://github.com/lukechampine/blake3/tree/v1.5.3"
+      },
+      {
+        "module": "google.golang.org/genproto/googleapis/rpc",
+        "previousVersion": "v0.0.0-20260817212433-ac3dfec99bb1",
+        "version": "v0.0.0-20260921155816-b14227669459",
+        "source": "https://github.com/googleapis/go-genproto/commit/b14227669459"
       }
     ]
   },
-  "validatorWrapperSha256": "9e62ce85cc2313499697aa1cbc4f74f30c46339574d6373df1e6ee6a59252ee9",
+  "validatorWrapperSha256": "052bccd0352f4b327a87a7c14fa0361d0ba7e252502551a1df938169f8a61600",
   "browserPlatformAdapters": [
     "common/platform/filesystem/file.go",
     "common/utils/unixsocket.go",
@@ -93,7 +135,7 @@
     "transport/internet/system_listener.go"
   ],
   "files": {
-    "default.wasm": "f543bc85e7334a97ba66a1e784fb78e223d8ac2e80b2ff5d486c11ed310203f9",
+    "default.wasm": "110c08f8eb717235d8f23b850905d796394bae252a416997c1de395aca728eb8",
     "xray.default.schema.json": "a8ece617e6af9fdf4a46adfabad8c299c4b3b40eb5b5e9c504cf668db1d105f9",
     "xray.default.schema.cn.json": "a8ece617e6af9fdf4a46adfabad8c299c4b3b40eb5b5e9c504cf668db1d105f9"
   }

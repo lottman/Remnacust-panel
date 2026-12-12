@@ -34,10 +34,10 @@ The bundle for this panel version. Components use separate version numbers; publ
 
 | Component | Bundle version |
 | --- | --- |
-| Panel and subscription website | [1.1.7.151](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.151) |
-| Installer / Docker bundle | [1.2.178](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.178) |
-| Node agent | [1.1.40](https://github.com/lottman/Remnacust-node/releases/tag/v1.1.40) |
-| Core / editor validator | [1.1.22](https://github.com/lottman/Remnacust-core/releases/tag/v1.1.22), Xray v26.11.9 |
+| Panel and subscription website | [1.1.7.155](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.155) |
+| Installer / Docker bundle | [1.2.200](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.200) |
+| Node agent | [1.1.43](https://github.com/lottman/Remnacust-node/releases/tag/v1.1.43) |
+| Core / editor validator | [1.1.24](https://github.com/lottman/Remnacust-core/releases/tag/v1.1.24), Xray v26.11.9 |
 
 Use a matching bundle. Updating the panel does not automatically update remote Node, managed Core or the Linux kernel. Advanced limits depend on confirmed Node/Core capabilities, not just the displayed version. [Compatibility](docs/COMPATIBILITY.md).
 
@@ -57,11 +57,11 @@ When sharing a server, leave headroom for all components. Panel/node requirement
 
 | Software | Requirement |
 | --- | --- |
-| Installer 1.2.178 OS | Ubuntu 22.04 / 24.04 / 26.04 LTS and Debian 12 / 13; Linux amd64 or arm64 |
+| Installer 1.2.200 OS | Ubuntu 22.04 / 24.04 / 26.04 LTS and Debian 12 / 13; Linux amd64 or arm64 |
 | Containers | Docker Engine with a current Docker Compose v2 plugin; legacy `docker-compose` v1 is unsupported |
 | PostgreSQL | For a new installation, use a supported major version with current fixes; this repository's Compose files use 18.7. See [database compatibility](docs/DATABASE-COMPATIBILITY.md) for the validation scope |
 | Prebuilt-image installation | Root, APT and GitHub/GHCR access, working DNS; no host Node.js or Go needed |
-| Building from source | Node.js 26.13.1, pinned in CI; Go 1.27.4 separately for Core/editor |
+| Building from source | Node.js 26.15.0, pinned in CI; Go 1.27.5 separately for Core/editor |
 
 A separate minimum Engine or Compose minor version has not been established: use current official repository packages. The bundle selects database/cache images; installing those services directly on the host is normally unnecessary.
 

@@ -139,19 +139,19 @@ const extraSections = [
             id: 'node-health-score',
             ru: {
                 title: 'Как считается здоровье ноды',
-                body: 'Отключённая, недоступная или подключающаяся нода показывает 0/100. Без активного профиля/inbound либо свежего подтверждения работающего Xray оценка тоже нулевая. После выполнения этих условий каждый из четырёх сигналов даёт 25 баллов: конфигурация, связь, работающее ядро и нормальные ресурсы. Отсутствующие показатели не считаются успешными. Проверьте время наблюдения: устаревшие данные недоступной ноды не подтверждают её текущее состояние. Неизвестные значения, нехватка памяти и длительная нагрузка CPU показываются отдельно.'
+                body: 'Отключённая, недоступная или подключающаяся нода показывает 0/100. Без активного профиля/inbound либо свежего подтверждения работающего Xray оценка тоже нулевая. После выполнения этих условий каждый из четырёх сигналов даёт 25 баллов: конфигурация, связь, работающее ядро и нормальные ресурсы. Отсутствующие показатели не считаются успешными. Проверьте время наблюдения: устаревшие данные недоступной ноды не подтверждают её текущее состояние. Неизвестные значения, нехватка памяти и длительная нагрузка CPU показываются отдельно. Начиная с версии 1.1.43 нода передаёт сведения о машине вместе с метриками. После очистки кеша дождитесь успешного опроса. Если показатели не вернулись, проверьте связь с API ноды и готовность Xray. При обрыве связи действуют последние выданные панелью правила, сроки и остатки квот.'
             },
             en: {
                 title: 'How node health is calculated',
-                body: 'Disabled, disconnected or connecting nodes show 0/100. Missing active profile/inbounds or fresh running-Xray confirmation also gives zero. Once these prerequisites hold, each of four signals contributes 25 points: configuration, connection, running core and normal resources. Missing metrics do not count as success. Check the observation time: old data from an unavailable node does not establish its current state. Unknown values, memory pressure and sustained CPU load are shown separately.'
+                body: 'Disabled, disconnected or connecting nodes show 0/100. Missing active profile/inbounds or fresh running-Xray confirmation also gives zero. Once these prerequisites hold, each of four signals contributes 25 points: configuration, connection, running core and normal resources. Missing metrics do not count as success. Check the observation time: old data from an unavailable node does not establish its current state. Unknown values, memory pressure and sustained CPU load are shown separately. Node 1.1.43 and later report host details with metrics. After a cache reset, wait for a successful poll. If metrics are still missing, check the node API connection and Xray readiness. During an outage, the node enforces the last rules, expiry dates and remaining allowances issued by the panel.'
             },
             fa: {
                 title: 'محاسبهٔ سلامت نود',
-                body: 'نود خاموش، قطع‌شده یا در حال اتصال امتیاز 0/100 دارد. نبود پروفایل یا inbound فعال یا تأیید تازه اجرای Xray نیز امتیاز را صفر می‌کند. پس از تأمین شرایط، هر یک از چهار علامت تنظیمات، ارتباط، هسته فعال و منابع عادی ۲۵ امتیاز دارد. شاخص ناموجود موفق محسوب نمی‌شود. زمان مشاهده را بررسی کنید؛ داده قدیمی نود ناموجود وضعیت فعلی را ثابت نمی‌کند. مقدار ناشناخته، کمبود حافظه و بار طولانی CPU جداگانه نمایش داده می‌شوند.'
+                body: 'نود خاموش، قطع‌شده یا در حال اتصال امتیاز 0/100 دارد. نبود پروفایل یا inbound فعال یا تأیید تازه اجرای Xray نیز امتیاز را صفر می‌کند. پس از تأمین شرایط، هر یک از چهار علامت تنظیمات، ارتباط، هسته فعال و منابع عادی ۲۵ امتیاز دارد. شاخص ناموجود موفق محسوب نمی‌شود. زمان مشاهده را بررسی کنید؛ داده قدیمی نود ناموجود وضعیت فعلی را ثابت نمی‌کند. مقدار ناشناخته، کمبود حافظه و بار طولانی CPU جداگانه نمایش داده می‌شوند. از نسخهٔ 1.1.43، نود مشخصات میزبان را همراه با شاخص‌ها می‌فرستد. پس از پاک شدن حافظهٔ نهان، منتظر یک بررسی موفق بمانید. اگر هنوز داده‌ای نمی‌بینید، اتصال به API نود و آمادگی Xray را بررسی کنید. هنگام قطع ارتباط، آخرین قوانین، تاریخ انقضا و سهمیهٔ باقی‌ماندهٔ تعیین‌شده توسط پنل اعمال می‌شوند.'
             },
             zh: {
                 title: '节点健康评分',
-                body: '已禁用、断开或连接中的节点显示 0/100。没有活动配置/入站或缺少近期 Xray 运行确认时也为零。满足这些前提后，配置、连接、运行中的内核及正常资源四项各计 25 分。缺失指标不算成功。请核对观测时间，断开节点的旧数据不能证明当前状态。未知值、内存压力和持续 CPU 负载分别显示。'
+                body: '已禁用、断开或连接中的节点显示 0/100。没有活动配置/入站或缺少近期 Xray 运行确认时也为零。满足这些前提后，配置、连接、运行中的内核及正常资源四项各计 25 分。缺失指标不算成功。请核对观测时间，断开节点的旧数据不能证明当前状态。未知值、内存压力和持续 CPU 负载分别显示。 从 1.1.43 版起，节点会随指标一同上报主机信息。清空缓存后，请等待一次成功的轮询。如果指标仍然缺失，请检查节点 API 连接和 Xray 就绪状态。连接中断期间，节点继续执行面板最后下发的规则、到期时间和剩余额度。'
             }
         }
     ],

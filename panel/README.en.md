@@ -2,7 +2,7 @@
 
 # Remnacust Panel
 
-Release **Panel/Page 1.1.7.158** belongs to Installer bundle **1.2.208**, with Node **1.1.45** and Core/WASM **1.1.25**. [Release changes](../docs/releases/1.1.7.157.md). Installed servers require a separate update.
+Release **Panel/Page 1.1.7.158** belongs to Installer bundle **1.2.208**, with Node **1.1.45** and Core/WASM **1.1.25**. [Release changes](../docs/releases/1.1.7.158.md). Installed servers require a separate update.
 
 Manage users, nodes and subscriptions. Use the installer and prebuilt images on a VPS; the server does not need Node.js or Go build tools.
 

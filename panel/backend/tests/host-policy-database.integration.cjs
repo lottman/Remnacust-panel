@@ -330,7 +330,11 @@ async function main() {
         await prisma.$executeRaw`UPDATE hosts SET remark='active' WHERE uuid=${host}::uuid`;
         await assert.rejects(cascades.change(902n, host, 'disable'), /Cascade unavailable/);
         assert.deepEqual(await cascades.change(901n, host, 'disable'), { ready: false });
-        await assert.rejects(cascades.change(901n, host, 'show'), /Cascade unavailable/);
+        assert.deepEqual(await cascades.change(901n, host, 'show'), {
+            ready: false,
+            uuid: issued.uuid,
+        });
+        assert.equal((await cascades.list(901n))[0].enabled, false);
         assert.deepEqual(await access.configIdentities(profile), config);
         assert.equal((await cascades.change(901n, host, 'enable')).uuid, issued.uuid);
         assert.equal((await cascades.change(901n, host, 'show')).uuid, issued.uuid);

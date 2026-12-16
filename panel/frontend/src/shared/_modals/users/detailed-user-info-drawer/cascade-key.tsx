@@ -1,5 +1,5 @@
-import { Alert, Button, DataList, Group, Select, Stack, Text } from '@mantine/core'
-import { useState } from 'react'
+import { Alert, Button, DataList, Select, Stack, Text } from '@mantine/core'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { instance } from '@shared/api/axios'
@@ -12,7 +12,80 @@ type Host = {
     port: number
     enabled: boolean | null
     available: boolean
-    pending: boolean
+}
+
+type Credential = { uuid: string }
+
+function SelectedCascade({ endpoint, host }: { endpoint: string; host: Host }) {
+    const { t } = useTranslation()
+    const [credential, setCredential] = useState<Credential>()
+    const [activated, setActivated] = useState(false)
+    const [busy, setBusy] = useState(false)
+    const [failed, setFailed] = useState(false)
+    const { uuid, enabled, available } = host
+    const hasKey = enabled !== null
+
+    useEffect(() => {
+        if (!available || !hasKey) return
+        const controller = new AbortController()
+        void instance
+            .post<{ response: Credential }>(
+                endpoint,
+                { action: 'show', hostUuid: uuid },
+                { signal: controller.signal }
+            )
+            .then(({ data }) => {
+                if (!controller.signal.aborted) setCredential(data.response)
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setFailed(true)
+            })
+        return () => controller.abort()
+    }, [available, endpoint, hasKey, uuid])
+
+    async function enable() {
+        setBusy(true)
+        setFailed(false)
+        try {
+            const { data } = await instance.post<{ response: Credential }>(endpoint, {
+                action: 'enable',
+                hostUuid: uuid
+            })
+            setCredential(data.response)
+            setActivated(true)
+        } catch {
+            setFailed(true)
+        } finally {
+            setBusy(false)
+        }
+    }
+
+    return (
+        <Stack gap="xs">
+            <Text c="dimmed" size="xs">
+                {available ? t('cascade.hint') : t('cascade.denied')}
+            </Text>
+            {available && !enabled && !activated && (
+                <Button loading={busy} onClick={() => void enable()} size="xs">
+                    {hasKey ? t('cascade.enable') : t('cascade.create')}
+                </Button>
+            )}
+            {available && credential && (
+                <DataList orientation="vertical">
+                    <CopyableDataListItem
+                        label={t('cascade.title')}
+                        monospace
+                        value={credential.uuid}
+                    />
+                </DataList>
+            )}
+            {failed && (
+                <Alert color="orange" role="status">
+                    {t('cascade.error')}
+                </Alert>
+            )}
+        </Stack>
+    )
 }
 
 export function CascadeKey({ userId }: { userId: number }) {
@@ -20,48 +93,29 @@ export function CascadeKey({ userId }: { userId: number }) {
     const [hosts, setHosts] = useState<Host[]>()
     const [selected, setSelected] = useState<string | null>(null)
     const [busy, setBusy] = useState(false)
-    const [credential, setCredential] = useState<string>()
-    const [notice, setNotice] = useState<'paused' | 'error'>()
+    const [failed, setFailed] = useState(false)
+    const [loaded, setLoaded] = useState(0)
     const host = hosts?.find((h) => h.uuid === selected)
     const endpoint = `/api/subscriptions/cascade/${userId}`
 
-    function reset() {
-        setCredential(undefined)
-        setNotice(undefined)
-    }
-
-    async function request(action: 'list' | 'enable' | 'show' | 'disable') {
-        if (busy) return
-        if (action === 'disable' && !window.confirm(t('cascade.confirm'))) return
-        reset()
+    async function loadHosts() {
         setBusy(true)
+        setFailed(false)
         try {
-            if (action === 'list') {
-                const { data } = await instance.post<{ response: Host[] }>(endpoint, { action })
-                setHosts(data.response)
-                setSelected((value) =>
-                    data.response.some((row) => row.uuid === value) ? value : null
-                )
-                return
-            }
-            if (!host) return
-            const { data } = await instance.post<{ response: { ready: boolean; uuid?: string } }>(
-                endpoint,
-                { action, hostUuid: host.uuid }
+            const { data } = await instance.post<{ response: Host[] }>(endpoint, { action: 'list' })
+            setHosts(data.response)
+            setSelected((value) =>
+                data.response.some((row) => row.uuid === value)
+                    ? value
+                    : data.response.length === 1
+                      ? data.response[0].uuid
+                      : null
             )
-            setHosts((rows) =>
-                rows?.map((row) =>
-                    row.uuid === host.uuid
-                        ? { ...row, enabled: action !== 'disable', pending: !data.response.ready }
-                        : row
-                )
-            )
-            if (action !== 'disable') setCredential(data.response.uuid)
-            else if (data.response.ready) setNotice('paused')
+            setLoaded((value) => value + 1)
         } catch {
             setHosts(undefined)
             setSelected(null)
-            setNotice('error')
+            setFailed(true)
         } finally {
             setBusy(false)
         }
@@ -69,78 +123,31 @@ export function CascadeKey({ userId }: { userId: number }) {
 
     return (
         <Stack gap="xs" mt="sm">
-            <Button loading={busy} onClick={() => void request('list')} size="xs" variant="light">
+            <Button loading={busy} onClick={() => void loadHosts()} size="xs" variant="light">
                 {hosts ? t('cascade.reload') : t('cascade.title')}
             </Button>
             {hosts &&
                 (hosts.length === 0 ? (
                     <Text size="sm">{t('cascade.empty')}</Text>
                 ) : (
-                    <>
-                        <Select
-                            data={hosts.map((h) => ({
-                                value: h.uuid,
-                                label: `${h.remark} · ${h.address}:${h.port} · ${h.uuid.slice(0, 8)}`
-                            }))}
-                            disabled={busy}
-                            label={t('cascade.title')}
-                            onChange={(value) => {
-                                reset()
-                                setSelected(value)
-                            }}
-                            searchable
-                            value={selected}
-                        />
-                        {host && (
-                            <>
-                                <Text size="xs" c="dimmed">
-                                    {host.available ? t('cascade.hint') : t('cascade.denied')}
-                                </Text>
-                                <Group gap="xs">
-                                    {host.available && (
-                                        <Button
-                                            disabled={busy}
-                                            onClick={() =>
-                                                void request(host.enabled ? 'show' : 'enable')
-                                            }
-                                            size="xs"
-                                        >
-                                            {host.enabled ? t('cascade.show') : t('cascade.enable')}
-                                        </Button>
-                                    )}
-                                    {host.enabled && (
-                                        <Button
-                                            color="red"
-                                            disabled={busy}
-                                            onClick={() => void request('disable')}
-                                            size="xs"
-                                            variant="subtle"
-                                        >
-                                            {t('cascade.pause')}
-                                        </Button>
-                                    )}
-                                </Group>
-                                {credential && (
-                                    <DataList orientation="vertical">
-                                        <CopyableDataListItem
-                                            label={t('cascade.title')}
-                                            monospace
-                                            value={credential}
-                                        />
-                                    </DataList>
-                                )}
-                            </>
-                        )}
-                    </>
+                    <Select
+                        data={hosts.map((h) => ({
+                            value: h.uuid,
+                            label: `${h.remark} · ${h.address}:${h.port} · ${h.uuid.slice(0, 8)}`
+                        }))}
+                        disabled={busy}
+                        label={t('cascade.title')}
+                        onChange={setSelected}
+                        searchable
+                        value={selected}
+                    />
                 ))}
-            {host?.pending && (
-                <Alert color="orange" role="status">
-                    {host.enabled ? t('cascade.pending') : t('cascade.pausePending')}
-                </Alert>
+            {!busy && host && (
+                <SelectedCascade endpoint={endpoint} host={host} key={`${loaded}:${host.uuid}`} />
             )}
-            {notice && (
-                <Alert color={notice === 'paused' ? 'green' : 'orange'} role="status">
-                    {notice === 'paused' ? t('cascade.paused') : t('cascade.error')}
+            {failed && (
+                <Alert color="orange" role="status">
+                    {t('cascade.error')}
                 </Alert>
             )}
         </Stack>

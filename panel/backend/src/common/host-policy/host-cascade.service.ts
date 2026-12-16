@@ -70,7 +70,7 @@ export class HostCascadeService {
                       pending: boolean;
                   }>`SELECT c.credential_uuid AS uuid,c.delivery_due_at IS NOT NULL AS pending
                 FROM xera_host_cascades c JOIN (${this.eligible(userId, hostUuid)}) a ON a."hostUuid"=c.host_uuid
-                WHERE c.user_id=${userId} AND c.enabled AND a.allowed`
+                WHERE c.user_id=${userId} AND a.allowed`
                 : action === 'enable'
                   ? sql<{
                         uuid: string;

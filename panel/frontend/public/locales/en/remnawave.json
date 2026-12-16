@@ -771,13 +771,8 @@
     "empty": "No eligible protected VLESS hosts. Check the user’s access and squad.",
     "hint": "One key per host until the host is deleted. This user’s permissions and limits apply. Reissuing the subscription keeps the key.",
     "denied": "Host access suspended. Check user status and permissions.",
-    "enable": "Enable and show UUID",
-    "show": "Show UUID",
-    "pause": "Pause",
-    "confirm": "Pause this cascade key? Re-enabling it keeps the same UUID.",
-    "paused": "Cascade key paused.",
-    "pending": "UUID saved in the panel. The cascade will work after the host receives the change.",
-    "pausePending": "Pause saved in the panel. The key may still work until the change reaches the host.",
+    "enable": "Enable cascade",
+    "create": "Create UUID",
     "error": "Could not confirm key status. Refresh the host list."
   },
   "detailed-user-info-drawer": {

@@ -11,6 +11,7 @@ const mocks={'@common/database':{TxKyselyService},'@common/axios':{AxiosService}
     '@queue/_users/users-queues.service':{UsersQueuesService},'@libs/contracts/constants':{},'@libs/contracts/models':{},
     '@queue/_users/constants/users-job-name.constant':load(path.join(__dirname,'../src/queue/_users/constants/users-job-name.constant.ts')),
     '@common/utils/device-identity':load(path.join(__dirname,'../src/common/utils/device-identity.ts')),
+    '@common/utils/settle-concurrent':load(path.join(__dirname,'../src/common/utils/settle-concurrent.ts')),
     '@common/utils/host-identity':load(path.join(__dirname,'../src/common/utils/host-identity.ts')),
     '@common/utils/nano':load(path.join(__dirname,'../src/common/utils/nano/nano.util.ts')),
     './host-access.service':{HostAccessService:class{}},'./host-policy.service':{HostPolicyService:class{}},
@@ -22,6 +23,7 @@ function metadata(name){const file=path.join(directory,name+'.ts'),requireFrom=c
 }
 test('real Nest global-module resolution constructs the new usage graph and closes the lazy journal pool',async()=>{
     const {UsageJournalService}=metadata('usage-journal.service');
+    const {HostCascadeService}=metadata('host-cascade.service');
     const {HostUsageService}=metadata('host-usage.service');metadata('durable-usage.service');
     const {LegacyUsageService}=metadata('legacy-usage.service');const {UsageEffectsService}=metadata('usage-effects.service');
     metadata('legacy-billing.service');
@@ -40,6 +42,7 @@ test('real Nest global-module resolution constructs the new usage graph and clos
     const app=await NestFactory.createApplicationContext(Root,{logger:false,abortOnError:false});
     try{
         const legacy=app.get(LegacyUsageService),cutover=app.get(QuotaCutoverService);
+        assert.equal(app.get(HostCascadeService).access,app.get(mocks['./host-access.service'].HostAccessService));
         assert.equal(app.get(QuotaFinalizationDispatchService).finalizations,app.get(QuotaRecoveryFinalizationService));
         assert.equal(app.get(QuotaRecoveryFinalizationService).delivery,app.get(QuotaReleaseDeliveryService));assert.equal(app.get(QuotaRecoveryFinalizationService).banks,app.get(QuotaBankRecoveryService));
         assert.equal(app.get(QuotaReleaseDeliveryService).banks,app.get(QuotaBankRecoveryService));assert.equal(app.get(QuotaReleaseDeliveryService).cutover,cutover);

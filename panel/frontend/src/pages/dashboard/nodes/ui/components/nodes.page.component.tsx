@@ -29,7 +29,7 @@ import { IProps } from './interfaces'
 
 export default function NodesPageComponent(props: IProps) {
     usePageSearchShortcut()
-    const { nodes, isLoading, nodePlugins, nodeIntegrations, onRefresh } = props
+    const { dependenciesError, nodes, isLoading, nodePlugins, nodeIntegrations, onRefresh } = props
 
     const { t } = useTranslation()
 
@@ -107,6 +107,7 @@ export default function NodesPageComponent(props: IProps) {
                                 icon={<HiServer size={24} />}
                                 title={t('constants.nodes')}
                             />
+                            {dependenciesError}
                             <NodesRealtimeUsageMetrics isLoading={isLoading} nodes={nodes} />
                             <NodeHealthOverview nodes={nodes} />
 

@@ -22,11 +22,15 @@ export function NodesPageConnector() {
     const { data: nodePlugins } = nodePluginsQuery
     const { data: nodeIntegrations } = nodeIntegrationsQuery
 
-    const pageQueries = [nodesQuery, nodePluginsQuery, nodeIntegrationsQuery, configProfilesQuery]
-    if (hasPageQueryError(pageQueries)) return <PageQueryError queries={pageQueries} />
+    const dependencies = [nodePluginsQuery, nodeIntegrationsQuery, configProfilesQuery]
+    const pageQueries = [nodesQuery, ...dependencies]
+    if (hasPageQueryError([nodesQuery])) return <PageQueryError queries={[nodesQuery]} />
 
     return (
         <NodesPageComponent
+            dependenciesError={
+                hasPageQueryError(dependencies) ? <PageQueryError queries={dependencies} /> : null
+            }
             isLoading={isLoading}
             nodes={nodes}
             nodePlugins={nodePlugins}

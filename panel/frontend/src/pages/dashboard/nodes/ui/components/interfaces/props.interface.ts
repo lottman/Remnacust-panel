@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import {
     GetNodeIntegrationsCommand,
     GetNodePluginsCommand,
@@ -5,6 +7,7 @@ import {
 } from '@remnawave/backend-contract'
 
 export interface IProps {
+    dependenciesError?: ReactNode
     isLoading: boolean
     onRefresh: () => Promise<void>
     nodes: GetNodesCommand.Response['response'] | undefined

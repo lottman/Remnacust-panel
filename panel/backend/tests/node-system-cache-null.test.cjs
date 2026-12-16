@@ -9,7 +9,11 @@ const { CACHE_KEYS } = load(
 );
 const { NodesSystemCacheService } = load(
     path.join(root, 'src/modules/nodes/nodes-system-cache.service.ts'),
-    { '@contract/constants': { CACHE_KEYS }, '@common/raw-cache': {} },
+    {
+        '@contract/models': require('../libs/contract/build/backend/models'),
+        '@contract/constants': { CACHE_KEYS },
+        '@common/raw-cache': {},
+    },
 );
 const { NodeResponseModel } = load(
     path.join(root, 'src/modules/nodes/models/node.response.model.ts'),
@@ -209,6 +213,29 @@ test('non-null malformed info and versions remain rejected by the unchanged resp
         }).success,
         false,
     );
+});
+
+test('dashboard reads mark malformed telemetry unavailable and retain valid peers', async () => {
+    const f = fixture();
+    f.seed(other, info);
+    f.rows.set(CACHE_KEYS.NODE_SYSTEM_INFO(uuid), JSON.stringify({ cpus: 'invalid' }));
+    f.rows.set(CACHE_KEYS.NODE_VERSIONS(uuid), '{');
+    const map = await f.service.getMany([{ uuid }, { uuid: other }], true);
+    const broken = response(map.get(uuid));
+    const valid = response(map.get(other), other);
+    const result = contract.GetNodesCommand.ResponseSchema.safeParse({ response: [broken, valid] });
+    assert.equal(result.success, true);
+    assert.equal(broken.system, null);
+    assert.equal(broken.versions, null);
+    assert.equal(broken.isConnected, true);
+    assert.equal(valid.system.info.cpus, 4);
+    assert.equal(valid.xrayUptime, 12);
+    f.rows.set(CACHE_KEYS.NODE_USERS_ONLINE(uuid), 'NaN');
+    const stale = response(await f.service.getOne(uuid, true));
+    assert.equal(stale.system, null);
+    assert.equal(stale.xrayUptime, 0);
+    assert.equal(stale.usersOnline, 0);
+    assertNodeContract(stale);
 });
 
 test('finite zero metrics and authoritative snapshot uptime survive stale legacy numbers', async () => {

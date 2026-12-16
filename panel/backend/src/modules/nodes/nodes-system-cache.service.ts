@@ -1,4 +1,5 @@
 import { CACHE_KEYS } from '@contract/constants';
+import { NodeSystemSchema } from '@contract/models';
 
 import { Injectable } from '@nestjs/common';
 
@@ -17,7 +18,20 @@ interface NodeTelemetrySnapshot {
 export class NodesSystemCacheService {
     constructor(private readonly rawCacheService: RawCacheService) {}
 
-    async getMany(nodes: { uuid: string }[]): Promise<Map<string, INodeHotCache>> {
+    async getMany(
+        nodes: { uuid: string }[],
+        forDisplay = false,
+    ): Promise<Map<string, INodeHotCache>> {
+        function decode<T>(raw: unknown): T | null {
+            if (!raw) return null;
+            try {
+                return JSON.parse(raw as string) as T;
+            } catch (error) {
+                if (!forDisplay) throw error;
+                return null;
+            }
+        }
+
         const pipe = this.rawCacheService.createPipeline();
         for (const node of nodes) {
             pipe.get(CACHE_KEYS.NODE_SYSTEM_INFO(node.uuid));
@@ -53,19 +67,20 @@ export class NodesSystemCacheService {
             const [versionsErr, rawVersions] = results[base + 3];
             const [uptimeErr, rawUptime] = results[base + 4];
             const [snapshotErr, rawSnapshot] = results[base + 5];
-            const snapshot: NodeTelemetrySnapshot | null =
-                !snapshotErr && rawSnapshot ? JSON.parse(rawSnapshot as string) : null;
+            const snapshot: NodeTelemetrySnapshot | null = !snapshotErr
+                ? decode<NodeTelemetrySnapshot>(rawSnapshot)
+                : null;
             const stats = snapshot
                 ? snapshot.stats
-                : !statsErr && rawStats
-                  ? JSON.parse(rawStats as string)
+                : !statsErr
+                  ? decode<INodeSystem['stats']>(rawStats)
                   : null;
 
             const info =
-                snapshot?.info ?? (!infoErr && rawInfo && stats ? JSON.parse(rawInfo as string) : null);
+                snapshot?.info ?? (!infoErr && stats ? decode<INodeSystem['info']>(rawInfo) : null);
             const system = info !== null && stats ? { info, stats } : null;
 
-            const versions = !versionsErr && rawVersions ? JSON.parse(rawVersions as string) : null;
+            const versions = !versionsErr ? decode<INodeHotCache['versions']>(rawVersions) : null;
             const xrayUptime = snapshot
                 ? snapshot.xrayUptime
                 : !uptimeErr && rawUptime
@@ -74,14 +89,39 @@ export class NodesSystemCacheService {
             const onlineUsers = !onlineErr && rawOnline ? Number(rawOnline) : 0;
 
             const controlRevision = snapshot?.controlRevision ?? null;
-            map.set(nodes[i].uuid, { system, versions, xrayUptime, onlineUsers, controlRevision });
+            if (forDisplay) {
+                const parsed = NodeSystemSchema.safeParse(system);
+                const validCounters =
+                    Number.isFinite(xrayUptime) &&
+                    xrayUptime >= 0 &&
+                    Number.isFinite(onlineUsers) &&
+                    onlineUsers >= 0;
+                map.set(nodes[i].uuid, {
+                    system: parsed.success ? parsed.data : null,
+                    versions:
+                        typeof versions?.node === 'string' && typeof versions?.xray === 'string'
+                            ? versions
+                            : null,
+                    xrayUptime: validCounters ? xrayUptime : 0,
+                    onlineUsers: validCounters ? onlineUsers : 0,
+                    controlRevision: validCounters ? controlRevision : null,
+                });
+            } else {
+                map.set(nodes[i].uuid, {
+                    system,
+                    versions,
+                    xrayUptime,
+                    onlineUsers,
+                    controlRevision,
+                });
+            }
         }
 
         return map;
     }
 
-    async getOne(uuid: string): Promise<INodeHotCache> {
-        return (await this.getMany([{ uuid }])).get(uuid)!;
+    async getOne(uuid: string, forDisplay = false): Promise<INodeHotCache> {
+        return (await this.getMany([{ uuid }], forDisplay)).get(uuid)!;
     }
 
     async delete(uuid: string): Promise<void> {

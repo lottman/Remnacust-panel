@@ -307,7 +307,11 @@ test('one missed ten-second poll keeps the last snapshot without extending its e
     };
     const { NodesSystemCacheService } = load(
         path.join(__dirname, '../src/modules/nodes/nodes-system-cache.service.ts'),
-        { '@contract/constants': { CACHE_KEYS: keys }, '@common/raw-cache': {} },
+        {
+            '@contract/models': require('../libs/contract/build/backend/models'),
+            '@contract/constants': { CACHE_KEYS: keys },
+            '@common/raw-cache': {},
+        },
     );
     const service = new NodesSystemCacheService(cache);
     f.cache.set(keys.NODE_SYSTEM_INFO(f.nodeUuid), { cpus: 2 });
@@ -744,11 +748,25 @@ for (const [status, code] of [
 test('a fresh poll restores missing host details without a restart or an IP inventory change', async () => {
     const f = fixture({ connected: true, cachedCore: true });
     const hostInfo = {
-        arch: 'x64', cpus: 4, cpuModel: 'test', memoryTotal: 1024, hostname: 'node',
-        platform: 'linux', release: '6.8', type: 'Linux', version: 'test',
-        networkInterfaces: ['eth0'], ipAddresses: ['192.0.2.1'],
+        arch: 'x64',
+        cpus: 4,
+        cpuModel: 'test',
+        memoryTotal: 1024,
+        hostname: 'node',
+        platform: 'linux',
+        release: '6.8',
+        type: 'Linux',
+        version: 'test',
+        networkInterfaces: ['eth0'],
+        ipAddresses: ['192.0.2.1'],
     };
-    const stats = { memoryFree: 256, memoryUsed: 768, loadAvg: [1, 2, 3], uptime: 100, interface: null };
+    const stats = {
+        memoryFree: 256,
+        memoryUsed: 768,
+        loadAvg: [1, 2, 3],
+        uptime: 100,
+        interface: null,
+    };
     f.worker.axios.getSystemStats = async () => {
         f.calls.stats++;
         return { isOk: true, response: { xrayInfo: { uptime: 30 }, system: { hostInfo, stats } } };

@@ -65,10 +65,24 @@ test('returning to the nodes page refreshes even a fresh cached response immedia
     } finally { unsubscribe(); client.clear() }
 })
 
-test('terminal auxiliary errors still expose retry instead of treating failure as an empty list', () => {
-    const { element, failure } = render({ data: [], isLoading: false }, { isError: true, isFetching: false, data: undefined })
+test('an auxiliary error leaves the nodes visible and offers a retry for dependent data', () => {
+    const nodes = [{ uuid: 'node' }]
+    const { element, page, failure } = render(
+        { data: nodes, isLoading: false },
+        { isError: true, isFetching: false, data: undefined },
+    )
+    assert.equal(element.type, page)
+    assert.equal(element.props.nodes, nodes)
+    assert.equal(element.props.dependenciesError.type, failure)
+    assert.equal(element.props.dependenciesError.props.queries.length, 3)
+})
+
+test('an error loading the main list still exposes retry without inventing nodes', () => {
+    const query = { isError: true, isFetching: false, data: undefined }
+    const { element, failure } = render(query)
     assert.equal(element.type, failure)
-    assert.equal(element.props.queries.length, 4)
+    assert.equal(element.props.queries.length, 1)
+    assert.equal(element.props.queries[0], query)
 })
 
 

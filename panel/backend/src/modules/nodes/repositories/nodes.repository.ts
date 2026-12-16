@@ -229,6 +229,19 @@ export class NodesRepository implements ICrud<NodesEntity> {
         });
     }
 
+    public findHealthStateByUUID(uuid: string) {
+        return this.prisma.tx.nodes.findUnique({
+            where: { uuid },
+            select: {
+                isConnected: true,
+                isConnecting: true,
+                isDisabled: true,
+                controlRevision: true,
+                lastStatusMessage: true,
+            },
+        });
+    }
+
     public async findByUUID(uuid: string): Promise<NodesEntity | null> {
         const result = await this.prisma.tx.nodes.findUnique({
             where: { uuid },

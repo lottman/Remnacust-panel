@@ -8,6 +8,7 @@ const { CACHE_KEYS } = load(
 const { NodesSystemCacheService } = load(
     path.join(__dirname, '../src/modules/nodes/nodes-system-cache.service.ts'),
     {
+        '@contract/models': require('../libs/contract/build/backend/models'),
         '@contract/constants': { CACHE_KEYS },
         '@common/raw-cache': {},
     },
@@ -107,7 +108,12 @@ test('snapshot pipeline offsets preserve independent nodes and return empty tele
 });
 
 test('fresh host information in a snapshot takes precedence over startup metadata', async () => {
-    const service = fixture({ controlRevision: after, info: { cpus: 8 }, stats: { memoryUsed: 2 }, xrayUptime: 20 });
+    const service = fixture({
+        controlRevision: after,
+        info: { cpus: 8 },
+        stats: { memoryUsed: 2 },
+        xrayUptime: 20,
+    });
     const current = await service.getOne(uuid);
     assert.equal(current.system.info.cpus, 8);
     assert.equal(current.system.stats.memoryUsed, 2);

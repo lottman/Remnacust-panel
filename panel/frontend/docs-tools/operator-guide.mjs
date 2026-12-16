@@ -134,6 +134,50 @@ export function explainOperatorWorkflows(articles) {
 
 const extraSections = [
     [
+        'users',
+        {
+            id: 'cascade-key',
+            ru: {
+                title: 'UUID каскада VLESS',
+                body: 'Откройте «Подробно о пользователе» → «О подключении» → «UUID каскада VLESS». Выберите защищённый хост назначения. Сохранённый UUID появится сразу. Если ключа ещё нет, нажмите «Создать UUID». На предыдущем сервере укажите его в поле id пользователя исходящего VLESS-подключения.\n\nНа хост выдаётся один ключ до удаления хоста. Права и лимиты задаёт выбранный пользователь. Перевыпуск подписки сохраняет ключ. Панель доставляет изменения в фоне. При недоступной целевой ноде доставка продолжится после восстановления связи.'
+            },
+            en: {
+                title: 'VLESS cascade UUID',
+                body: 'Open Detailed user information → Connection information → VLESS cascade UUID. Select a protected destination host. Its saved UUID appears immediately. To create a missing key, select Create UUID. Use it as the user id of the VLESS outbound on the preceding server.\n\nEach host has one key until the host is deleted. The selected user determines permissions and limits. Subscription reissues preserve the key. The panel delivers changes in the background and retries when the destination node is reachable.'
+            },
+            fa: {
+                title: 'شناسهٔ زنجیرهٔ VLESS',
+                body: 'در جزئیات کاربر، اطلاعات اتصال و سپس شناسهٔ زنجیرهٔ VLESS را باز کنید. میزبان مقصد محافظت‌شده را انتخاب کنید. شناسهٔ ذخیره‌شده فوراً نمایش داده می‌شود. برای میزبان بدون کلید، «ایجاد شناسه» را بزنید. آن را در فیلد id کاربر خروجی VLESS روی سرور قبلی وارد کنید.\n\nهر میزبان تا زمان حذف یک کلید دارد. دسترسی و محدودیت‌ها از کاربر انتخاب‌شده می‌آیند. صدور مجدد اشتراک کلید را حفظ می‌کند. پنل تغییرات را در پس‌زمینه می‌فرستد و پس از بازگشت نود مقصد دوباره تلاش می‌کند.'
+            },
+            zh: {
+                title: 'VLESS 级联 UUID',
+                body: '打开用户详情 → 连接信息 → VLESS 级联 UUID。选择受保护的目标主机，已保存的 UUID 会立即显示。主机没有密钥时，点击创建 UUID。在前一台服务器的 VLESS 出站配置中，将它填入用户 id。\n\n每台主机只有一个密钥，删除主机时密钥失效。权限和限额由所选用户决定。重新签发订阅会保留密钥。面板在后台下发更改，目标节点恢复连接后会重试。'
+            }
+        }
+    ],
+    [
+        'node-health',
+        {
+            id: 'node-list-data',
+            ru: {
+                title: 'Ноды при неполных данных',
+                body: 'Если профили, плагины или интеграции временно недоступны, список нод остаётся видимым. Нажмите «Повторить» рядом с сообщением об ошибке, чтобы перезагрузить данные, которые не открылись.\n\nПри неполной телеметрии часть метрик остаётся неизвестной. Проверьте состояние соединения и время последнего наблюдения. Регулярная проверка связи читает состояние ноды и ревизию управления. Полные конфигурации загружаются для операций, которым они нужны.'
+            },
+            en: {
+                title: 'Nodes when data is incomplete',
+                body: 'The node list stays visible while profiles, plugins, or integrations are unavailable. Use Retry beside the error to reload the failed data.\n\nUnavailable telemetry leaves some metrics unknown. Check connection state and the last observation time. Regular health checks read node state and the control revision. Workflows that need full configuration load it as required.'
+            },
+            fa: {
+                title: 'نمایش نودها هنگام نقص داده',
+                body: 'هنگام در دسترس نبودن پروفایل‌ها، افزونه‌ها یا یکپارچه‌سازی‌ها، فهرست نودها همچنان دیده می‌شود. با «تلاش دوباره» کنار پیام خطا، دادهٔ ناموفق را دوباره بارگیری کنید.\n\nدر صورت نقص تله‌متری، برخی معیارها نامشخص می‌مانند. وضعیت اتصال و زمان آخرین مشاهده را بررسی کنید. بررسی دوره‌ای فقط وضعیت نود و نسخهٔ مسیر مدیریت را می‌خواند. عملیات نیازمند تنظیمات کامل آن را هنگام نیاز بارگیری می‌کنند.'
+            },
+            zh: {
+                title: '数据不完整时查看节点',
+                body: '配置文件、插件或集成暂时不可用时，节点列表仍会显示。点击错误旁的重试，可以重新加载失败的数据。\n\n遥测缺失时，部分指标会显示未知。请检查连接状态和最近一次观测时间。常规健康检查读取节点状态和管理修订号，有需要的操作再读取完整配置。'
+            }
+        }
+    ],
+    [
         'node-health',
         {
             id: 'node-health-score',

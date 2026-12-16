@@ -156,7 +156,7 @@ export class NodesService {
         try {
             const nodes = await this.nodesRepository.findByCriteria({});
 
-            const systemInfoMap = await this.nodesSystemCacheService.getMany(nodes);
+            const systemInfoMap = await this.nodesSystemCacheService.getMany(nodes, true);
 
             return ok(
                 nodes.map(
@@ -248,12 +248,14 @@ export class NodesService {
                 return fail(ERRORS.NODE_NOT_FOUND);
             }
 
-            const cache = await this.nodesSystemCacheService.getOne(node.uuid);
+            const cache = await this.nodesSystemCacheService.getOne(node.uuid, true);
             if (
                 node.isConnected &&
                 !node.isConnecting &&
                 !node.isDisabled &&
-                (cache.controlRevision !== node.controlRevision || !cache.system || !cache.xrayUptime)
+                (cache.controlRevision !== node.controlRevision ||
+                    !cache.system ||
+                    !cache.xrayUptime)
             )
                 await this.nodesQueuesService.refreshNodeMetrics(node);
 
@@ -574,7 +576,7 @@ export class NodesService {
             await this.nodesRepository.reorderMany(dto.nodes);
 
             const nodes = await this.nodesRepository.findByCriteria({});
-            const systemInfoMap = await this.nodesSystemCacheService.getMany(nodes);
+            const systemInfoMap = await this.nodesSystemCacheService.getMany(nodes, true);
             return ok(
                 nodes.map(
                     (node) =>

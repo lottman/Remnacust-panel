@@ -51,7 +51,7 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
             const { nodeUuid, connectionOpts: queuedConnectionOpts } = job.data;
             const connectionOpts = { ...queuedConnectionOpts, uuid: nodeUuid };
             const observedAt = job.timestamp ?? Date.now();
-            const current = await this.queryBus.execute(new GetNodeByUuidQuery(nodeUuid));
+            const current = await this.queryBus.execute(new GetNodeByUuidQuery(nodeUuid, 'health'));
             if (!current.isOk || current.response.isDisabled) return;
             if (
                 job.data.metricsOnly &&
@@ -393,7 +393,9 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
             ? NodeSystemInfoSchema.safeParse(stats.system.hostInfo)
             : null;
         const info =
-            host?.success && host.data.cpus > 0 && host.data.memoryTotal > 0 ? host.data : undefined;
+            host?.success && host.data.cpus > 0 && host.data.memoryTotal > 0
+                ? host.data
+                : undefined;
         if (
             !(await this.writeTelemetry(nodeUuid, controlRevision, observedAt, attempt, [
                 {

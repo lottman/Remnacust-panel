@@ -36,8 +36,12 @@ test('inline user lookup submits only the intended identifier and opens the reso
     let pending = false
     const calls = []
     const opened = []
-    const { FindUser } = load('pages/dashboard/users/ui/components/find-user.tsx', {
+    const filters = []
+    let stateIndex = 0
+    const column = { getFilterValue: () => 'prior', setFilterValue: (value) => filters.push(value) }
+    const { UsernameFilter } = load('features/dashboard/users/users-table/model/username-filter.tsx', {
         '@shared/_modals/show-modal': { showModal: (name, args) => opened.push([name, args.userId]) },
+        '@mantine/hooks': { useDebouncedValue: (value) => [value] },
         '@shared/api/hooks': {
             useResolveUser: ({ mutationFns }) => {
                 assert.equal(mutationFns.gcTime, 0)
@@ -51,14 +55,24 @@ test('inline user lookup submits only the intended identifier and opens the reso
                 }
             }
         },
-        react: { useState: () => [input, (value) => { input = value }] },
+        react: {
+            useEffect: (effect) => effect(),
+            useState: (initial) => stateIndex++ === 0
+                ? [input, (value) => { input = value }]
+                : [initial, () => {}]
+        },
         'react-i18next': { useTranslation: () => ({ t: (key) => key }) }
     })
-    const submit = () => FindUser().props.onSubmit({ preventDefault: () => {} })
+    const submit = () => {
+        stateIndex = 0
+        UsernameFilter({ column }).props.onSubmit({ preventDefault: () => {} })
+    }
     submit()
-    assert.equal(input, '')
+    assert.deepEqual(filters, ['account.42'])
     input = 'https://cdn.example.test/opaque-id'
     submit()
+    assert.equal(input, 'prior')
+    assert.deepEqual(filters, ['account.42'])
     input = '  '
     submit()
     pending = true

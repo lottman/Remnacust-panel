@@ -270,7 +270,14 @@ async function main() {
         );
         const { HostCascadeService } = load(
             path.join(__dirname, '../src/common/host-policy/host-cascade.service.ts'),
-            { ...common, './host-access.service': {}, './host-policy.service': {} },
+            {
+                ...common,
+                './host-access.service': {},
+                './host-policy.service': {},
+                '@common/utils/settle-concurrent': load(
+                    path.join(__dirname, '../src/common/utils/settle-concurrent.ts'),
+                ),
+            },
         );
         const cascades = new HostCascadeService(db, service, access);
         const host = '11111111-1111-4111-8111-111111111111';
@@ -281,17 +288,25 @@ async function main() {
         );
         await assert.rejects(cascades.change(902n, host, 'enable'), /Cascade unavailable/);
         await assert.rejects(cascades.change(901n, host, 'show'), /Cascade unavailable/);
+        const beforeCascade = calls.length;
         const [issued, concurrent] = await Promise.all([
             cascades.change(901n, host, 'enable'),
             cascades.change(901n, host, 'enable'),
         ]);
-        assert(issued.ready && issued.uuid);
-        assert.equal(
-            (
-                await prisma.$queryRaw`SELECT count(*)::int AS n FROM xera_user_access_reconciliation WHERE user_id=901`
-            )[0].n,
-            1,
-        );
+        assert(!issued.ready && issued.uuid);
+        assert.equal(calls.length, beforeCascade);
+        assert.deepEqual(await cascades.change(901n, host, 'show'), issued);
+        assert.equal(calls.length, beforeCascade);
+        await prisma.$executeRaw`UPDATE nodes SET is_connected=false WHERE id=901`;
+        await cascades.reconcile();
+        assert.deepEqual(await cascades.change(901n, host, 'show'), issued);
+        await prisma.$executeRaw`UPDATE nodes SET is_connected=true WHERE id=901`;
+        await prisma.$executeRaw`UPDATE xera_host_cascades SET delivery_due_at=now() WHERE host_uuid=${host}::uuid`;
+        await Promise.all([cascades.reconcile(), cascades.reconcile()]);
+        assert.deepEqual(await cascades.change(901n, host, 'show'), {
+            ready: true,
+            uuid: issued.uuid,
+        });
         assert.equal(issued.uuid, concurrent.uuid);
         assert.notEqual(issued.uuid, user.vlessUuid);
         assert.notEqual(issued.uuid, config[0].vlessUuid);
@@ -314,14 +329,34 @@ async function main() {
         await prisma.$executeRaw`UPDATE users SET status='ACTIVE',vless_uuid=${user.vlessUuid}::uuid WHERE id=901`;
         await prisma.$executeRaw`UPDATE hosts SET remark='active' WHERE uuid=${host}::uuid`;
         await assert.rejects(cascades.change(902n, host, 'disable'), /Cascade unavailable/);
-        assert.deepEqual(await cascades.change(901n, host, 'disable'), { ready: true });
+        assert.deepEqual(await cascades.change(901n, host, 'disable'), { ready: false });
+        await assert.rejects(cascades.change(901n, host, 'show'), /Cascade unavailable/);
         assert.deepEqual(await access.configIdentities(profile), config);
         assert.equal((await cascades.change(901n, host, 'enable')).uuid, issued.uuid);
         assert.equal((await cascades.change(901n, host, 'show')).uuid, issued.uuid);
-        const pending = new HostCascadeService(db, service, {
-            synchronizeCascade: async () => false,
+        let markStarted, finishOld;
+        const started = new Promise((resolve) => {
+            markStarted = resolve;
         });
-        assert.deepEqual(await pending.change(901n, host, 'show'), { ready: false });
+        const old = new HostCascadeService(db, service, {
+            synchronizeCascade: async () => {
+                markStarted();
+                return new Promise((resolve) => {
+                    finishOld = resolve;
+                });
+            },
+        });
+        const oldDelivery = old.reconcile();
+        await started;
+        await cascades.change(901n, host, 'disable');
+        await cascades.reconcile();
+        assert.equal((await cascades.list(901n))[0].pending, true);
+        finishOld(true);
+        await oldDelivery;
+        assert.equal((await cascades.list(901n))[0].pending, true);
+        await cascades.reconcile();
+        assert.equal((await cascades.list(901n))[0].pending, false);
+        assert.equal((await cascades.change(901n, host, 'enable')).uuid, issued.uuid);
         const rollbackCascade = new Error('rollback cascade fixture');
         await assert.rejects(
             prisma.$transaction(async (tx) => {

@@ -12,6 +12,7 @@ type Host = {
     port: number
     enabled: boolean | null
     available: boolean
+    pending: boolean
 }
 
 export function CascadeKey({ userId }: { userId: number }) {
@@ -20,7 +21,7 @@ export function CascadeKey({ userId }: { userId: number }) {
     const [selected, setSelected] = useState<string | null>(null)
     const [busy, setBusy] = useState(false)
     const [credential, setCredential] = useState<string>()
-    const [notice, setNotice] = useState<'pending' | 'paused' | 'error'>()
+    const [notice, setNotice] = useState<'paused' | 'error'>()
     const host = hosts?.find((h) => h.uuid === selected)
     const endpoint = `/api/subscriptions/cascade/${userId}`
 
@@ -38,23 +39,25 @@ export function CascadeKey({ userId }: { userId: number }) {
             if (action === 'list') {
                 const { data } = await instance.post<{ response: Host[] }>(endpoint, { action })
                 setHosts(data.response)
-                setSelected(null)
+                setSelected((value) =>
+                    data.response.some((row) => row.uuid === value) ? value : null
+                )
                 return
             }
             if (!host) return
             const { data } = await instance.post<{ response: { ready: boolean; uuid?: string } }>(
                 endpoint,
-                { action, hostUuid: host.uuid },
-                { timeout: 35000 }
+                { action, hostUuid: host.uuid }
             )
             setHosts((rows) =>
                 rows?.map((row) =>
-                    row.uuid === host.uuid ? { ...row, enabled: action !== 'disable' } : row
+                    row.uuid === host.uuid
+                        ? { ...row, enabled: action !== 'disable', pending: !data.response.ready }
+                        : row
                 )
             )
-            if (!data.response.ready) setNotice('pending')
-            else if (action === 'disable') setNotice('paused')
-            else setCredential(data.response.uuid)
+            if (action !== 'disable') setCredential(data.response.uuid)
+            else if (data.response.ready) setNotice('paused')
         } catch {
             setHosts(undefined)
             setSelected(null)
@@ -105,7 +108,7 @@ export function CascadeKey({ userId }: { userId: number }) {
                                             {host.enabled ? t('cascade.show') : t('cascade.enable')}
                                         </Button>
                                     )}
-                                    {(host.enabled || notice === 'pending') && (
+                                    {host.enabled && (
                                         <Button
                                             color="red"
                                             disabled={busy}
@@ -130,13 +133,14 @@ export function CascadeKey({ userId }: { userId: number }) {
                         )}
                     </>
                 ))}
+            {host?.pending && (
+                <Alert color="orange" role="status">
+                    {host.enabled ? t('cascade.pending') : t('cascade.pausePending')}
+                </Alert>
+            )}
             {notice && (
                 <Alert color={notice === 'paused' ? 'green' : 'orange'} role="status">
-                    {notice === 'paused'
-                        ? t('cascade.paused')
-                        : notice === 'pending'
-                          ? t('cascade.pending')
-                          : t('cascade.error')}
+                    {notice === 'paused' ? t('cascade.paused') : t('cascade.error')}
                 </Alert>
             )}
         </Stack>

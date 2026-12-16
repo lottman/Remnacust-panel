@@ -2,7 +2,7 @@ import { Global, Module } from '@nestjs/common';
 
 import { DurableUsageService } from './durable-usage.service';
 import { HostAccessService } from './host-access.service';
-import { NodeContinuityService } from './node-continuity.service';
+import { HostCascadeService } from './host-cascade.service';
 import { HostPolicyService } from './host-policy.service';
 import { HostUsageService } from './host-usage.service';
 import { LegacyBillingService } from './legacy-billing.service';
@@ -10,6 +10,7 @@ import { LegacyQueueRecoveryService } from './legacy-queue-recovery.service';
 import { LegacyQuotaRecoveryService } from './legacy-quota-recovery.service';
 import { LegacyUsageService } from './legacy-usage.service';
 import { NativeQuotaRecoveryService } from './native-quota-recovery.service';
+import { NodeContinuityService } from './node-continuity.service';
 import { QuotaBankRecoveryService } from './quota-bank-recovery.service';
 import { QuotaCoordinatorService } from './quota-coordinator.service';
 import { QuotaCutoverService } from './quota-cutover.service';
@@ -47,6 +48,7 @@ import { UsageJournalService } from './usage-journal.service';
         QuotaReceiptRecoveryService,
         HostPolicyService,
         HostAccessService,
+        HostCascadeService,
         HostUsageService,
         QuotaSettlementService,
         DurableUsageService,
@@ -77,6 +79,7 @@ import { UsageJournalService } from './usage-journal.service';
         QuotaReceiptRecoveryService,
         HostPolicyService,
         HostAccessService,
+        HostCascadeService,
         HostUsageService,
         QuotaSettlementService,
         DurableUsageService,

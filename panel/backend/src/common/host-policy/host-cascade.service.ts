@@ -1,8 +1,9 @@
 import { sql } from 'kysely';
 
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 
 import { TxKyselyService } from '@common/database';
+import { settleConcurrent } from '@common/utils/settle-concurrent';
 
 import { HostAccessService } from './host-access.service';
 import { HostPolicyService } from './host-policy.service';
@@ -10,6 +11,8 @@ import { identityAccessQuery } from './identity-access-query';
 
 @Injectable()
 export class HostCascadeService {
+    private readonly logger = new Logger(HostCascadeService.name);
+
     constructor(
         private readonly db: TxKyselyService,
         private readonly policies: HostPolicyService,
@@ -37,9 +40,10 @@ export class HostCascadeService {
             port: number;
             inbound: string;
             enabled: boolean | null;
+            pending: boolean;
             allowed: boolean;
         }>`SELECT h.uuid,h.remark,h.address,h.port,h.config_profile_inbound_uuid AS inbound,
-            c.enabled,COALESCE(a.allowed,false) AS allowed
+            c.enabled,c.delivery_due_at IS NOT NULL AS pending,COALESCE(a.allowed,false) AS allowed
             FROM hosts h LEFT JOIN xera_host_cascades c ON c.host_uuid=h.uuid
             LEFT JOIN (${this.eligible(userId)}) a ON a."hostUuid"=h.uuid
             WHERE c.user_id=${userId} OR (c.host_uuid IS NULL AND a.allowed)
@@ -51,44 +55,89 @@ export class HostCascadeService {
     }
 
     async change(userId: bigint, hostUuid: string, action: 'enable' | 'disable' | 'show') {
-        const enabled = action !== 'disable';
-        if (enabled) {
-            const host = (await this.list(userId)).find((h) => h.uuid === hostUuid);
-            if (!host?.available) throw new ConflictException('Cascade unavailable');
+        if (action !== 'disable') {
+            const state = await this.policies.scopes(undefined, undefined, false, {
+                identities: false,
+            });
+            const host = state.hosts.find((h) => h.uuid === hostUuid);
+            if (!host?.inboundUuid || !state.protectedInboundIds.has(host.inboundUuid))
+                throw new ConflictException('Cascade unavailable');
         }
         const query =
             action === 'show'
-                ? sql`SELECT host_uuid FROM xera_host_cascades
-                WHERE host_uuid=${hostUuid}::uuid AND user_id=${userId} AND enabled`
-                : enabled
-                  ? sql`INSERT INTO xera_host_cascades(host_uuid,user_id)
-                SELECT a."hostUuid",a."userId"::bigint FROM (${this.eligible(userId, hostUuid)}) a WHERE a.allowed
-                ON CONFLICT(host_uuid) DO UPDATE SET enabled=true
-                WHERE xera_host_cascades.user_id=excluded.user_id RETURNING host_uuid`
-                  : sql`UPDATE xera_host_cascades SET enabled=false
-                WHERE host_uuid=${hostUuid}::uuid AND user_id=${userId} RETURNING host_uuid`;
-        const delivery =
-            action === 'show'
-                ? query
-                : sql`WITH changed AS (${query})
-            INSERT INTO xera_user_access_reconciliation(user_id,base_pending)
-            SELECT ${userId}::bigint,false FROM changed
-            ON CONFLICT(user_id) DO UPDATE SET revision=gen_random_uuid(),attempts=0,next_attempt_at=now()
-            RETURNING user_id`;
-        const result = await delivery.execute(this.db.kysely);
-        if (!result.rows.length) throw new ConflictException('Cascade unavailable');
-        const ready = await this.access.synchronizeCascade(userId, hostUuid, enabled);
-        if (!ready) return { ready: false };
-        const state = await this.policies.scopes(userId);
-        const host = state.hosts.find((h) => h.uuid === hostUuid);
-        const key = state.identities.find((i) => i.hostUuid === hostUuid && i.cascadeUuid);
-        if (
-            !host?.inboundUuid ||
-            !state.protectedInboundIds.has(host.inboundUuid) ||
-            !key ||
-            key.allowed !== enabled
-        )
-            return { ready: false };
-        return enabled ? { ready: true, uuid: key.cascadeUuid } : { ready: true };
+                ? sql<{
+                      uuid: string;
+                      pending: boolean;
+                  }>`SELECT c.credential_uuid AS uuid,c.delivery_due_at IS NOT NULL AS pending
+                FROM xera_host_cascades c JOIN (${this.eligible(userId, hostUuid)}) a ON a."hostUuid"=c.host_uuid
+                WHERE c.user_id=${userId} AND c.enabled AND a.allowed`
+                : action === 'enable'
+                  ? sql<{
+                        uuid: string;
+                        pending: boolean;
+                    }>`INSERT INTO xera_host_cascades AS c (host_uuid,user_id)
+                    SELECT a."hostUuid",a."userId"::bigint FROM (${this.eligible(userId, hostUuid)}) a WHERE a.allowed
+                    ON CONFLICT(host_uuid) DO UPDATE SET enabled=true,
+                      delivery_revision=CASE WHEN c.enabled THEN c.delivery_revision ELSE gen_random_uuid() END,
+                      delivery_due_at=CASE WHEN c.enabled THEN c.delivery_due_at ELSE now() END
+                    WHERE c.user_id=excluded.user_id
+                    RETURNING credential_uuid AS uuid,delivery_due_at IS NOT NULL AS pending`
+                  : sql<{
+                        uuid: string;
+                        pending: boolean;
+                    }>`UPDATE xera_host_cascades SET enabled=false,
+                    delivery_revision=CASE WHEN enabled THEN gen_random_uuid() ELSE delivery_revision END,
+                    delivery_due_at=CASE WHEN enabled THEN now() ELSE delivery_due_at END
+                    WHERE host_uuid=${hostUuid}::uuid AND user_id=${userId}
+                    RETURNING credential_uuid AS uuid,delivery_due_at IS NOT NULL AS pending`;
+        const {
+            rows: [key],
+        } = await query.execute(this.db.kysely);
+        if (!key) throw new ConflictException('Cascade unavailable');
+        return action === 'disable'
+            ? { ready: !key.pending }
+            : { ready: !key.pending, uuid: key.uuid };
+    }
+
+    async reconcile(): Promise<void> {
+        const { rows } = await sql<{
+            hostUuid: string;
+            userId: string;
+            enabled: boolean;
+            revision: string;
+            lease: string;
+        }>`WITH due AS (
+                SELECT host_uuid FROM xera_host_cascades
+                WHERE user_id IS NOT NULL AND delivery_due_at<=now()
+                  AND (delivery_leased_until IS NULL OR delivery_leased_until<=now())
+                ORDER BY delivery_due_at,host_uuid LIMIT 8 FOR UPDATE SKIP LOCKED
+            ) UPDATE xera_host_cascades c
+            SET delivery_lease=gen_random_uuid(),delivery_leased_until=now()+interval '10 minutes'
+            FROM due WHERE c.host_uuid=due.host_uuid
+            RETURNING c.host_uuid AS "hostUuid",c.user_id::text AS "userId",c.enabled,
+                c.delivery_revision AS revision,c.delivery_lease AS lease`.execute(this.db.kysely);
+        const results = await settleConcurrent(rows, 2, async (job) => {
+            let ready = false;
+            try {
+                ready = await this.access.synchronizeCascade(
+                    BigInt(job.userId),
+                    job.hostUuid,
+                    job.enabled,
+                );
+            } catch {
+                this.logger.warn(`Cascade delivery pending for host ${job.hostUuid}`);
+            }
+            await sql`UPDATE xera_host_cascades SET delivery_lease=NULL,delivery_leased_until=NULL,
+                   delivery_due_at=CASE
+                     WHEN delivery_revision<>${job.revision}::uuid THEN delivery_due_at
+                     WHEN ${ready} THEN NULL
+                     ELSE now()+interval '30 seconds'
+                   END
+                WHERE host_uuid=${job.hostUuid}::uuid AND delivery_lease=${job.lease}::uuid`.execute(
+                this.db.kysely,
+            );
+        });
+        if (results.some((r) => r.status === 'rejected'))
+            this.logger.warn('Cascade delivery will retry from the database');
     }
 }

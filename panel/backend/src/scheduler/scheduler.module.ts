@@ -14,6 +14,7 @@ import { ENQUEUE_SERVICES } from './enqueue';
 import { EVENT_LISTENERS } from './events';
 import { METRIC_PROVIDERS } from './metrics-providers';
 import { JOBS_SERVICES } from './tasks';
+import { CascadeReconciliationTask } from './tasks/cascade-reconciliation.task';
 import { DeviceReconciliationTask } from './tasks/device-reconciliation.task';
 import { NodeMetricsSubscriber } from './tasks/export-metrics/node-metrics.subscriber';
 import { FrozenUsersResumeTask } from './tasks/frozen-users-resume.task';
@@ -45,6 +46,7 @@ import { XrayModeApplyTask } from './tasks/xray-mode-apply.task';
         NodeHealthLogService,
         NodeHealthLogCleanupTask,
         HostPolicyTask,
+        CascadeReconciliationTask,
         DeviceReconciliationTask,
         FrozenUsersResumeTask,
         GeofilesRefreshTask,

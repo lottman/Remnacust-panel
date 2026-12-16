@@ -776,7 +776,8 @@
     "pause": "Pause",
     "confirm": "Pause this cascade key? Re-enabling it keeps the same UUID.",
     "paused": "Cascade key paused.",
-    "pending": "Nodes have not confirmed the change. Check connectivity and retry. Previous access may persist until confirmation.",
+    "pending": "UUID saved in the panel. The cascade will work after the host receives the change.",
+    "pausePending": "Pause saved in the panel. The key may still work until the change reaches the host.",
     "error": "Could not confirm key status. Refresh the host list."
   },
   "detailed-user-info-drawer": {

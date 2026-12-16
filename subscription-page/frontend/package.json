@@ -1,6 +1,6 @@
 {
   "name": "@remnacust/subscription-page-frontend",
-  "version": "1.1.7.157",
+  "version": "1.1.7.158",
   "private": false,
   "homepage": "https://github.com/lottman/Remnacust-panel",
   "bugs": {
@@ -38,7 +38,7 @@
     "@mantine/nprogress": "9.9.1",
     "@remnawave/backend-contract": "3.4.21",
     "@remnawave/subscription-page-types": "0.7.0",
-    "@tabler/icons-react": "3.57.0",
+    "@tabler/icons-react": "3.59.0",
     "clsx": "^2.1.1",
     "color-hash": "^2.0.2",
     "consola": "^3.4.2",
@@ -68,7 +68,7 @@
     "@types/crypto-js": "^4.2.2",
     "@types/mdx": "^2.0.14",
     "@types/node": "26.6.12",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@typescript/native": "npm:typescript@7.0.2",
     "@vitejs/plugin-react": "6.3.1",
@@ -77,23 +77,23 @@
     "dotenv": "18.0.10",
     "eslint-plugin-react-hooks": "^7.1.1",
     "identity-obj-proxy": "^3.0.0",
-    "jsdom": "31.2.0",
-    "oxfmt": "0.82.0",
-    "oxlint": "1.97.0",
+    "jsdom": "31.3.0",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
     "postcss": "8.5.35",
     "postcss-preset-mantine": "1.18.0",
     "postcss-simple-vars": "^7.0.1",
-    "prettier": "3.10.2",
+    "prettier": "3.10.3",
     "prop-types": "^15.8.1",
     "rollup-plugin-visualizer": "7.3.0",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vite": "8.4.2",
+    "vite": "8.4.4",
     "vite-plugin-ejs": "2.0.0",
     "vite-plugin-remove-console": "^2.2.0",
     "vite-plugin-webfont-dl": "3.14.1"
   },
   "optionalDependencies": {
-    "@rollup/rollup-linux-x64-gnu": "4.70.2"
+    "@rollup/rollup-linux-x64-gnu": "4.71.1"
   },
   "overrides": {
     "node-plop": {

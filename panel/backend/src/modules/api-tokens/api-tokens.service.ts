@@ -32,7 +32,7 @@ export class ApiTokensService {
         private readonly rawCacheService: RawCacheService,
         private readonly apiTokensRepository: ApiTokensRepository,
         private readonly commandBus: CommandBus,
-        private readonly configService: TypedConfigService,
+        _configService: TypedConfigService,
         private readonly scopeCatalogService: ScopeCatalogService,
         private readonly eventEmitter: EventEmitter2,
     ) {}

@@ -121,3 +121,29 @@ test('Linux rejects manifest symlinks before reading their targets', {skip:proce
   await assert.rejects(readBundleSelection(directory,key),error=>error.code==='ELOOP');
  } finally {await fs.rm(directory,{recursive:true,force:true});}
 });
+
+for (const client of ['happ', 'incy']) test(client + ' delivers one named DAT per type across all hosts', async () => {
+    const { stabilizeRoutingProfile } = load(path.join(root, 'stabilize-routing-profile.ts'));
+    const delivery = new XrayGeofileDelivery(client, 'remote', 'ЭРА');
+    const calls = [];
+    const url = async (kind, ids) => {
+        calls.push([kind, ids]);
+        return 'https://sub.example.test/geofiles/' + ids[0] + '/bundles/abc/bundle-' + 'a'.repeat(64) + '.dat';
+    };
+    const configs = [id, other, id].map(source => ({
+        routing: { rules: [
+            { ip: delivery.register('geoip', { id: source, categories: ['ru'], target: 'DIRECT' }, url), outboundTag: 'direct' },
+            { domain: delivery.register('geosite', { id: source, categories: ['example'], target: 'DIRECT' }, url), outboundTag: 'direct' },
+        ] },
+    }));
+    const raw = await delivery.header(JSON.stringify(configs), 'key');
+    assert.deepEqual(calls, ['geoip', 'geosite'].map(kind => [kind, [id, other].sort()]));
+    const header = await stabilizeRoutingProfile(raw, 12, async () => 123, '', undefined,
+        'base64:' + Buffer.from('ЭРА {{USERNAME}}').toString('base64'));
+    const profile = JSON.parse(Buffer.from(header.split('/onadd/')[1], 'base64'));
+    for (const [field, kind] of [['Geoipurl', 'geoip'], ['Geositeurl', 'geosite']]) {
+        const path = new URL(profile[field]).pathname;
+        assert.equal(decodeURIComponent(path.split('/').at(-1)), 'ЭРА-' + kind + '.dat');
+        assert.equal((path.match(/\/bundles\//g) ?? []).length, 1);
+    }
+});

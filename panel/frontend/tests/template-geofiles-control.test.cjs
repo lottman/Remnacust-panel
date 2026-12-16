@@ -89,34 +89,21 @@ test('a rejected flag change refreshes authoritative state without writing a fal
     assert.equal(f.changes.some(value => ['detail', 'list'].includes(value[0])), false);
 });
 
-test('the editor offers activation for a disabled template and preserves its draft', async () => {
+for (const enabled of [false, true]) test('only the card menu changes geofiles from ' + enabled, async () => {
     const f = fixture();
-    const template = { uuid: 'template-a', geofilesEnabled: false, draftContent: 'unsaved draft' };
-    const view = elements(f.TemplateGeofilesActivation({ template, allowEnable: true }));
-    const action = view.find(value => value.type === 'Button');
-    assert.equal(action.props.children, f.t('geofiles.template-enable'));
-    action.props.onClick();
-    assert.deepEqual(f.requests, [{ variables: { uuid: 'template-a', geofilesEnabled: true } }]);
-    await f.confirm({ ...template, geofilesEnabled: true });
-    assert.equal(f.changes[0][1].draftContent, template.draftContent);
+    const template = { uuid: 'template-a', geofilesEnabled: enabled, draftContent: 'unsaved draft' };
+    const view = elements(f.TemplateGeofilesMenuItem({ template, allowEnable: true }));
+    const action = view.find(value => value.type === 'Menu.Item');
+    assert.equal(action.props.children, f.t(enabled ? 'geofiles.template-disable' : 'geofiles.template-enable'));
+    action.props.onClick({ stopPropagation() {} });
+    assert.deepEqual(f.requests, [{ variables: { uuid: 'template-a', geofilesEnabled: !enabled } }]);
+    await f.confirm({ ...template, geofilesEnabled: !enabled });
+    assert.equal(f.changes[0][1].draftContent, 'unsaved draft');
+    assert.equal(f.TemplateGeofilesActivation, undefined);
 });
 
-test('an active template can be disabled from the editor even when activation is unavailable', () => {
-    for (const allowEnable of [false, true]) {
-        const f = fixture();
-        const view = elements(f.TemplateGeofilesActivation({ template: { uuid: 'a', geofilesEnabled: true }, allowEnable }));
-        const action = view.find(value => value.type === 'Button');
-        assert.equal(action.props.children, f.t('geofiles.template-disable'));
-        action.props.onClick();
-        assert.deepEqual(f.requests, [{ variables: { uuid: 'a', geofilesEnabled: false } }]);
-    }
-});
-
-test('the editor and card show the JSON prerequisite without enabling the template', () => {
+test('the card shows the JSON prerequisite without enabling the template', () => {
     const f = fixture('ru');
-    const view = elements(f.TemplateGeofilesActivation({ template: { uuid: 'a' }, allowEnable: false }));
-    assert.equal(view.find(value => value.type === 'Alert').props.children, f.t('geofiles.requires-json'));
-    assert.equal(view.some(value => value.type === 'Button'), false);
     const icon = elements(f.TemplateGeofilesStatus({ enabled: false, requiresJson: true }));
     assert.equal(icon.find(value => value.type === 'ThemeIcon').props['aria-label'], f.t('geofiles.requires-json'));
     assert.deepEqual(f.requests, []);

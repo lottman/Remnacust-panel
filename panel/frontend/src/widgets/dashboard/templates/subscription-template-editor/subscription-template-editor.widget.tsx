@@ -33,7 +33,6 @@ import { preventBackScroll } from '@shared/utils/misc'
 import { registerHostHoverData } from '@shared/utils/monaco/host-hover'
 import { setupSuggestWidget } from '@shared/utils/setup-monaco/setup-suggest-monaco'
 
-import { TemplateGeofilesActivation } from '../template-card/template-geofiles-control'
 import { parseTemplate, poolsOf, templateChanges, validationPath } from './autoselect-model'
 import panelStyles from './autoselect-panel.module.css'
 import {
@@ -90,9 +89,9 @@ export function SubscriptionTemplateEditorWidget(props: Props) {
     const geofiles = getGeofilesSettingsState(settings.data, settings.isSuccess)
     const geofilesEnabled = geofiles.canGenerateClientSettings && template.geofilesEnabled === true
     const format = template.templateType as ClientFormat
-    const [selectedTab, setActiveTab] = useState<string | null>('code')
+    const [activeTab, setActiveTab] = useState<string | null>('code')
     const [autoselectOpened, setAutoselectOpened] = useState(false)
-    const activeTab = !geofiles.canUpdateFiles && selectedTab === 'geofiles' ? 'code' : selectedTab
+    if (!geofilesEnabled && activeTab === 'geofiles') setActiveTab('code')
 
     const { isFullscreen, toggle: toggleFullscreen } = usePseudoFullscreen()
     const { containerRef: editorWrapperRef, footerRef } = useViewportFillHeight({
@@ -270,7 +269,7 @@ export function SubscriptionTemplateEditorWidget(props: Props) {
                     <Tabs.Tab value="autoselect" leftSection={<TbArrowsShuffle size={17} />}>
                         {t('autoselect.title')}
                     </Tabs.Tab>
-                    {geofiles.canUpdateFiles && (
+                    {geofilesEnabled && (
                         <Tabs.Tab value="geofiles" leftSection={<TbDatabaseImport size={17} />}>
                             {t('geofiles.title')}
                         </Tabs.Tab>
@@ -357,39 +356,34 @@ export function SubscriptionTemplateEditorWidget(props: Props) {
                             <LoaderModalShared />
                         ) : null)}
                 </Tabs.Panel>
-                <Tabs.Panel value="geofiles">
-                    {activeTab === 'geofiles' && (
-                        <TemplateGeofilesActivation
-                            template={template}
-                            allowEnable={geofiles.canGenerateClientSettings}
-                        />
-                    )}
-                    {geofilesEnabled &&
-                        activeTab === 'geofiles' &&
-                        (hostsReady ? (
-                            <Suspense fallback={<LoaderModalShared />}>
-                                {draft.config ? (
-                                    <div className={panelStyles.layout}>
-                                        <div className={panelStyles.main}>
-                                            <GeofilesPanel
-                                                hosts={hosts}
-                                                text={value}
-                                                config={draft.config}
-                                                format={format}
-                                                onChange={setDraft}
-                                                getValue={() => valueRef.current}
-                                            />
+                {geofilesEnabled && (
+                    <Tabs.Panel value="geofiles">
+                        {activeTab === 'geofiles' &&
+                            (hostsReady ? (
+                                <Suspense fallback={<LoaderModalShared />}>
+                                    {draft.config ? (
+                                        <div className={panelStyles.layout}>
+                                            <div className={panelStyles.main}>
+                                                <GeofilesPanel
+                                                    hosts={hosts}
+                                                    text={value}
+                                                    config={draft.config}
+                                                    format={format}
+                                                    onChange={setDraft}
+                                                    getValue={() => valueRef.current}
+                                                />
+                                            </div>
+                                            <TemplateChanges changes={changes} />
                                         </div>
-                                        <TemplateChanges changes={changes} />
-                                    </div>
-                                ) : (
-                                    <Alert color="red">{t('client-template.invalid-help')}</Alert>
-                                )}
-                            </Suspense>
-                        ) : !hostsFailed ? (
-                            <LoaderModalShared />
-                        ) : null)}
-                </Tabs.Panel>
+                                    ) : (
+                                        <Alert color="red">{t('client-template.invalid-help')}</Alert>
+                                    )}
+                                </Suspense>
+                            ) : !hostsFailed ? (
+                                <LoaderModalShared />
+                            ) : null)}
+                    </Tabs.Panel>
+                )}
                 <Tabs.Panel value="history">
                     {activeTab === 'history' && (
                         <Suspense fallback={<LoaderModalShared />}>

@@ -23,7 +23,6 @@ import { NodeConfigurationService } from '../node-configuration.service';
 })
 export class NodePluginsProcessor extends WorkerHost {
     private readonly logger = new Logger(NodePluginsProcessor.name);
-    private readonly CONCURRENCY: number;
 
     constructor(
         private readonly axios: AxiosService,
@@ -32,7 +31,6 @@ export class NodePluginsProcessor extends WorkerHost {
         private readonly configurations: NodeConfigurationService,
     ) {
         super();
-        this.CONCURRENCY = 20;
     }
 
     async process(job: Job) {

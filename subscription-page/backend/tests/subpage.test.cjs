@@ -235,7 +235,7 @@ test('navigation rejects executable URL schemes and control-character bypasses w
     const {isSafeNavigationUrl}=load(path.join(__dirname,'../../frontend/src/shared/utils/safe-navigation.ts'));
     for (const value of ['javascript:alert(1)',' JAVASCRIPT:alert(1)','java\nscript:alert(1)',
         'java\tscript:alert(1)','data:text/html,<script>alert(1)</script>','file:///etc/passwd',
-        'vbscript:msgbox(1)','blob:https://example.com/id','about:blank','','http://[invalid']) {
+        'vbscript:msgbox(1)','blob:https://example.com/id','about:blank','','http://[invalid','/a\x7fb','/a\x00b','/a\x1fb']) {
         assert.equal(isSafeNavigationUrl(value),false,value);
     }
     for (const value of ['https://example.com/sub/token','/help','happ://add/https://example.com/sub/token',

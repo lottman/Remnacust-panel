@@ -23,9 +23,9 @@ function rehashManifest(provenance) {
 test('default retains the reviewed original builders and exact security override manifest', () => {
     const provenance = verifyDefaultEditorProvenance()
     assert.equal(provenance.dependencySecurityUpdates.goModSha256,
-        'c391e70e5923fa76caa3951724e09f77d6f159f402be04c1c79e3fa04ae72ce3')
+        '7a10f42013f23ffd11bfbee9fdf22b86727c1d9b94a1df7d7ce5fda7baa80bc8')
     assert.equal(provenance.dependencySecurityUpdates.goSumSha256,
-        '596414051fab86b545acf4f3e53b3ae214fd2230cf281875d6970d753354e103')
+        '460860980dcdc12ac90aafbfa7c71d14a1d8929727d20c8c22bd64910cad8017')
     for (const name of ['xray.default.schema.json', 'xray.default.schema.cn.json']) {
         const schema = JSON.parse(asset(name))
         assert.equal(schema.definitions.XrayDefaultXeraHTTPConfig, undefined)

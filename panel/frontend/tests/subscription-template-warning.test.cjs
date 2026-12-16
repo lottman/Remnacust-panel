@@ -176,33 +176,38 @@ test('saved server drafts and YAML retain their actual text as the recovery base
     assert.deepEqual(y.recoveries, [[yaml + 'rules: []\n', yaml + 'rules: []\n']]);
 });
 
-test('geofiles tab shows prerequisites before activation and preserves unsaved editor text', () => {
+test('geofiles require template opt-in and closing the active tab preserves unsaved code', () => {
     const saved = template();
     const h = harness(saved);
     const tabs = () => h.render().filter(element => element.type === 'Tab').map(element => element.props.value);
-    assert(tabs().includes('geofiles'));
+    const active = () => h.render().find(element => element.props?.keepMounted).props.value;
+    const hidden = () => {
+        assert(!tabs().includes('geofiles'));
+        assert(!h.render().some(element => element.props?.value === 'geofiles' || element.type === 'GeofilesPanel'));
+        assert.equal(active(), 'code');
+    };
+    hidden();
     h.edit('{"unsaved":"kept"}');
-    h.selectTab('geofiles');
-    assert.equal(h.render().find(element => element.type === 'TemplateGeofilesActivation').props.allowEnable, true);
-    assert(!h.render().some(element => element.type === 'GeofilesPanel'));
-    saved.geofilesEnabled = true;
-    assert(h.render().some(element => element.type === 'GeofilesPanel'));
     saved.geofilesEnabled = false;
-    assert(h.render().some(element => element.type === 'TemplateGeofilesActivation'));
-    h.selectTab('code');
+    hidden();
+    saved.geofilesEnabled = true;
+    assert(tabs().includes('geofiles'));
+    h.selectTab('geofiles');
+    assert(h.render().some(element => element.type === 'GeofilesPanel'));
+    assert(!h.render().some(element => element.type === 'TemplateGeofilesActivation'));
+    saved.geofilesEnabled = false;
+    hidden();
     assert.equal(h.render().find(element => element.type === 'CodeEditor').props.value, '{"unsaved":"kept"}');
     saved.geofilesEnabled = true;
+    assert.equal(active(), 'code');
     h.settings.data.geofilesSystemEnabled = false;
-    assert(!tabs().includes('geofiles'));
+    hidden();
     h.settings.data.geofilesSystemEnabled = true;
     h.settings.data.serveJsonAtBaseSubscription = false;
-    assert(tabs().includes('geofiles'));
-    h.selectTab('geofiles');
-    assert.equal(h.render().find(element => element.type === 'TemplateGeofilesActivation').props.allowEnable, false);
-    assert(!h.render().some(element => element.type === 'GeofilesPanel'));
+    hidden();
     h.settings.data.serveJsonAtBaseSubscription = true;
     h.settings.isSuccess = false;
-    assert(!tabs().includes('geofiles'));
+    hidden();
     assert.equal(h.render().find(element => element.type === 'CodeEditor').props.value, '{"unsaved":"kept"}');
 });
 

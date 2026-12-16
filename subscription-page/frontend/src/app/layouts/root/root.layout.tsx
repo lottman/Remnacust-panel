@@ -4,7 +4,7 @@ import {
 } from '@remnawave/subscription-page-types'
 import { GetSubscriptionInfoByShortUuidCommand } from '@remnawave/backend-contract'
 import { Outlet } from 'react-router'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import consola from 'consola/browser'
 import { ofetch } from 'ofetch'
 
@@ -26,39 +26,26 @@ export function RootLayout() {
     const { subscription } = useSubscriptionInfoStoreInfo()
     const isConfigLoaded = useIsConfigLoaded()
     const [failed, setFailed] = useState(false)
-    const payloadProcessed = useRef(false)
+    const [initialSubscription] = useState(() => {
+        const payload = document.getElementById('sbpg')?.dataset.panel
+        if (!payload) return null
+        try {
+            const data = decodePanelData(payload) as GetSubscriptionInfoByShortUuidCommand.Response
+            const response = data?.response
+            return response && typeof response === 'object' && !Array.isArray(response)
+                ? response
+                : null
+        } catch {
+            return null
+        }
+    })
 
     useEffect(() => {
+        document.getElementById('sbpg')?.remove()
+        if (!initialSubscription) return
+
+        subscriptionActions.setSubscriptionInfo({ subscription: initialSubscription })
         const controller = new AbortController()
-        const subPageDiv = document.getElementById('sbpg')
-
-        if (subPageDiv) {
-            const subscriptionUrl = subPageDiv.dataset.panel
-
-            if (subscriptionUrl) {
-                try {
-                    const subscription = decodePanelData(subscriptionUrl) as GetSubscriptionInfoByShortUuidCommand.Response
-
-                    if (!subscription?.response || typeof subscription.response !== 'object') {
-                        throw new Error('Invalid subscription data')
-                    }
-
-                    subscriptionActions.setSubscriptionInfo({
-                        subscription: subscription.response
-                    })
-                    payloadProcessed.current = true
-                } catch (error) {
-                    consola.log(error)
-                    setFailed(true)
-                } finally {
-                    subPageDiv.remove()
-                }
-            } else {
-                setFailed(true)
-            }
-        } else if (!payloadProcessed.current) {
-            setFailed(true)
-        }
 
         const fetchConfig = async () => {
             try {
@@ -72,27 +59,30 @@ export function RootLayout() {
                     }
                 )
 
+                if (controller.signal.aborted) return
                 const parsedConfig =
                     await SubscriptionPageRawConfigSchema.safeParseAsync(tempConfig)
 
+                if (controller.signal.aborted) return
                 if (!parsedConfig.success) {
-                    consola.error('Failed to parse app config:', parsedConfig.error)
+                    consola.error('Failed to parse app config')
                     setFailed(true)
                     return
                 }
 
                 configActions.setConfig(parsedConfig.data)
-            } catch (error) {
-                consola.error('Failed to fetch app config:', error)
-                if (!controller.signal.aborted) setFailed(true)
+            } catch {
+                if (controller.signal.aborted) return
+                consola.error('Failed to fetch app config')
+                setFailed(true)
             }
         }
 
         fetchConfig()
         return () => controller.abort()
-    }, [])
+    }, [configActions, initialSubscription, subscriptionActions])
 
-    if (failed) return <ErrorPageComponent />
+    if (!initialSubscription || failed) return <ErrorPageComponent />
     if (!isConfigLoaded || !subscription) {
         return (
             <div className={classes.root}>

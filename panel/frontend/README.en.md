@@ -2,7 +2,7 @@
 
 # Remnacust Frontend
 
-Source for the panel **1.1.7.157** UI. It is included in the prebuilt panel image; a VPS deployment does not need a separate development server. See [installation, resources and ports](../README.en.md).
+Source for the panel **1.1.7.158** UI. It is included in the prebuilt panel image; a VPS deployment does not need a separate development server. See [installation, resources and ports](../README.en.md).
 
 ## Install ready components
 
@@ -46,7 +46,7 @@ The test command targets Linux. Use the [Docker build from the repository root](
 
 ## Editor and documentation
 
-The current source includes Core/WASM **1.1.24**, Xray v26.11.9. Check editor assets with:
+The current source includes Core/WASM **1.1.25**, Xray v26.11.9. Check editor assets with:
 
 ```bash
 node verify-editor-assets.mjs

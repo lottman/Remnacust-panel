@@ -20,18 +20,14 @@ const uuidSchema = z.uuid();
 
 export async function migrateScopes(prisma: PrismaClient) {
     const allTokens = await prisma.apiTokens.findMany();
-    if (allTokens.length > 0) {
-        for (const token of allTokens) {
-            const uuid = uuidSchema.safeParse(token.uuid);
-            if (!uuid.success) {
-                consola.warn(
-                    `Invalid UUID for API token "${token.name}": ${token.uuid}. Deleting token...`,
-                );
+    for (const token of allTokens) {
+        const uuid = uuidSchema.safeParse(token.uuid);
+        if (!uuid.success) {
+            consola.warn('Deleting an API token with an invalid UUID.');
 
-                await prisma.apiTokens.delete({
-                    where: { uuid: token.uuid },
-                });
-            }
+            await prisma.apiTokens.delete({
+                where: { uuid: token.uuid },
+            });
         }
     }
 
@@ -55,8 +51,6 @@ export async function migrateScopes(prisma: PrismaClient) {
             where: { uuid: token.uuid },
             data: { scopes: migratedScopes },
         });
-
-        consola.info(`Migrated legacy scopes for API token "${token.name}"`);
     }
 
     consola.success(`Migrated legacy scopes on ${tokens.length} API token(s)`);

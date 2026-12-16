@@ -34,10 +34,10 @@ The bundle for this panel version. Components use separate version numbers; publ
 
 | Component | Bundle version |
 | --- | --- |
-| Panel and subscription website | [1.1.7.157](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.157) |
-| Installer / Docker bundle | [1.2.207](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.207) |
-| Node agent | [1.1.44](https://github.com/lottman/Remnacust-node/releases/tag/v1.1.44) |
-| Core / editor validator | [1.1.24](https://github.com/lottman/Remnacust-core/releases/tag/v1.1.24), Xray v26.11.9 |
+| Panel and subscription website | [1.1.7.158](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.158) |
+| Installer / Docker bundle | [1.2.208](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.208) |
+| Node agent | [1.1.45](https://github.com/lottman/Remnacust-node/releases/tag/v1.1.45) |
+| Core / editor validator | [1.1.25](https://github.com/lottman/Remnacust-core/releases/tag/v1.1.25), Xray v26.11.9 |
 
 Use a matching bundle. Updating the panel does not automatically update remote Node, managed Core or the Linux kernel. Advanced limits depend on confirmed Node/Core capabilities, not just the displayed version. [Compatibility](docs/COMPATIBILITY.md).
 
@@ -57,7 +57,7 @@ When sharing a server, leave headroom for all components. Panel/node requirement
 
 | Software | Requirement |
 | --- | --- |
-| Installer 1.2.207 OS | Ubuntu 22.04 / 24.04 / 26.04 LTS and Debian 12 / 13; Linux amd64 or arm64 |
+| Installer 1.2.208 OS | Ubuntu 22.04 / 24.04 / 26.04 LTS and Debian 12 / 13; Linux amd64 or arm64 |
 | Containers | Docker Engine with a current Docker Compose v2 plugin; legacy `docker-compose` v1 is unsupported |
 | PostgreSQL | For a new installation, use a supported major version with current fixes; this repository's Compose files use 19.0. See [database compatibility](docs/DATABASE-COMPATIBILITY.md) for the validation scope |
 | Prebuilt-image installation | Root, APT and GitHub/GHCR access, working DNS; no host Node.js or Go needed |

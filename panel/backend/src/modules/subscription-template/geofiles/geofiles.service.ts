@@ -91,7 +91,7 @@ export class GeofilesService {
         'geofiles',
     );
     private active = 0;
-    private compiling = 0;
+    private compilingCount = 0;
     private readonly compiled = new Map<
         string,
         { rules: DatRules; bytes: number; records: number }
@@ -102,8 +102,16 @@ export class GeofilesService {
     private readonly bundled = new Map<string, Buffer>();
     private readonly bundlingByKey = new Map<string, Promise<Buffer>>();
     private readonly bundleQueue = new BoundedWorkQueue(2, 32);
-    private bundling = 0;
+    private bundlingCount = 0;
     private readonly defaultBase: string;
+    get compiling(): number {
+        return this.compilingCount;
+    }
+
+    get bundling(): number {
+        return this.bundlingCount;
+    }
+
     private get base(): string {
         return requestGeofileBase(this.defaultBase);
     }
@@ -296,7 +304,7 @@ export class GeofilesService {
                 selections.push(selection);
             }
             const bundle =
-                /\/geofiles\/([a-f0-9]{34})\/(?:bundles\/([A-Za-z0-9_-]{1,2732})\/)?bundle-([a-f0-9]{64})\.dat(?:\.sha256)?$/.exec(
+                /\/geofiles\/([a-f0-9]{34})\/(?:bundles\/([A-Za-z0-9_-]{1,2732})\/)?bundle-([a-f0-9]{64})\.dat(?:\/[A-Za-z0-9_%-]{1,106}-geo(?:ip|site)\.dat)?(?:\.sha256)?$/.exec(
                     url.pathname,
                 );
             if (!bundle) continue;
@@ -503,7 +511,7 @@ export class GeofilesService {
         const pending = this.bundlingByKey.get(key);
         if (pending) return pending;
         const submitted = this.bundleQueue.submit(async () => {
-            this.bundling++;
+            this.bundlingCount++;
             try {
                 const sources = [];
                 for (const file of files)
@@ -530,7 +538,7 @@ export class GeofilesService {
                 }
                 return data;
             } finally {
-                this.bundling--;
+                this.bundlingCount--;
             }
         });
         if (!submitted) throw new ServiceUnavailableException('geofile-busy');
@@ -577,7 +585,7 @@ export class GeofilesService {
 
     public async bundle(id: string, filename: string, selection: unknown): Promise<Buffer> {
         try {
-            const match = /^bundle-([a-f0-9]{64})\.dat(?:\.sha256)?$/.exec(filename);
+            const match = /^bundle-([a-f0-9]{64})\.dat(?:\/[A-Za-z0-9_%-]{1,106}-geo(?:ip|site)\.dat)?(?:\.sha256)?$/.exec(filename);
             if (
                 !ID.test(id) ||
                 !match ||
@@ -694,7 +702,7 @@ export class GeofilesService {
         const pending = this.compilingByKey.get(key);
         if (pending) return pending;
         const submitted = this.compileQueue.submit(async () => {
-            this.compiling++;
+            this.compilingCount++;
             try {
                 const rules = compileDat(
                     await this.readActive(file),
@@ -735,7 +743,7 @@ export class GeofilesService {
                 }
                 return rules;
             } finally {
-                this.compiling--;
+                this.compilingCount--;
             }
         });
         if (!submitted) throw new ServiceUnavailableException('geofile-busy');
@@ -1084,7 +1092,7 @@ export class GeofilesService {
             return;
         }
         const submitted = this.compileQueue.submit(async () => {
-            this.compiling++;
+            this.compilingCount++;
             try {
                 const result = await validateDatReferencesAsync(
                     await this.readActive(file),
@@ -1096,7 +1104,7 @@ export class GeofilesService {
                 this.validated.set(key, result);
                 return result;
             } finally {
-                this.compiling--;
+                this.compilingCount--;
             }
         });
         if (!submitted) throw new ServiceUnavailableException('geofile-busy');

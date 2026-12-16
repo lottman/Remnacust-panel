@@ -14,7 +14,7 @@ import { SnippetEntity } from '../entities/snippet.entity';
 export class SnippetsRepository implements ICrudWithName<SnippetEntity> {
     constructor(
         private readonly prisma: TransactionHost<TransactionalAdapterPrisma>,
-        private readonly qb: TxKyselyService,
+        _qb: TxKyselyService,
         private readonly snippetsConverter: SnippetsConverter,
     ) {}
 

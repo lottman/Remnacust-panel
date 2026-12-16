@@ -2,7 +2,7 @@ import type { ISRRContext } from '../interfaces';
 
 import { Request, Response, NextFunction } from 'express';
 
-import { Injectable, NestMiddleware, Logger } from '@nestjs/common';
+import { Injectable, NestMiddleware } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
 import { JwtService } from '@nestjs/jwt';
 
@@ -30,8 +30,6 @@ import { ResponseRulesMatcherService } from '../services/response-rules-matcher.
 
 @Injectable()
 export class ResponseRulesMiddleware implements NestMiddleware {
-    private readonly logger = new Logger(ResponseRulesMiddleware.name);
-
     constructor(
         private readonly queryBus: QueryBus,
         private readonly matcher: ResponseRulesMatcherService,

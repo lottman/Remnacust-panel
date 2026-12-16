@@ -49,7 +49,7 @@ export class NodesService {
         private readonly eventEmitter: EventEmitter2,
         private readonly nodesQueuesService: NodesQueuesService,
         private readonly queryBus: QueryBus,
-        private readonly commandBus: CommandBus,
+        _commandBus: CommandBus,
         private readonly nodesSystemCacheService: NodesSystemCacheService,
         private readonly routeRegistry?: NodeRouteRegistryService,
     ) {}

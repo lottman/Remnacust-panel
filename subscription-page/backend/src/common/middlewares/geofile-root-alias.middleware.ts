@@ -6,7 +6,7 @@ export function geofileRootAlias(customPrefix = '') {
         if (
             prefix &&
             (req.method === 'GET' || req.method === 'HEAD') &&
-            /^\/geofiles\/[a-f0-9]{34}\/(?:bundles\/[A-Za-z0-9_-]{1,2732}\/)?[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(
+            /^\/geofiles\/[a-f0-9]{34}\/(?:bundles\/[A-Za-z0-9_-]{1,2732}\/)?[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_%-]{1,106}-geo(?:ip|site)\.dat(?:\.sha256)?)?$/.test(
                 req.url.split('?', 1)[0],
             )
         )

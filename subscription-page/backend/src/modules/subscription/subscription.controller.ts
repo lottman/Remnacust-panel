@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 
-import { Get, Controller, Res, Req, Param, Logger } from '@nestjs/common';
+import { Get, Controller, Res, Req, Param } from '@nestjs/common';
 
 import {
     REQUEST_TEMPLATE_TYPE_VALUES,
@@ -17,8 +17,6 @@ import { SubscriptionService } from './subscription.service';
 
 @Controller()
 export class SubscriptionController {
-    private readonly logger = new Logger(SubscriptionController.name);
-
     constructor(
         private readonly subscriptionService: SubscriptionService,
         private readonly webpageService: WebpageService,

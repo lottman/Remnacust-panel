@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 
-import { Injectable, NestMiddleware, Logger } from '@nestjs/common';
+import { Injectable, NestMiddleware } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
 
 import { RemnawaveSettingsEntity } from '@modules/remnawave-settings/entities';
@@ -8,7 +8,6 @@ import { GetCachedRemnawaveSettingsQuery } from '@modules/remnawave-settings/que
 
 @Injectable()
 export class InjectRemnawaveSettingsMiddleware implements NestMiddleware {
-    private readonly logger = new Logger(InjectRemnawaveSettingsMiddleware.name);
     constructor(private readonly queryBus: QueryBus) {}
 
     async use(

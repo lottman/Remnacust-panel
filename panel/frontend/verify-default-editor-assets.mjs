@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex')
-const manifestSha256 = '0d1e71039189323d02b5a623a2c7bea9584c565fafd5e4f2b0baec7ee0ae4df2'
+const manifestSha256 = 'bf96bfb393d54ae2dc1e151a117159fd15b1e1ca4f17699a433dad160edbd1ac'
 const reviewedAssets = {
-    'default.wasm': '110c08f8eb717235d8f23b850905d796394bae252a416997c1de395aca728eb8',
+    'default.wasm': '47fc0deda283630849a0a9ccd0b7b6e1123a09d05cdadf8ff7686f546dc416a4',
     'xray.default.schema.json': 'a8ece617e6af9fdf4a46adfabad8c299c4b3b40eb5b5e9c504cf668db1d105f9',
     'xray.default.schema.cn.json': 'a8ece617e6af9fdf4a46adfabad8c299c4b3b40eb5b5e9c504cf668db1d105f9'
 }

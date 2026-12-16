@@ -341,6 +341,9 @@ export class RenderTemplatesService {
             // Use the resolved credential identity, never an unregistered request HWID.
             params.user.vlessUuid ?? '',
             output.sourceRevision,
+            Object.entries(configuredHeaders)
+                .reverse()
+                .find(([key]) => key.toLowerCase() === 'profile-title')?.[1] ?? params.profileTitle,
         );
         if (routing)
             params.srrContext.headersToApply = {

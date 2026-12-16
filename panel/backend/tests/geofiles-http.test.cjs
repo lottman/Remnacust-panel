@@ -368,6 +368,26 @@ test('real HTTP binary upload, admin-only roles, public byte stream and in-use d
         );
         const bundleUrl = new URL(profile.Geoipurl);
         const bundlePath = bundleUrl.pathname + bundleUrl.search;
+        const { stabilizeRoutingProfile } = load(path.join(root, 'stabilize-routing-profile.ts'));
+        const named = await stabilizeRoutingProfile(routing, 1, async () => 123, '', undefined, 'ЭРА');
+        const namedUrl = new URL(JSON.parse(Buffer.from(named.split('/onadd/')[1], 'base64')).Geoipurl);
+        const label = encodeURIComponent('ЭРА-geoip.dat');
+        assert.equal(namedUrl.pathname, bundleUrl.pathname + '/' + label);
+        assert.equal(namedUrl.search, bundleUrl.search);
+        for (const origin of [base + '/api/sub', proxyBase]) {
+            const response = await fetch(origin + namedUrl.pathname + namedUrl.search);
+            assert.equal(response.status, 200);
+            assert(response.headers.get('content-disposition').includes("filename*=UTF-8''" + label));
+            const expected = require('node:crypto').createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex');
+            for (const path of [namedUrl.pathname + '.sha256' + namedUrl.search, namedUrl.pathname + namedUrl.search + '.sha256']) {
+                const sha = await fetch(origin + path);
+                assert.equal(sha.status, 200);
+                assert.equal(await sha.text(), expected);
+            }
+            for (const name of ['bad%0d%0aHeader-geoip.dat', '..%2fother-geoip.dat', 'bad.exe', 'a'.repeat(130) + '-geoip.dat']) {
+                assert.equal((await fetch(origin + bundleUrl.pathname + '/' + name)).status, 404);
+            }
+        }
         const directBundle = await fetch(base + '/api/sub' + bundlePath);
         assert.equal(directBundle.status, 200);
         assert.match(directBundle.headers.get('content-disposition'), /\.dat"$/);

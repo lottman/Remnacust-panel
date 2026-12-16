@@ -6,7 +6,7 @@
   "sourceArchiveSha256": "eab6fad20dfabc862c2537552e136e195de93d166c9a0bab72e408b4295eb7dc",
   "configurationSourceSha256": "01666deb53beae1df9df9fccbca8e807dc7405996cc8a368c1be6713c26e7cba",
   "dependencySecurityUpdates": {
-    "manifestSha256": "0d1e71039189323d02b5a623a2c7bea9584c565fafd5e4f2b0baec7ee0ae4df2",
+    "manifestSha256": "bf96bfb393d54ae2dc1e151a117159fd15b1e1ca4f17699a433dad160edbd1ac",
     "schemaVersion": 1,
     "policy": "official-baseline-with-security-dependency-updates",
     "upstreamVersion": "v26.11.9",
@@ -18,17 +18,17 @@
     "configurationSourceSha256": "01666deb53beae1df9df9fccbca8e807dc7405996cc8a368c1be6713c26e7cba",
     "originalGoModSha256": "05b5ec4430acb5898c9c95e3886a41b4399a4e05d605165833498432baa4ade9",
     "originalGoSumSha256": "d36f2d9ff1786fd06aa382b718375a4d50336d4d50ebcb4573110a4c1eae25fc",
-    "goModSha256": "c391e70e5923fa76caa3951724e09f77d6f159f402be04c1c79e3fa04ae72ce3",
-    "goSumSha256": "596414051fab86b545acf4f3e53b3ae214fd2230cf281875d6970d753354e103",
-    "reviewedAt": "2026-12-12",
+    "goModSha256": "7a10f42013f23ffd11bfbee9fdf22b86727c1d9b94a1df7d7ce5fda7baa80bc8",
+    "goSumSha256": "460860980dcdc12ac90aafbfa7c71d14a1d8929727d20c8c22bd64910cad8017",
+    "reviewedAt": "2026-12-16",
     "goVersion": "go1.27.5",
-    "govulncheckVersion": "v1.9.0",
+    "govulncheckVersion": "v1.11.0",
     "dependencyOverrides": [
       {
         "module": "github.com/klauspost/compress",
         "previousVersion": "v1.20.1",
-        "version": "v1.20.4",
-        "source": "https://github.com/klauspost/compress/releases/tag/v1.20.4",
+        "version": "v1.21.0",
+        "source": "https://github.com/klauspost/compress/releases/tag/v1.21.0",
         "reports": [
           "https://pkg.go.dev/vuln/GO-2026-6865",
           "https://github.com/klauspost/compress/security/advisories/GHSA-fpmh-frq8-7rj8"
@@ -37,8 +37,8 @@
       {
         "module": "golang.org/x/crypto",
         "previousVersion": "v0.58.0",
-        "version": "v0.61.0",
-        "source": "https://go.googlesource.com/crypto/+/refs/tags/v0.61.0",
+        "version": "v0.62.0",
+        "source": "https://go.googlesource.com/crypto/+/refs/tags/v0.62.0",
         "reports": [
           "https://pkg.go.dev/vuln/GO-2026-5932"
         ]
@@ -51,6 +51,20 @@
         "reports": [
           "https://pkg.go.dev/vuln/GO-2026-6278",
           "https://github.com/advisories/GHSA-w67g-5rqw-f597"
+        ]
+      },
+      {
+        "module": "github.com/pion/dtls/v3",
+        "previousVersion": "v3.1.5",
+        "version": "v3.1.16",
+        "source": "https://github.com/pion/dtls/releases/tag/v3.1.16",
+        "reports": [
+          "https://pkg.go.dev/vuln/GO-2026-7069",
+          "https://pkg.go.dev/vuln/GO-2026-7068",
+          "https://pkg.go.dev/vuln/GO-2026-7066",
+          "https://pkg.go.dev/vuln/GO-2026-7057",
+          "https://pkg.go.dev/vuln/GO-2026-7056",
+          "https://pkg.go.dev/vuln/GO-2026-7040"
         ]
       }
     ],
@@ -88,14 +102,14 @@
       {
         "module": "golang.org/x/crypto/x509roots/fallback",
         "previousVersion": "v0.0.0-20261020153306-9f2b28d4331a",
-        "version": "v0.0.0-20261211175646-6ecee1051c3c",
-        "source": "https://go.googlesource.com/crypto/+/6ecee1051c3c"
+        "version": "v0.0.0-20261215175312-e3d827ec6894",
+        "source": "https://go.googlesource.com/crypto/+/e3d827ec6894"
       },
       {
         "module": "golang.org/x/exp",
         "previousVersion": "v0.0.0-20240506185415-9bf2ced13842",
-        "version": "v0.0.0-20261211212107-2c960c75c82f",
-        "source": "https://go.googlesource.com/exp/+/2c960c75c82f"
+        "version": "v0.0.0-20261214193729-c46b427933ef",
+        "source": "https://go.googlesource.com/exp/+/c46b427933ef"
       },
       {
         "module": "golang.org/x/net",
@@ -121,6 +135,13 @@
         "version": "v0.0.0-20260921155816-b14227669459",
         "source": "https://github.com/googleapis/go-genproto/commit/b14227669459"
       }
+    ],
+    "additionalIndirectModules": [
+      {
+        "module": "github.com/pion/transport/v5",
+        "version": "v5.0.0",
+        "source": "https://github.com/pion/transport/releases/tag/v5.0.0"
+      }
     ]
   },
   "validatorWrapperSha256": "052bccd0352f4b327a87a7c14fa0361d0ba7e252502551a1df938169f8a61600",
@@ -135,7 +156,7 @@
     "transport/internet/system_listener.go"
   ],
   "files": {
-    "default.wasm": "110c08f8eb717235d8f23b850905d796394bae252a416997c1de395aca728eb8",
+    "default.wasm": "47fc0deda283630849a0a9ccd0b7b6e1123a09d05cdadf8ff7686f546dc416a4",
     "xray.default.schema.json": "a8ece617e6af9fdf4a46adfabad8c299c4b3b40eb5b5e9c504cf668db1d105f9",
     "xray.default.schema.cn.json": "a8ece617e6af9fdf4a46adfabad8c299c4b3b40eb5b5e9c504cf668db1d105f9"
   }

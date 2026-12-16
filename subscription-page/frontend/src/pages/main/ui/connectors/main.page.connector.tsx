@@ -1,6 +1,5 @@
 import { TSubscriptionPagePlatformKey } from '@remnawave/subscription-page-types'
 import { useMediaQuery, useOs } from '@mantine/hooks'
-import { useEffect, useState } from 'react'
 
 import { useSubscriptionInfoStoreInfo } from '@entities/subscription-info-store'
 import { useAppConfig, useIsConfigLoaded } from '@entities/app-config-store'
@@ -36,13 +35,7 @@ export const MainPageConnector = () => {
         getInitialValueInEffect: false
     })
 
-    const [isMediaQueryReady, setIsMediaQueryReady] = useState(false)
-
-    useEffect(() => {
-        setIsMediaQueryReady(true)
-    }, [isMobile])
-
-    if (!isConfigLoaded || !subscription || !config || !isMediaQueryReady)
+    if (!isConfigLoaded || !subscription || !config)
         return <LoadingScreen height="100vh" />
 
     return <MainPageComponent isMobile={isMobile} platform={osToPlatform(os)} />

@@ -15,7 +15,7 @@ import { subscriptionDomainRequestHeaders } from '../../common/utils/subscriptio
 export class GeofilesController {
     constructor(private readonly axios: AxiosService) {}
 
-    @Get(':id/bundles/:selection/:filename')
+    @Get([':id/bundles/:selection/:filename', ':id/bundles/:selection/:filename/:downloadName'])
     async bundleDownload(
         @Param('id') id: string,
         @Param('filename') filename: string,
@@ -23,12 +23,13 @@ export class GeofilesController {
         @Req() request: Request,
         @Res() response: Response,
         @Query('revision') revision?: string,
+        @Param('downloadName') downloadName?: string,
     ) {
         if (!filename.startsWith('bundle-')) throw new NotFoundException();
-        return this.download(id, filename, selection, request, response, revision);
+        return this.download(id, filename, selection, request, response, revision, downloadName);
     }
 
-    @Get(':id/:filename')
+    @Get([':id/:filename', ':id/:filename/:downloadName'])
     async download(
         @Param('id') id: string,
         @Param('filename') filename: string,
@@ -36,7 +37,24 @@ export class GeofilesController {
         @Req() request: Request,
         @Res() response: Response,
         @Query('revision') revision?: string,
+        @Param('downloadName') downloadName?: string,
     ) {
+        let disposition: string | undefined;
+        if (downloadName !== undefined) {
+            if (
+                !/^(?:latest|(?:bundle-)?[a-f0-9]{64})\.dat$/.test(filename) ||
+                typeof downloadName !== 'string' ||
+                downloadName.length > 128 ||
+                !/^[\p{L}\p{M}\p{N}\p{So}_-]+-geo(?:ip|site)\.dat(?:\.sha256)?$/u.test(downloadName)
+            ) throw new NotFoundException();
+            if (downloadName.endsWith('.sha256')) filename += '.sha256';
+            const suffix = filename.endsWith('.sha256') ||
+                (typeof revision === 'string' && revision.endsWith('.sha256')) ? '.sha256' : '';
+            const name = downloadName.replace(/\.sha256$/, '') + suffix;
+            const ascii = name.replace(/[^A-Za-z0-9_.-]+/g, '_');
+            disposition = "attachment; filename*=UTF-8''" + encodeURIComponent(name) +
+                '; filename="' + ascii + '"';
+        }
         if (
             typeof revision === 'string' &&
             revision.endsWith('.sha256') &&
@@ -109,7 +127,7 @@ export class GeofilesController {
                     ? 'text/plain; charset=utf-8'
                     : 'application/octet-stream',
                 'Content-Length': String(size),
-                'Content-Disposition': `attachment; filename="${filename}"`,
+                'Content-Disposition': disposition ?? `attachment; filename="${filename}"`,
                 'Cache-Control': /^[a-f0-9]{64}\./.test(filename)
                     ? 'public, max-age=31536000, immutable'
                     : 'public, max-age=0, must-revalidate',

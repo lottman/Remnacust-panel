@@ -125,7 +125,7 @@ export const SubscriptionHwidSettingsWidget = (props: IProps) => {
                             rel="noopener noreferrer"
                             size="md"
                             target="_blank"
-                            to="https://docs.rw/docs/features/hwid-device-limit"
+                            to="/dashboard/documentation/panel?article=devices"
                             variant="light"
                             w="fit-content"
                         >

@@ -9,6 +9,31 @@ const { renderToStaticMarkup } = require('react-dom/server')
 const { MemoryRouter } = require('react-router')
 const { MantineProvider } = require('@mantine/core')
 
+test('panel help links lead to bundled articles in every language', () => {
+    const root = path.join(__dirname, '../src')
+    const destinations = {
+        'subscription-hwid-settings.widget.tsx': 'devices',
+        'device-tag-settings-card.tsx': 'devices',
+        'bulk-device-tag-settings-card.tsx': 'devices',
+        'bulk-many-device-tag-settings-card.tsx': 'devices',
+        'node-plugin-editor-page.component.tsx': 'node-plugins',
+        'features/ui/dashboard/node-plugins/header-action-buttons/header-action-buttons.feature.tsx': 'node-plugins',
+        'base-settings-block.component.tsx': 'subscription-page'
+    }
+    const files = fs.readdirSync(root, { recursive: true }).map(name => name.replaceAll('\\', '/'))
+    for (const [suffix, article] of Object.entries(destinations)) {
+        const file = files.find(name => name === suffix || name.endsWith('/' + suffix))
+        assert.ok(file, suffix)
+        const source = fs.readFileSync(path.join(root, file), 'utf8')
+        assert.ok(source.includes('/dashboard/documentation/panel?article=' + article), file)
+        assert.ok(!source.includes('https://docs.rw/'), file)
+        for (const language of ['ru', 'en', 'fa', 'zh']) {
+            const guide = require('../public/documentation/guide-' + language + '.json')
+            assert.ok(guide.some(entry => entry.id === article && entry.sections.length), article)
+        }
+    }
+})
+
 function load() {
     const exports = {}
     const source = fs.readFileSync(path.join(__dirname, '../src/pages/dashboard/documentation/documentation-shell.tsx'), 'utf8')

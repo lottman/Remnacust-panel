@@ -79,7 +79,7 @@ export function BaseSettingsBlockComponent({ form }: IProps) {
                                         <ActionIcon
                                             color="gray"
                                             component="a"
-                                            href="https://docs.rw/docs/install/subscription-page/display-raw-keys"
+                                            href="/dashboard/documentation/panel?article=subscription-page"
                                             onClick={(e) => e.stopPropagation()}
                                             rel="noopener noreferrer"
                                             size="xs"

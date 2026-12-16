@@ -29,7 +29,7 @@ export const NodePluginsHeaderActionButtonsFeature = () => {
             <ActionIcon
                 color="lime"
                 component="a"
-                href="https://docs.rw/docs/learn/node-plugins"
+                href="/dashboard/documentation/panel?article=node-plugins"
                 size="input-md"
                 target="_blank"
                 variant="soft"

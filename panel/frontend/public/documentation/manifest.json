@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-12T21:23:53.783Z",
-  "backendVersion": "1.1.7.156",
+  "generatedAt": "2026-12-16T05:35:54.316Z",
+  "backendVersion": "1.1.7.157",
   "coreVersion": "1.1.24",
-  "nodeVersion": "1.1.43",
+  "nodeVersion": "1.1.44",
   "upstreamPanelVersion": "3.4.11",
   "upstreamBackendPatches": [
     {
@@ -79,5 +79,5 @@
   "apiTokenEndpoints": 221,
   "controls": 246,
   "sourceFiles": 3979,
-  "specSha256": "b643c9c3429acb7a713d0e394a8fac432fce36f978fa1f6966bc7118dd821925"
+  "specSha256": "fa76968e7f573eef22c80e329d3b0968d2aabd3658baffce9bcc12feb6618f84"
 }

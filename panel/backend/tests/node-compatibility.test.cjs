@@ -2413,6 +2413,21 @@ test('bulk profile delivery skips disabled control addresses and still applies i
     assert.equal(f.nodes[0].lastStatusMessage, '[NODE_CONTROL_DISABLED]');
 });
 
+test('startup sync protects native processes even when cached readiness is transiently false', async () => {
+    const f = pendingFixture();
+    f.failures.clear();
+    const health = f.axios.getNodeHealth;
+    f.axios.getNodeHealth = async (...args) => {
+        const status = await health(...args);
+        Object.assign(status.response, { nativePortPlansSupported: true, xrayInternalStatusCached: false });
+        return status;
+    };
+    await f.bulk.process({ name: 'start-profile', data: { profileUuid: 'profile', startup: true } });
+    await f.single.process({ data: { nodeUuid: 'ordinary', startup: true } });
+    assert.equal(f.starts.length, 3);
+    assert(f.starts.every(({ payload }) => payload.internals.requireLiveApply === true));
+});
+
 test('startup sync applies live on running native nodes and refreshes metrics without a gap', async () => {
     const f = pendingFixture();
     f.failures.clear();

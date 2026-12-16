@@ -476,6 +476,7 @@ test('external squad overrides cannot turn on the global geofile system', async 
     service.queryBus = {
         execute: async () => ({
             subscriptionSettings: {
+                geofilesSystemEnabled: true,
                 geofilesEnabled: true,
                 geofilesInlineRuleLimit: 1,
                 serveJsonAtBaseSubscription: true,
@@ -487,15 +488,18 @@ test('external squad overrides cannot turn on the global geofile system', async 
         }),
     };
     const settings = {
+        geofilesSystemEnabled: false,
         geofilesEnabled: false,
         geofilesInlineRuleLimit: 20000,
         serveJsonAtBaseSubscription: false,
     };
     const result = await service.applyMaybeExternalSquadOverrides(settings, 'external-squad');
+    assert.equal(result.subscriptionSettings.geofilesSystemEnabled, false);
     assert.equal(result.subscriptionSettings.geofilesEnabled, false);
     assert.equal(result.subscriptionSettings.geofilesInlineRuleLimit, 20000);
     assert.equal(result.subscriptionSettings.serveJsonAtBaseSubscription, true);
     assert.deepEqual(settings, {
+        geofilesSystemEnabled: false,
         geofilesEnabled: false,
         geofilesInlineRuleLimit: 20000,
         serveJsonAtBaseSubscription: false,

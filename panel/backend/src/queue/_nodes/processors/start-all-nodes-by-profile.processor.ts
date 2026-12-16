@@ -465,7 +465,6 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                             payload.startup === true &&
                             !payload.force &&
                             health.isAlive === true &&
-                            health.xrayInternalStatusCached === true &&
                             health.nativePortPlansSupported === true;
                         const startXrayResponse = await this.axios.startXray(
                             {

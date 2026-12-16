@@ -1,5 +1,51 @@
 const sections = [
     {
+        article: 'node-plugins',
+        id: 'node-plugins-blocker',
+        before: 'node-plugins-2',
+        translations: {
+            ru: {
+                title: "Проверка Torrent Blocker",
+                body: "Назначьте плагин ноде и синхронизируйте настройки. На ноде 1.1.44 распознавание протокола включается на управляемых входах. Поставьте правило блокировки перед общими правилами пропуска. Проверьте, что нода приняла настройки и отправляет отчёты. Зашифрованные соединения могут остаться нераспознанными."
+            },
+            en: {
+                title: "Checking Torrent Blocker",
+                body: "Assign the plugin to the node and synchronize. Node 1.1.44 enables protocol detection on managed inbounds. Place the blocking rule before broad allow rules. Verify that the node accepted the configuration and sends reports. Encrypted connections can go unrecognized."
+            },
+            fa: {
+                title: "بررسی Torrent Blocker",
+                body: "افزونه را به نود اختصاص دهید و همگام کنید. نود 1.1.44 تشخیص پروتکل را در ورودی‌های مدیریت‌شده فعال می‌کند. قانون مسدودسازی را پیش از قوانین عمومی مجاز قرار دهید. پذیرش تنظیمات و ارسال گزارش را بررسی کنید. ممکن است ارتباط رمزگذاری‌شده شناسایی نشود."
+            },
+            zh: {
+                title: "检查 Torrent Blocker",
+                body: "将插件分配给节点并同步。节点 1.1.44 会在托管入站上启用协议识别。请将阻止规则放在通用放行规则之前，确认节点已接受配置并发送报告。部分加密流量可能无法识别。"
+            }
+        }
+    },
+    {
+        article: 'subscription-page',
+        id: 'subscription-page-keys',
+        before: 'subscription-page-2',
+        translations: {
+            ru: {
+                title: "Ключи подключения",
+                body: "В основных настройках страницы включите показ ключей подключения, сохраните и проверьте страницу тестового пользователя. Каждый ключ даёт доступ к подключению. Скрытие ключа на странице не отзывает ранее скопированные данные."
+            },
+            en: {
+                title: "Connection keys",
+                body: "Enable connection keys in the page’s basic settings, save and open a test subscription. Anyone with a key can use it. Hiding keys on the page leaves previously copied keys valid."
+            },
+            fa: {
+                title: "کلیدهای اتصال",
+                body: "نمایش کلیدها را در تنظیمات اصلی صفحه فعال کنید، ذخیره کنید و اشتراک آزمایشی را باز کنید. هر دارندهٔ کلید می‌تواند از آن استفاده کند. مخفی کردن کلیدها موارد کپی‌شده را باطل نمی‌کند."
+            },
+            zh: {
+                title: "连接密钥",
+                body: "在页面基本设置中启用连接密钥显示，保存后打开测试订阅。任何持有密钥的人都可以使用该密钥。隐藏密钥后，以前复制的密钥仍然有效。"
+            }
+        }
+    },
+    {
         article: 'nodes',
         id: 'nodes-ip-status-editor',
         before: 'nodes-2',
@@ -167,19 +213,19 @@ const sections = [
         translations: {
             ru: {
                 title: 'Стандартные геофайлы и восстановление Happ',
-                body: 'Для автоматической доставки включите общий переключатель геофайлов и JSON на базовом адресе подписки, затем включите геофайлы в нужном шаблоне. Полные стандартные GeoSite и GeoIP остаются доступны вместе с категориями пользовательских файлов: обычные имена, включая CATEGORY-RU, сохраняются, а пользовательские категории получают отдельные имена.\n\nДля готовых стандартных наборов задайте интервал 48 часов и включите автообновление у файла. Интервал можно изменить. «Обновить сейчас» проверяет источник немедленно. Если SHA-256 не изменился, действующий файл не заменяется. После изменения содержимого сохраните шаблон при необходимости и обновите подписку в приложении.\n\nЕсли Happ после использования пользовательских файлов не находит стандартную категорию, обновите подписку. При включённом общем переключателе геофайлов и доступных полных стандартных наборах панель может восстановить стандартные файлы, в том числе после перезапуска панели. Явно заданные настройки Routing и собственные geodata остаются приоритетными. Ручные правила geosite:, geoip: и ext: сохраняются; переписывать их для восстановления стандартных наборов не требуется.'
+                body: 'При выключении общей системы панель перестаёт выдавать автоматические ссылки, включая стандартные GeoIP и GeoSite. Ручные geodata и Routing сохраняются. Чтобы отключить отдельный шаблон, откройте его вкладку геофайлов. Обновите подписку в приложении.\n\nДля автоматической доставки включите общий переключатель геофайлов и JSON на базовом адресе подписки, затем включите геофайлы в нужном шаблоне. Полные стандартные GeoSite и GeoIP остаются доступны вместе с категориями пользовательских файлов: обычные имена, включая CATEGORY-RU, сохраняются, а пользовательские категории получают отдельные имена.\n\nДля готовых стандартных наборов задайте интервал 48 часов и включите автообновление у файла. Интервал можно изменить. «Обновить сейчас» проверяет источник немедленно. Если SHA-256 не изменился, действующий файл не заменяется. После изменения содержимого сохраните шаблон при необходимости и обновите подписку в приложении.\n\nЕсли Happ после использования пользовательских файлов не находит стандартную категорию, обновите подписку. При включённом общем переключателе геофайлов и доступных полных стандартных наборах панель может восстановить стандартные файлы, в том числе после перезапуска панели. Явно заданные настройки Routing и собственные geodata остаются приоритетными. Ручные правила geosite:, geoip: и ext: сохраняются; переписывать их для восстановления стандартных наборов не требуется.'
             },
             en: {
                 title: 'Standard geofiles and Happ recovery',
-                body: 'For automatic delivery, enable the geofile master switch and JSON at the base subscription URL, then enable geofiles for the required template. Full standard GeoSite and GeoIP datasets remain available alongside custom categories: ordinary names, including CATEGORY-RU, are retained, and custom categories receive separate names.\n\nSet a 48-hour refresh interval and enable automatic updates for standard datasets. The interval can be changed per file. Update now checks the source immediately. If SHA-256 is unchanged, the active file is not replaced. After content changes, save the template if needed and refresh the subscription in the app.\n\nIf Happ cannot find a standard category after using custom files, refresh its subscription. With the geofile master switch enabled and full standard datasets available, the panel can restore the standard files, including after a panel restart. Explicit Routing settings and custom geodata retain priority. Manual geosite:, geoip: and ext: rules are preserved; restoring standard datasets does not require rewriting them.'
+                body: 'Turning off the global switch stops automatic links, including standard GeoIP and GeoSite. Manual geodata and Routing settings stay in place. You can also disable a template on its geofiles tab. Refresh the subscription in the app.\n\nFor automatic delivery, enable the geofile master switch and JSON at the base subscription URL, then enable geofiles for the required template. Full standard GeoSite and GeoIP datasets remain available alongside custom categories: ordinary names, including CATEGORY-RU, are retained, and custom categories receive separate names.\n\nSet a 48-hour refresh interval and enable automatic updates for standard datasets. The interval can be changed per file. Update now checks the source immediately. If SHA-256 is unchanged, the active file is not replaced. After content changes, save the template if needed and refresh the subscription in the app.\n\nIf Happ cannot find a standard category after using custom files, refresh its subscription. With the geofile master switch enabled and full standard datasets available, the panel can restore the standard files, including after a panel restart. Explicit Routing settings and custom geodata retain priority. Manual geosite:, geoip: and ext: rules are preserved; restoring standard datasets does not require rewriting them.'
             },
             fa: {
                 title: 'فایل‌های استاندارد و بازیابی Happ',
-                body: 'برای تحویل خودکار، کلید اصلی فایل‌های جغرافیایی و JSON در نشانی پایهٔ اشتراک را فعال کنید و سپس این قابلیت را در قالب موردنظر روشن کنید. مجموعه‌های کامل استاندارد GeoSite و GeoIP در کنار دسته‌های سفارشی در دسترس می‌مانند. نام‌های عادی، از جمله CATEGORY-RU، حفظ می‌شوند و دسته‌های سفارشی نام‌های جداگانه می‌گیرند.\n\nبرای مجموعه‌های استاندارد، فاصلهٔ ۴۸ ساعته را تنظیم و به‌روزرسانی خودکار فایل را فعال کنید. این فاصله برای هر فایل قابل تغییر است. «به‌روزرسانی اکنون» منبع را بی‌درنگ بررسی می‌کند. اگر SHA-256 تغییر نکرده باشد، فایل فعال جایگزین نمی‌شود. پس از تغییر محتوا، در صورت نیاز قالب را ذخیره و اشتراک را در برنامه تازه کنید.\n\nاگر Happ پس از استفاده از فایل سفارشی یک دستهٔ استاندارد را پیدا نمی‌کند، اشتراک را تازه کنید. با فعال بودن کلید اصلی فایل‌های جغرافیایی و وجود مجموعه‌های کامل استاندارد، پنل می‌تواند فایل‌های استاندارد را بازیابی کند؛ این کار پس از راه‌اندازی مجدد پنل نیز امکان‌پذیر است. تنظیم صریح Routing و geodata اختصاصی اولویت دارد. قواعد دستی geosite:، geoip: و ext: حفظ می‌شوند و برای بازیابی مجموعه‌های استاندارد نیازی به بازنویسی آن‌ها نیست.'
+                body: 'خاموش کردن کلید اصلی پیوندهای خودکار GeoIP و GeoSite را نیز متوقف می‌کند. تنظیمات دستی geodata و Routing حفظ می‌شوند. در زبانهٔ فایل‌های جغرافیایی می‌توانید یک قالب را غیرفعال کنید. اشتراک را در برنامه تازه کنید.\n\nبرای تحویل خودکار، کلید اصلی فایل‌های جغرافیایی و JSON در نشانی پایهٔ اشتراک را فعال کنید و سپس این قابلیت را در قالب موردنظر روشن کنید. مجموعه‌های کامل استاندارد GeoSite و GeoIP در کنار دسته‌های سفارشی در دسترس می‌مانند. نام‌های عادی، از جمله CATEGORY-RU، حفظ می‌شوند و دسته‌های سفارشی نام‌های جداگانه می‌گیرند.\n\nبرای مجموعه‌های استاندارد، فاصلهٔ ۴۸ ساعته را تنظیم و به‌روزرسانی خودکار فایل را فعال کنید. این فاصله برای هر فایل قابل تغییر است. «به‌روزرسانی اکنون» منبع را بی‌درنگ بررسی می‌کند. اگر SHA-256 تغییر نکرده باشد، فایل فعال جایگزین نمی‌شود. پس از تغییر محتوا، در صورت نیاز قالب را ذخیره و اشتراک را در برنامه تازه کنید.\n\nاگر Happ پس از استفاده از فایل سفارشی یک دستهٔ استاندارد را پیدا نمی‌کند، اشتراک را تازه کنید. با فعال بودن کلید اصلی فایل‌های جغرافیایی و وجود مجموعه‌های کامل استاندارد، پنل می‌تواند فایل‌های استاندارد را بازیابی کند؛ این کار پس از راه‌اندازی مجدد پنل نیز امکان‌پذیر است. تنظیم صریح Routing و geodata اختصاصی اولویت دارد. قواعد دستی geosite:، geoip: و ext: حفظ می‌شوند و برای بازیابی مجموعه‌های استاندارد نیازی به بازنویسی آن‌ها نیست.'
             },
             zh: {
                 title: '标准地理文件与 Happ 恢复',
-                body: '自动交付需要启用地理文件总开关和订阅基础地址的 JSON，再为所需模板启用地理文件。完整的标准 GeoSite 和 GeoIP 与自定义分类一同保留。CATEGORY-RU 等普通分类名仍然可用，自定义分类使用独立名称。\n\n可为标准数据集设置 48 小时的间隔并启用自动更新，也可以逐文件修改间隔。“立即更新”会马上检查来源；SHA-256 未变化时不会替换当前文件。内容变化后，如有需要请保存模板，再在应用中更新订阅。\n\n如果 Happ 使用自定义文件后找不到标准分类，请更新订阅。地理文件总开关已启用且完整标准数据集可用时，面板能够恢复标准文件，面板重启后也可恢复。显式 Routing 设置和自有 geodata 保持优先。手动 geosite:、geoip: 和 ext: 规则保持不变，恢复标准数据集无需改写这些规则。'
+                body: '关闭总开关后，面板停止提供自动下载链接，包括标准 GeoIP 和 GeoSite。手动配置的 geodata 和 Routing 仍会保留。也可以在模板的地理文件选项卡中单独关闭。请在应用中刷新订阅。\n\n自动交付需要启用地理文件总开关和订阅基础地址的 JSON，再为所需模板启用地理文件。完整的标准 GeoSite 和 GeoIP 与自定义分类一同保留。CATEGORY-RU 等普通分类名仍然可用，自定义分类使用独立名称。\n\n可为标准数据集设置 48 小时的间隔并启用自动更新，也可以逐文件修改间隔。“立即更新”会马上检查来源；SHA-256 未变化时不会替换当前文件。内容变化后，如有需要请保存模板，再在应用中更新订阅。\n\n如果 Happ 使用自定义文件后找不到标准分类，请更新订阅。地理文件总开关已启用且完整标准数据集可用时，面板能够恢复标准文件，面板重启后也可恢复。显式 Routing 设置和自有 geodata 保持优先。手动 geosite:、geoip: 和 ext: 规则保持不变，恢复标准数据集无需改写这些规则。'
             }
         }
     },

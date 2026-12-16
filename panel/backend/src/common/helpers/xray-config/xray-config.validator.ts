@@ -41,6 +41,7 @@ const ALLOWED_PROTOCOLS = new Set([
     'mixed',
     'masque',
     'shadowsocks',
+    'socks',
     'trojan',
     'tun',
     'tunnel',
@@ -502,6 +503,15 @@ export class XRayConfig {
         if (typeof inbound.protocol !== 'string' || !inbound.protocol.trim()) {
             throw new XrayConfigValidationError(
                 `Inbound "${inbound.tag ?? '?'}": field "protocol" is required.`,
+            );
+        }
+        if (
+            String(inbound.protocol) === 'socks' &&
+            inbound.listen !== '127.0.0.1' &&
+            inbound.listen !== '::1'
+        ) {
+            throw new XrayConfigValidationError(
+                `Inbound "${inbound.tag}": SOCKS requires a loopback listen address (127.0.0.1 or ::1).`,
             );
         }
         if (!ALLOWED_PROTOCOLS.has(inbound.protocol)) {

@@ -2,24 +2,24 @@
 
 # Remnacust Panel
 
-Release **Panel/Page 1.1.7.156** belongs to Installer bundle **1.2.201**, with Node **1.1.43** and Core/WASM **1.1.24**. [Release changes](../docs/releases/1.1.7.156.md). Installed servers require a separate update.
+Release **Panel/Page 1.1.7.157** belongs to Installer bundle **1.2.207**, with Node **1.1.44** and Core/WASM **1.1.24**. [Release changes](../docs/releases/1.1.7.157.md). Installed servers require a separate update.
 
 Manage users, nodes and subscriptions. Use the installer and prebuilt images on a VPS; the server does not need Node.js or Go build tools.
 
 | Stable component | Version |
 | --- | --- |
-| [Panel and subscription page](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.156) | 1.1.7.156 |
-| [Installer / bundle](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.201) | 1.2.201 |
-| [Node](https://github.com/lottman/Remnacust-node/releases/tag/v1.1.43) | 1.1.43 |
+| [Panel and subscription page](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.157) | 1.1.7.157 |
+| [Installer / bundle](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.207) | 1.2.207 |
+| [Node](https://github.com/lottman/Remnacust-node/releases/tag/v1.1.44) | 1.1.44 |
 | [Core / WASM](https://github.com/lottman/Remnacust-core/releases/tag/v1.1.24) | 1.1.24 |
 
-Management IPs use a compact list with toggles and a purple Panel badge on the first enabled address. Node 1.1.43 supports initial IPv4/IPv6 discovery and appending new IPs every 30 minutes. An explicit rescan removes only disappeared automatically discovered IPs; manual addresses, order and disabled states are preserved.
+Management IPs use a compact list with toggles and a purple Panel badge on the first enabled address. Node 1.1.44 supports initial IPv4/IPv6 discovery and appending new IPs every 30 minutes. An explicit rescan removes only disappeared automatically discovered IPs; manual addresses, order and disabled states are preserved.
 
 Standard geofiles can refresh every 48 hours with a configurable interval and Update now action. An unchanged SHA-256 keeps the active file. Standard categories remain available alongside custom categories; with the master switch enabled and full standard datasets available, refreshing a Happ subscription restores standard files while preserving explicit Routing/geodata. [Geofiles](../docs/GEOFILES.md) · [Nodes](../docs/NODE-COMPATIBILITY.md).
 
 ## Server and ports
 
-Installer 1.2.201 supports **Ubuntu 22.04/24.04/26.04 LTS and Debian 12/13**, Linux amd64/arm64.
+Installer 1.2.207 supports **Ubuntu 22.04/24.04/26.04 LTS and Debian 12/13**, Linux amd64/arm64.
 
 For a small panel, plan for 2 CPU cores, 2 GiB RAM and 20 GiB disk; 4 cores and 4 GiB RAM are recommended. Allow more space for database growth, logs and backups as load increases. Root access, a domain and access to package repositories and image downloads are required.
 

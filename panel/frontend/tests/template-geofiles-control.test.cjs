@@ -101,6 +101,17 @@ test('the editor offers activation for a disabled template and preserves its dra
     assert.equal(f.changes[0][1].draftContent, template.draftContent);
 });
 
+test('an active template can be disabled from the editor even when activation is unavailable', () => {
+    for (const allowEnable of [false, true]) {
+        const f = fixture();
+        const view = elements(f.TemplateGeofilesActivation({ template: { uuid: 'a', geofilesEnabled: true }, allowEnable }));
+        const action = view.find(value => value.type === 'Button');
+        assert.equal(action.props.children, f.t('geofiles.template-disable'));
+        action.props.onClick();
+        assert.deepEqual(f.requests, [{ variables: { uuid: 'a', geofilesEnabled: false } }]);
+    }
+});
+
 test('the editor and card show the JSON prerequisite without enabling the template', () => {
     const f = fixture('ru');
     const view = elements(f.TemplateGeofilesActivation({ template: { uuid: 'a' }, allowEnable: false }));

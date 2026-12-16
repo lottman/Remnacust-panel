@@ -85,25 +85,31 @@ export function TemplateGeofilesActivation({
     template,
     allowEnable
 }: {
-    template: Pick<Template, 'uuid'>
+    template: Pick<Template, 'uuid' | 'geofilesEnabled'>
     allowEnable: boolean
 }) {
     const { t } = useTranslation()
     const update = useTemplateGeofilesUpdate(template.uuid)
-    if (!allowEnable) return <Alert color="yellow">{t('geofiles.requires-json')}</Alert>
+    const enabled = template.geofilesEnabled === true
+    if (!allowEnable && !enabled) return <Alert color="yellow">{t('geofiles.requires-json')}</Alert>
 
     return (
         <Stack align="start">
-            <Alert color="blue">{t('geofiles.template-off')}</Alert>
+            {!allowEnable ? (
+                <Alert color="yellow">{t('geofiles.requires-json')}</Alert>
+            ) : !enabled ? (
+                <Alert color="blue">{t('geofiles.template-off')}</Alert>
+            ) : null}
             <Button
+                variant={enabled ? 'light' : 'filled'}
                 loading={update.isPending}
                 onClick={() => {
                     if (!update.isPending)
-                        update.mutate({ variables: { uuid: template.uuid, geofilesEnabled: true } })
+                        update.mutate({ variables: { uuid: template.uuid, geofilesEnabled: !enabled } })
                 }}
                 leftSection={<GeofileIcon />}
             >
-                {t('geofiles.template-enable')}
+                {t(enabled ? 'geofiles.template-disable' : 'geofiles.template-enable')}
             </Button>
         </Stack>
     )

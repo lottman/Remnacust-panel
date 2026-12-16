@@ -13,7 +13,8 @@ function source(name, overrides = {}) {
     return load(filename, { ...mocks, ...overrides });
 }
 const cipher = source('common/helpers/xray-config/ss-cipher.ts');
-const validator = source('common/helpers/xray-config/xray-config.validator.ts', { './ss-cipher': cipher });
+const flow = source('common/utils/flow/get-vless-flow.ts');
+const validator = source('common/helpers/xray-config/xray-config.validator.ts', { './ss-cipher': cipher, '@common/utils/flow/get-vless-flow': flow });
 const { XRayConfig, XrayConfigValidationError } = validator;
 const config = () => ({ inbounds: [{ tag: 'VLESS', protocol: 'vless', port: 443, settings: { clients: [], decryption: 'none' } }], outbounds: [{ tag: 'direct', protocol: 'freedom' }] });
 const error = message => ({ code: 'A061', httpCode: 422, message });
@@ -62,7 +63,38 @@ test('missing/misspelled protocol and malformed config are rejected with a confi
         assert.throws(() => new XRayConfig(value), XrayConfigValidationError);
     }
     assert.throws(() => new XRayConfig({ inbounds: [{ tag: 'SERVICE', protol: 'vless' }] }), /field "protocol" is required/);
-    assert.throws(() => new XRayConfig({ inbounds: [{ tag: 'SERVICE', protocol: 'socks' }] }), /Invalid protocol/);
+    assert.throws(() => new XRayConfig({ inbounds: [{ tag: 'SERVICE', protocol: 'sockz' }] }), /Invalid protocol/);
+});
+
+test('local SOCKS is a service inbound and cannot expose an open proxy on a public interface', () => {
+    const socks = { tag: 'PANEL-SOCKS', protocol: 'socks', port: 10808, settings: { auth: 'noauth', udp: true } };
+    for (const listen of [undefined, '0.0.0.0', '::', '192.0.2.1']) {
+        assert.throws(() => new XRayConfig({ inbounds: [{ ...socks, listen }] }), /loopback/);
+    }
+    for (const listen of ['127.0.0.1', '::1']) {
+        const profile = config();
+        profile.inbounds.push({ ...socks, listen });
+        const validated = new XRayConfig(profile);
+        validated.cleanInboundClients(true);
+        assert.deepEqual(validated.getAllInbounds().map(row => row.tag), ['VLESS']);
+        assert.deepEqual(validated.getInbound(socks.tag), { ...socks, listen });
+    }
+});
+
+test('gRPC REALITY excludes Vision in subscriptions, hot user updates and rendered profiles', () => {
+    for (const transport of [{ network: 'grpc' }, { method: 'GRPC', network: 'tcp' }]) {
+        const profile = config();
+        const inbound = profile.inbounds[0];
+        inbound.streamSettings = { security: 'reality', ...transport };
+        inbound.settings.flow = 'xtls-rprx-vision';
+        assert.equal(flow.getVlessFlow(inbound), '');
+        assert.equal(flow.getVlessFlowFromDbInbound({ type: 'vless', rawInbound: inbound, network: 'grpc', security: 'reality' }), '');
+        const validated = new XRayConfig(profile);
+        validated.cleanInboundClients(true);
+        assert.equal(validated.getInbound('VLESS').settings.flow, '');
+    }
+    assert.equal(flow.getVlessFlowFromDbInbound({ type: 'vless', network: 'tcp', security: 'reality' }), 'xtls-rprx-vision');
+    assert.equal(flow.getVlessFlowFromDbInbound({ type: 'trojan', network: 'tcp', security: 'reality' }), '');
 });
 
 test('invalid edit does not write a profile, revision, inbound or queue operation', async () => {

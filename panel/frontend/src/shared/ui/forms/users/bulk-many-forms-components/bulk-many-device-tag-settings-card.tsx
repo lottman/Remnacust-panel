@@ -54,7 +54,7 @@ export function BulkDeviceTagSettingsCard(props: IProps) {
                                                 highlight: <Code />,
                                                 anchor: (
                                                     <Anchor
-                                                        href="https://docs.rw/docs/features/hwid-device-limit"
+                                                        href="/dashboard/documentation/panel?article=devices"
                                                         rel="noopener noreferrer"
                                                         target="_blank"
                                                     />

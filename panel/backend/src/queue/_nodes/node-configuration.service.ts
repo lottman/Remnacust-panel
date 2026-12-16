@@ -430,7 +430,7 @@ export class NodeConfigurationService {
                     !force &&
                     ((!!portPlan && portPlan.portPlanEnabled !== false) ||
                         (payload.startup === true &&
-                            confirmedRunning &&
+                            xrayStatusResponse.response.isAlive === true &&
                             xrayStatusResponse.response.nativePortPlansSupported === true));
                 const startNodeResult = await this.axios.startXray(
                     {

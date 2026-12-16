@@ -22,6 +22,14 @@ export const hasVlessSettingsWithFlow = (
   );
 };
 
+function transport(inbound: object | null, fallback?: string | null): string {
+  const stream = (inbound as { streamSettings?: { method?: string; network?: string } } | null)?.streamSettings;
+  const network = stream?.method ?? stream?.network ?? fallback;
+  return typeof network === "string" ? network.toLowerCase() : "";
+}
+
+const withoutVision = new Set(["grpc", "xera", "xera-http"]);
+
 export const getVlessFlow = (
   inbound: InboundConfig,
 ): "xtls-rprx-vision" | "" => {
@@ -29,7 +37,8 @@ export const getVlessFlow = (
     return "";
   }
 
-  if (["xera", "xera-http"].includes(inbound.streamSettings?.network || "")) {
+  const network = transport(inbound);
+  if (withoutVision.has(network)) {
     return "";
   }
 
@@ -44,7 +53,7 @@ export const getVlessFlow = (
   if (inbound.streamSettings) {
     if (
       ["reality", "tls"].includes(inbound.streamSettings.security || "") &&
-      ["raw", "tcp"].includes(inbound.streamSettings.network || "")
+      ["raw", "tcp"].includes(network)
     ) {
       return "xtls-rprx-vision";
     }
@@ -56,21 +65,14 @@ export const getVlessFlow = (
 export function getVlessFlowFromDbInbound(
   inbound: ConfigProfileInboundEntity,
 ): "xtls-rprx-vision" | "" {
-  if (inbound.type === "vless") {
-    if (inbound.network === "xera" || inbound.network === "xera-http") {
-      return "";
-    }
-    if (inbound.rawInbound && hasVlessSettingsWithFlow(inbound.rawInbound)) {
-      if (inbound.rawInbound.settings.flow === "xtls-rprx-vision") {
-        return "xtls-rprx-vision";
-      } else {
-        return "";
-      }
-    }
+  const network = transport(inbound.rawInbound, inbound.network);
+  if (inbound.type !== "vless" || withoutVision.has(network)) return "";
+  if (inbound.rawInbound && hasVlessSettingsWithFlow(inbound.rawInbound)) {
+    return inbound.rawInbound.settings.flow === "xtls-rprx-vision" ? "xtls-rprx-vision" : "";
   }
 
   if (
-    (inbound.network === "tcp" || inbound.network === "raw") &&
+    (network === "tcp" || network === "raw") &&
     (inbound.security === "reality" || inbound.security === "tls")
   ) {
     return "xtls-rprx-vision";

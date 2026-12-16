@@ -1545,6 +1545,7 @@ export class SubscriptionService {
                         patchedSubscriptionSettings = {
                             ...patchedSubscriptionSettings,
                             ...externalSquadSubscriptionSettings.subscriptionSettings,
+                            geofilesSystemEnabled: subscriptionSettings.geofilesSystemEnabled,
                             geofilesEnabled: subscriptionSettings.geofilesEnabled,
                             geofilesInlineRuleLimit: subscriptionSettings.geofilesInlineRuleLimit,
                         };

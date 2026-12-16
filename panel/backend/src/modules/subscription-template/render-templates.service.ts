@@ -72,11 +72,12 @@ export class RenderTemplatesService {
             (key) => key.toLowerCase() === 'routing',
         );
         const client = xrayGeofileClient(srrContext.userAgent ?? '');
+        const geofilesSystemEnabled = srrContext.subscriptionSettings?.geofilesSystemEnabled === true;
+        const automaticGeofiles =
+            geofilesSystemEnabled &&
+            srrContext.subscriptionSettings?.serveJsonAtBaseSubscription === true;
         const standards =
-            client &&
-            !hasRouting &&
-            srrContext.subscriptionSettings.serveJsonAtBaseSubscription === true &&
-            srrContext.subscriptionSettings.geofilesSystemEnabled === true
+            client && !hasRouting && automaticGeofiles
                 ? await this.geofiles?.standardSources()
                 : undefined;
 
@@ -103,7 +104,7 @@ export class RenderTemplatesService {
                             ).retirementHeader(
                                 params.profileKey ?? String(user.id),
                                 Date.now(),
-                                true,
+                                geofilesSystemEnabled,
                             ),
                             intervalHours: standards
                                 ? Math.ceil(standards.intervalSeconds / 3600)
@@ -123,8 +124,7 @@ export class RenderTemplatesService {
                     subscription: await this.clashGeneratorService.generateConfig(
                         formattedHosts,
                         srrContext.overrideTemplateName,
-                        srrContext.subscriptionSettings.serveJsonAtBaseSubscription === true &&
-                            srrContext.subscriptionSettings.geofilesSystemEnabled === true,
+                        automaticGeofiles,
                         srrContext.subscriptionSettings.geofilesInlineRuleLimit,
                     ),
                     contentType: SUBSCRIPTION_CONFIG_TYPES['CLASH'].CONTENT_TYPE,
@@ -137,8 +137,7 @@ export class RenderTemplatesService {
                         false,
                         srrContext.isExtendedClient,
                         srrContext.overrideTemplateName,
-                        srrContext.subscriptionSettings.serveJsonAtBaseSubscription === true &&
-                            srrContext.subscriptionSettings.geofilesSystemEnabled === true,
+                        automaticGeofiles,
                         srrContext.subscriptionSettings.geofilesInlineRuleLimit,
                     ),
                     contentType: SUBSCRIPTION_CONFIG_TYPES['MIHOMO'].CONTENT_TYPE,
@@ -149,8 +148,7 @@ export class RenderTemplatesService {
                     subscription: await this.singBoxGeneratorService.generateConfig(
                         formattedHosts,
                         srrContext.overrideTemplateName,
-                        srrContext.subscriptionSettings.serveJsonAtBaseSubscription === true &&
-                            srrContext.subscriptionSettings.geofilesSystemEnabled === true,
+                        automaticGeofiles,
                         srrContext.subscriptionSettings.geofilesInlineRuleLimit,
                     ),
                     contentType: SUBSCRIPTION_CONFIG_TYPES['SINGBOX'].CONTENT_TYPE,
@@ -163,8 +161,7 @@ export class RenderTemplatesService {
                         true,
                         false,
                         srrContext.overrideTemplateName,
-                        srrContext.subscriptionSettings.serveJsonAtBaseSubscription === true &&
-                            srrContext.subscriptionSettings.geofilesSystemEnabled === true,
+                        automaticGeofiles,
                         srrContext.subscriptionSettings.geofilesInlineRuleLimit,
                     ),
                     contentType: SUBSCRIPTION_CONFIG_TYPES['STASH'].CONTENT_TYPE,
@@ -239,9 +236,7 @@ export class RenderTemplatesService {
                         subscriptionInactive:
                             user.status !== USERS_STATUS.ACTIVE || user.expireAt <= new Date(),
                         geofileDelivery,
-                        geofilesEnabled:
-                            srrContext.subscriptionSettings.serveJsonAtBaseSubscription === true &&
-                            srrContext.subscriptionSettings.geofilesSystemEnabled === true,
+                        geofilesEnabled: automaticGeofiles,
                         geofilesInlineRuleLimit:
                             srrContext.subscriptionSettings.geofilesInlineRuleLimit,
                     });
@@ -272,11 +267,7 @@ export class RenderTemplatesService {
                     return output;
                 };
                 const output = await automaticXrayDelivery({
-                    client:
-                        srrContext.subscriptionSettings.serveJsonAtBaseSubscription === true &&
-                        srrContext.subscriptionSettings.geofilesSystemEnabled === true
-                            ? client
-                            : undefined,
+                    client: automaticGeofiles ? client : undefined,
                     inlineRuleLimit: srrContext.subscriptionSettings.geofilesInlineRuleLimit,
                     manualRouting: hasRouting,
                     title: params.profileTitle ?? 'Subscription',
@@ -300,7 +291,11 @@ export class RenderTemplatesService {
                         undefined,
                         false,
                         standards,
-                    ).retirementHeader(params.profileKey ?? String(user.id), Date.now(), true);
+                    ).retirementHeader(
+                        params.profileKey ?? String(user.id),
+                        Date.now(),
+                        geofilesSystemEnabled,
+                    );
                     output.intervalHours = standards
                         ? Math.ceil(standards.intervalSeconds / 3600)
                         : 0;

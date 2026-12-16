@@ -230,9 +230,9 @@ The application must send supported HWID headers. Removing a registration is not
 
 ### Fields and controls
 
-- **Description**: An administrator description of the record, such as service terms or a note about its settings.
 - **Show generated configuration**: Contains private keys/links for this device. Do not share it publicly.
 - **Deny new devices**: Existing devices continue working. Allowing registration keeps the device limit.
+- **Description**: An administrator description of the record, such as service terms or a note about its settings.
 
 ## Internal squads
 
@@ -454,6 +454,10 @@ Follow the task status and each node’s log. Where available, cancellation appl
 ### Plugin configuration
 
 The beta section stores plugin configurations, tags and node assignments. Create, clone, edit, delete, reorder and synchronize are distinct actions. The editor validates configuration and warns before leaving with unsaved changes. Saving is separate from executor operation.
+
+### Checking Torrent Blocker
+
+Assign the plugin to the node and synchronize. Node 1.1.44 enables protocol detection on managed inbounds. Place the blocking rule before broad allow rules. Verify that the node accepted the configuration and sends reports. Encrypted connections can go unrecognized.
 
 ### Shared lists
 
@@ -962,6 +966,8 @@ Host sources and their strategy share one block. Pools using a shared balancer a
 
 ### Standard geofiles and Happ recovery
 
+Turning off the global switch stops automatic links, including standard GeoIP and GeoSite. Manual geodata and Routing settings stay in place. You can also disable a template on its geofiles tab. Refresh the subscription in the app.
+
 For automatic delivery, enable the geofile master switch and JSON at the base subscription URL, then enable geofiles for the required template. Full standard GeoSite and GeoIP datasets remain available alongside custom categories: ordinary names, including CATEGORY-RU, are retained, and custom categories receive separate names.
 
 Set a 48-hour refresh interval and enable automatic updates for standard datasets. The interval can be changed per file. Update now checks the source immediately. If SHA-256 is unchanged, the active file is not replaced. After content changes, save the template if needed and refresh the subscription in the app.
@@ -1213,6 +1219,10 @@ Open the matching test and supply the same headers as the client. Check the sele
 ### Page configurations
 
 A configuration defines subscription page presentation and content, including text, applications, instructions and supported options. Create variants and assign them using the supported user/external-squad settings. It is neither a server profile nor an independent traffic limit.
+
+### Connection keys
+
+Enable connection keys in the page’s basic settings, save and open a test subscription. Anyone with a key can use it. Hiding keys on the page leaves previously copied keys valid.
 
 ### Delivery
 

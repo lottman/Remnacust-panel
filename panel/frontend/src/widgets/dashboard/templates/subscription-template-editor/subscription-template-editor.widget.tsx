@@ -358,7 +358,7 @@ export function SubscriptionTemplateEditorWidget(props: Props) {
                         ) : null)}
                 </Tabs.Panel>
                 <Tabs.Panel value="geofiles">
-                    {activeTab === 'geofiles' && !geofilesEnabled && (
+                    {activeTab === 'geofiles' && (
                         <TemplateGeofilesActivation
                             template={template}
                             allowEnable={geofiles.canGenerateClientSettings}

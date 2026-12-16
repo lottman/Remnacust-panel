@@ -26,7 +26,10 @@ const { RenderTemplatesService } = load(path.join(root, 'render-templates.servic
     '@libs/contracts/constants': require('../libs/contract/build/backend/constants'),
     '@common/raw-cache': {},
     './constants/config-types': {
-        SUBSCRIPTION_CONFIG_TYPES: { XRAY_JSON: { CONTENT_TYPE: 'application/json' } },
+        SUBSCRIPTION_CONFIG_TYPES: {
+            XRAY_JSON: { CONTENT_TYPE: 'application/json' },
+            XRAY_BASE64: { CONTENT_TYPE: 'text/plain', isBase64: true },
+        },
     },
     './geofiles/xray-geofile-delivery': {
         XrayGeofileDelivery,
@@ -677,7 +680,7 @@ test('removing the last custom geofile clears only a previously issued provider 
             { resolveProxyConfig: async () => [] },
             null,
             null,
-            null,
+            { generateConfig: async () => 'YmFzZTY0' },
             null,
             { generateConfig: async () => body },
             cache,
@@ -732,12 +735,28 @@ test('removing the last custom geofile clears only a previously issued provider 
         await run(fresh, 'unrelated-device');
         assert.equal(fresh.headersToApply, undefined);
         assert.equal(states.size, 1, 'no cleanup profile is created for unrelated devices');
+        for (const matchedResponseType of ['XRAY_JSON', 'XRAY_BASE64']) {
+            const disabled = context();
+            disabled.matchedResponseType = matchedResponseType;
+            disabled.subscriptionSettings.serveJsonAtBaseSubscription = matchedResponseType === 'XRAY_JSON';
+            disabled.subscriptionSettings.geofilesSystemEnabled = false;
+            const response = await run(disabled);
+            const clean = decode(disabled.headersToApply.routing);
+            assert.equal(clean.Name, cleared.Name);
+            assert.equal(clean.Geoipurl, '');
+            assert.equal(clean.Geositeurl, '');
+            assert.equal(response.subscription, matchedResponseType === 'XRAY_JSON' ? manual : 'YmFzZTY0');
+            const freshDisabled = { ...disabled, headersToApply: undefined };
+            await run(freshDisabled, 'unrelated-device');
+            assert.equal(freshDisabled.headersToApply, undefined);
+        }
         const explicit = context();
         explicit.headersToApply = { Routing: client + '://routing/off' };
         await run(explicit);
         assert.deepEqual(explicit.headersToApply, { Routing: client + '://routing/off' });
         body = JSON.stringify([{ geodata: { assets: [] }, routing: { rules: [] } }]);
         const manualGeo = context();
+        manualGeo.subscriptionSettings.geofilesSystemEnabled = false;
         await run(manualGeo);
         assert.equal(manualGeo.headersToApply, undefined);
     }

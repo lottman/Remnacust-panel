@@ -117,7 +117,7 @@ The Home refresh button requests user statistics, traffic and panel status again
 
 ### Identity and contacts
 
-The username identifies an account. Email, Telegram ID, description and tag help with searching and grouping. The search field opens an account by exact username or a current subscription URL on a primary or CDN domain. Internal squads determine connection access.
+The username identifies an account. Email, Telegram ID, description and tag help with searching and grouping. The Username column filters the table as you type. Press Enter or select the search icon to open the account by exact username or a current subscription URL on a primary or CDN domain. Internal squads determine connection access.
 
 ### Access and quota
 
@@ -126,6 +126,12 @@ Set status, expiry, subscription traffic quota, reset strategy, internal squads 
 ### Saving
 
 Before saving, check squads and subscription expiry. Then verify the status and date in the detail view. Refresh the subscription in the client after revocation. The panel delivers new credentials in the background and retries when a node is temporarily unavailable.
+
+### VLESS cascade UUID
+
+Open Detailed user information → Connection information → VLESS cascade UUID. Select a protected destination host. Its saved UUID appears immediately. To create a missing key, select Create UUID. Use it as the user id of the VLESS outbound on the preceding server.
+
+Each host has one key until the host is deleted. The selected user determines permissions and limits. Subscription reissues preserve the key. The panel delivers changes in the background and retries when the destination node is reachable.
 
 ### Find and filter users
 
@@ -401,6 +407,12 @@ For a running, connected node, yellow clock replaces the pulse icon three calend
 ### Logs
 
 The health log helps locate connection failures, application errors and restarts. The Xray log shows core messages; its contents depend on logging settings. Compare message timestamps with profile changes.
+
+### Nodes when data is incomplete
+
+The node list stays visible while profiles, plugins, or integrations are unavailable. Use Retry beside the error to reload the failed data.
+
+Unavailable telemetry leaves some metrics unknown. Check connection state and the last observation time. Regular health checks read node state and the control revision. Workflows that need full configuration load it as required.
 
 ### How node health is calculated
 
@@ -934,7 +946,7 @@ Ready-made datasets include published V2Fly and MetaCubeX GeoIP/GeoSite. Import 
 
 ### Priority and backup servers
 
-Priority: first available selects the first working server. For an exact order, choose Hosts and All selected hosts, then reorder them with the arrows. Multiple pool prefixes can also be reordered in the balancer. Tags and regex follow the main host list; random modes select a subset first. Failover and return to the primary follow health checks and affect new connections; existing connections are not migrated. Connections are blocked before the first successful probe and when every server is unavailable. An explicit fallbackTag is used last. Selecting priority in the GUI removes the generated fallback to the same pool and preserves custom fallbacks. Probe settings are preserved. Limits: 128 candidates per balancer and 256 per configuration. Routing scripts and conflicting broad selectors of other balancers are incompatible. Mihomo/Clash/Stash use native fallback in proxies order: explicit code members precede pool members. sing-box has no automatic strict priority mode in its configuration; selector is manual and URLTest uses latency. A full JSON/YAML subscription is required.
+Priority: first available selects the first working server. For an exact order, choose Hosts and All selected hosts, then reorder them with the arrows. Multiple pool prefixes can also be reordered in the balancer. The JSON includes every authorized member of the priority pool, including backups. Priority keeps the full pool in existing templates with random or grouped selection. Tags and regex follow the main host list. Refresh the subscription once after saving a change. Failover and return to the primary follow health checks and affect new connections; existing connections are not migrated. Connections are blocked before the first successful probe and when every server is unavailable. An explicit fallbackTag is used last. Selecting priority in the GUI removes the generated fallback to the same pool and preserves custom fallbacks. Probe settings are preserved. Limits: 128 candidates per balancer and 256 per configuration. Routing scripts and conflicting broad selectors of other balancers are incompatible. Mihomo/Clash/Stash use native fallback in proxies order: explicit code members precede pool members. sing-box has no automatic strict priority mode in its configuration; selector is manual and URLTest uses latency. A full JSON/YAML subscription is required.
 
 Use Server order to open the ordering dialog. Arrows move members and long lists are paginated. Select explicit hosts and all selected hosts for precise per-server order. Round robin rotates new connections; it does not retain the first server until failure. Use Priority: first available for failover. Explicit round-robin order is retained in the subscription, with up to 128 members per balancer and 256 per configuration. Save the template and refresh the subscription after changing the order.
 
@@ -1086,7 +1098,7 @@ Variables are resolved when a subscription response is built for a particular us
 
 ### Host and tag traffic
 
-{{TRAFFICLOCATIONUSEDGB}}, {{TRAFFICLOCATIONUSEDMB}} and corresponding LIMIT/LEFT variants return numeric values without units. Add GB/MB yourself if desired. Without TEG the context is the current host. TEG variants use tag context and fall back to the host when no tag is assigned. RESETAT describes reset time rather than bytes. The exact supported variable catalog is listed below.
+{{TRAFFICLOCATIONUSEDGB}}, {{TRAFFICLOCATIONUSEDMB}} and corresponding LIMIT/LEFT variants return numeric values without units. Add GB/MB yourself if desired. Without TEG the context is the current host. TEG variants display the configured tag quota even when tag quota participation is disabled for this host. The tag counter still includes participating hosts only. If the host has no configured tag quota, its own values are used. Variants without MB and GB choose a unit automatically. RESETAT describes reset time rather than bytes. The exact supported variable catalog is listed below.
 
 ### Example
 

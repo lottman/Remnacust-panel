@@ -67,8 +67,7 @@ export class TemplateEngine {
             return (
                 available
                     .flatMap((host) => {
-                        const tagQuotas =
-                            host.useTagTrafficLimit === false ? [] : (host.tagTrafficLimits ?? []);
+                        const tagQuotas = host.tagTrafficLimits ?? [];
                         const hostQuota = {
                             key: `host:${host.uuid}`,
                             label: host.remark,

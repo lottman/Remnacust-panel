@@ -1,4 +1,4 @@
-import { ActionIcon, Alert, Button, Card, Code, Group, Stack, Text, TextInput } from '@mantine/core'
+import { ActionIcon, Alert, Button, Card, Group, Stack, TextInput } from '@mantine/core'
 import { useForm, schemaResolver } from '@mantine/form'
 import { UpdateSubscriptionSettingsCommand } from '@remnawave/backend-contract'
 import { useCallback, useState } from 'react'
@@ -156,30 +156,6 @@ export const SubscriptionResponseHeadersCardWidget = (props: IProps) => {
 
                 <SettingsCardShared.Content>
                     <Stack gap="md">
-                        <Card.Section p="lg">
-                            <Text fw={600} size="sm">
-                                {t('template-info-popover.shared.template-variables')}
-                            </Text>
-                            <Text c="dimmed" size="xs" mt={4}>
-                                <Code>{'{{TRAFFICLOCATIONUSEDGB}}'}</Code> {t('common.label.used')}{' '}
-                                · <Code>{'{{TRAFFICLOCATIONLIMITGB}}'}</Code>{' '}
-                                {t('common.label.limit')} ·{' '}
-                                <Code>{'{{TRAFFICLOCATIONLEFTGB}}'}</Code>{' '}
-                                {t('common.label.remaining')} ·{' '}
-                                <Code>{'{{TRAFFICLOCATIONRESETAT}}'}</Code>{' '}
-                                {t('common.label.next-reset')}
-                            </Text>
-                            <Text c="dimmed" size="xs" mt={4}>
-                                {t('subscription-tabs.widget.location-template-hint')}
-                            </Text>
-                            <Text c="dimmed" size="xs" mt={4}>
-                                <Code>{'{{TRAFFICLOCATIONUSEDGBTEG}}'}</Code>
-                                {' · '}
-                                <Code>{'{{TRAFFICLOCATIONLIMITGBTEG}}'}</Code>
-                                {' · '}
-                                <Code>{'{{TRAFFICLOCATIONLEFTGBTEG}}'}</Code>
-                            </Text>
-                        </Card.Section>
                         <Card.Section p="lg">
                             {localHeaders.map((header, index) => (
                                 <Group align="flex-start" gap="sm" key={index} mb="xs">

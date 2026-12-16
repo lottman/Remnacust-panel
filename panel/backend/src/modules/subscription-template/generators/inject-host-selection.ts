@@ -60,15 +60,18 @@ export function selectInjectHosts<T extends Candidate>(
     entry: TInjectHostsEntry,
     candidates: T[],
     pick = randomInt,
+    retainAll = false,
 ): T[] {
     candidates = filterPoolAddresses(entry, candidates);
     const selector = entry.selector;
     const type = selector.type === 'tags' ? 'tags' : 'uuids';
     if (entry.mode === 'group') {
-        const groups = Object.values(selector.groups ?? {})
+        const groups = Object.values(selector.groups ?? {});
+        if (retainAll) return selectPool(type, groups.flat(), candidates);
+        const populated = groups
             .map((values) => selectPool(type, values, candidates))
             .filter((group) => group.length > 0);
-        return groups.length ? groups[pick(groups.length)] : [];
+        return populated.length ? populated[pick(populated.length)] : [];
     }
     const pool =
         selector.type === 'uuids' || selector.type === 'tags'
@@ -76,7 +79,7 @@ export function selectInjectHosts<T extends Candidate>(
             : selector.groups
               ? selectPool('uuids', Object.values(selector.groups).flat(), candidates)
               : uniqueHosts(candidates);
-    if (entry.mode !== 'random') return pool;
+    if (retainAll || entry.mode !== 'random') return pool;
     const count = Math.min(selector.expected ?? 0, pool.length);
     for (let index = 0; index < count; index++) {
         const chosen = index + pick(pool.length - index);

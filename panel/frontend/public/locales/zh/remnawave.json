@@ -806,7 +806,6 @@
             "show-custom-remark-description-line-2": "如果禁用此设置，过期、受限和禁用用户将收到实际为空的主机列表。",
             "additional-response-headers": "响应头",
             "headers-that-will-be-sent-with-subscription-content": "将与订阅内容一起发送的响应头。",
-            "location-template-hint": "不带 TEG 时读取主机配额；带 TEG 时读取标签配额，没有适用标签则读取主机。MB/GB 仅指定计算单位，结果只包含数字。",
             "randomize-hosts": "随机排序主机",
             "randomize-hosts-description": "在订阅内容中随机排序主机",
             "additional-options": "附加选项",
@@ -1727,6 +1726,12 @@
     "template-info-popover": {
         "shared": {
             "template-variables": "模板变量",
+            "host-traffic": "主机流量",
+            "tag-traffic": "标签流量",
+            "subscription-traffic": "订阅流量",
+            "other-variables": "其他变量",
+            "search-variables": "搜索变量",
+            "no-matching-variables": "未找到匹配的变量",
             "available-variables-are-listed-below": "以下列出了可用变量。",
             "you-can-use-template-variables-in-this-field": "您可以在此字段中使用模板变量。",
             "descriptions": {

@@ -44,6 +44,22 @@ export const ViewUserModal = NiceModal.create((props: IProps) => {
         <Modal
             {...modalProps}
             size="1000px"
+            styles={{
+                content: {
+                    display: 'flex',
+                    flexDirection: 'column',
+                    maxHeight: modalProps.fullScreen ? '100dvh' : 'calc(100dvh - 32px)',
+                    overflow: 'hidden'
+                },
+                header: { flexShrink: 0 },
+                body: {
+                    '--panel-overlay-bottom-padding': '0px',
+                    flex: '1 1 auto',
+                    minHeight: 0,
+                    overflowY: 'auto',
+                    overscrollBehavior: 'contain'
+                }
+            }}
             title={
                 <BaseOverlayHeader
                     iconColor="cyan"

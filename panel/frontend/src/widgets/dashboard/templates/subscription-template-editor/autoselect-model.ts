@@ -398,12 +398,13 @@ export function setBalancerStrategy(text: string, index: number, strategy: strin
             ['routing', 'balancers', index, 'strategy', 'settings', 'remnacustLoadBalance'],
             true
         )
+    }
+    if (distribute || strategy === 'priority') {
         for (const [poolIndex, pool] of poolsOf(before).entries())
             if (
                 !pool.useHostRemarkAsTag &&
                 !pool.useHostTagAsTag &&
-                typeof pool.tagPrefix === 'string' &&
-                oldSelectors.some((prefix) => pool.tagPrefix!.startsWith(prefix))
+                oldSelectors.some((prefix) => (pool.tagPrefix ?? 'proxy').startsWith(prefix))
             )
                 next = editTemplate(
                     next,

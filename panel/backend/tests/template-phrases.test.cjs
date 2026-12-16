@@ -190,3 +190,23 @@ test('fixed MB/GB variables preserve host context, grouped quotas, unlimited val
     assert.equal(TemplateEngine.replace('{{TRAFFIC_USED_GB}}',map([],undefined,{userTraffic:{usedTrafficBytes:huge,lifetimeUsedTrafficBytes:huge}})),'9007199254740993 GB');
     assert.equal(render('{{TRAFFICLOCATIONUSE}}'),bytes.prettyBytesUtil(gb+gb/2n,true,3),'legacy still works');
 });
+
+test('tag placeholders read existing tag quotas when the host quota and speed switches are off', () => {
+    const mb = 1048576n;
+    const host = {
+        uuid: 'read-only-tag', remark: 'Alpha', address: 'a.test', usedBytes: 512n * mb,
+        userTrafficLimitBytes: 1024n * mb, trafficLimitResetValue: 0,
+        useTagTrafficLimit: false, useTagSpeedLimit: false, serverSpeedLimitMbps: null,
+        tagTrafficLimits: [{
+            tag: 'shared', usedBytes: 1536n * mb, limitBytes: 2048n * mb, speedLimitMbps: 100,
+            resetValue: 0, paused: true,
+        }],
+    };
+    const values = map([host], host);
+    const render = (text) => TemplateEngine.replace(text, values);
+    assert.equal(render('{{TRAFFICLOCATIONUSEDGB}} / {{TRAFFICLOCATIONLIMITGBTEG}}'), '0.5 / 2');
+    assert.equal(render('{{TRAFFICLOCATIONUSEDMBTEG}} / {{TRAFFICLOCATIONLIMITMBTEG}} / {{TRAFFICLOCATIONLEFTMBTEG}}'), '1536 / 2048 / 512');
+    assert.equal(render('{{TRAFFICLOCATIONUSETEG}}'), bytes.prettyBytesUtil(1536n * mb, true, 3));
+    assert.equal(render('{{TRAFFICLOCATIONLIMITGB}} / {{HOST_SPEED}}'), '1 / 0 Mbps');
+    assert.equal(TemplateEngine.replace('{{TRAFFICLOCATIONLIMITGBTEG}}', map([host, { ...host, uuid: 'other' }])), 'shared: 2');
+});

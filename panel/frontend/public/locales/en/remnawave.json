@@ -806,7 +806,6 @@
       "show-custom-remark-description-line-2": "If this setting is disabled, EXPIRED, LIMITED, and DISABLED users will receive an actual empty host list instead.",
       "additional-response-headers": "Response headers",
       "headers-that-will-be-sent-with-subscription-content": "Headers that will be sent with the subscription content.",
-      "location-template-hint": "Without TEG, values refer to the host; with TEG, to the tag or the host if no tag applies. MB/GB sets the calculation unit; the result is a number without a suffix.",
       "randomize-hosts": "Randomize hosts",
       "randomize-hosts-description": "Randomize hosts in subscription content",
       "additional-options": "Additional options",
@@ -1727,6 +1726,12 @@
   "template-info-popover": {
     "shared": {
       "template-variables": "Template variables",
+      "host-traffic": "Host traffic",
+      "tag-traffic": "Tag traffic",
+      "subscription-traffic": "Subscription traffic",
+      "other-variables": "Other variables",
+      "search-variables": "Search variables",
+      "no-matching-variables": "No matching variables",
       "available-variables-are-listed-below": "Hover over a variable to see what it does. Click to copy.",
       "you-can-use-template-variables-in-this-field": "You can use template variables in this field.",
       "descriptions": {

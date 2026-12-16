@@ -175,7 +175,7 @@ function resolvedHost(n, address, port, hidden = true) {
     };
 }
 
-async function runtime(t, family) {
+async function runtime(t, family, priority = false) {
     const binary = process.env.REMNACUST_AUTOPROBE_CORE;
     assert(
         binary && path.isAbsolute(binary) && fs.existsSync(binary),
@@ -277,7 +277,9 @@ async function runtime(t, family) {
                     {
                         tag: 'auto',
                         selector: ['pool'],
-                        strategy: { type: 'roundRobin', settings: { remnacustLoadBalance: true } },
+                        strategy: priority
+                            ? { type: 'priority' }
+                            : { type: 'roundRobin', settings: { remnacustLoadBalance: true } },
                     },
                     manual,
                 ],
@@ -294,13 +296,16 @@ async function runtime(t, family) {
             remnawave: {
                 injectHosts: [
                     {
-                        mode: 'all',
+                        mode: priority ? 'random' : 'all',
                         selectFrom: 'HIDDEN',
                         tagPrefix: 'pool',
                         addressFamily: family === 6 ? 'ipv6' : 'ipv4',
                         selector: {
                             type: 'uuids',
-                            values: sourcePorts.map((_, n) => id(n + 1)).concat(id(999)),
+                            values: (priority ? [2, 1, 3, 4, 5] : [1, 2, 3, 4, 5])
+                                .map(id)
+                                .concat(id(999)),
+                            ...(priority ? { expected: 1 } : {}),
                         },
                     },
                 ],
@@ -331,10 +336,10 @@ async function runtime(t, family) {
             config.routing.balancers.find((item) => item.tag === manual.tag),
             manual,
         );
-        assert.deepEqual(balance.strategy, { type: 'roundRobin' });
+        assert.deepEqual(balance.strategy, { type: priority ? 'leastPing' : 'roundRobin' });
         assert.equal(
             config.outbounds.find((item) => item.tag === balance.fallbackTag).protocol,
-            'blackhole',
+            priority ? 'loopback' : 'blackhole',
         );
         assert.deepEqual(
             config.outbounds
@@ -346,7 +351,7 @@ async function runtime(t, family) {
             config.outbounds
                 .filter((item) => /^pool(?:-\d+)?$/.test(item.tag))
                 .map((item) => item.settings.vnext[0].port),
-            sourcePorts.slice(0, 3),
+            priority ? [sourcePorts[1], sourcePorts[0], sourcePorts[2]] : sourcePorts.slice(0, 3),
         );
         assert.equal(config.remnawave, undefined);
         const filename = path.join(directory, 'config.json');
@@ -388,6 +393,28 @@ async function runtime(t, family) {
                 origins[5].state.probes >= 2,
             'completed healthy/failed observations through real VLESS outbounds',
         );
+        if (priority) {
+            for (let n = 0; n < 4; n++) assert.equal(await request(clientPort), 'beta');
+            stream = await openStream(clientPort);
+            assert.match(stream.state.lines[0], /^beta:/);
+
+            origins[1].state.fail = true;
+            await waitFor(
+                async () => (await request(clientPort).catch(() => null)) === 'alpha',
+                'backup takes new requests after primary fails',
+            );
+            for (let n = 0; n < 4; n++) assert.equal(await request(clientPort), 'alpha');
+
+            origins[1].state.fail = false;
+            await waitFor(
+                async () => (await request(clientPort).catch(() => null)) === 'beta',
+                'primary automatically takes new requests when healthy again',
+            );
+            for (let n = 0; n < 4; n++) assert.equal(await request(clientPort), 'beta');
+            assert(stream.state.lines.every((line) => line.startsWith('beta:')));
+            return;
+        }
+
         const names = [];
         for (let n = 0; n < 8; n++) names.push(await request(clientPort));
         assert.deepEqual([...new Set(names)].sort(), ['alpha', 'beta']);
@@ -489,3 +516,6 @@ for (const family of [4, 6])
         { timeout: 60000 },
         (t) => runtime(t, family),
     );
+
+test('native Xray priority preserves both healthy candidates and fails back without refreshing', { timeout: 60000 },
+    (t) => runtime(t, 4, true));

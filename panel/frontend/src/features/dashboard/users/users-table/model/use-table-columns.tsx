@@ -21,6 +21,7 @@ import { UsernameColumnEntity } from '@entities/dashboard/users/ui/table-columns
 import { ExpiryRangeFilter } from './expiry-range-filter'
 import { NodeSelectItem, NodeSelectItemProps } from './node-select-item'
 import { TrafficRangeFilter } from './traffic-range-filter'
+import { UsernameFilter } from './username-filter'
 
 const renderSelectOption: SelectProps['renderOption'] = ({ option }) => {
     const item = option as ComboboxItem & { membersCount: number }
@@ -47,6 +48,7 @@ export const useUserTableColumns = (
         () => [
             {
                 accessorKey: 'username',
+                Filter: ({ column }) => <UsernameFilter column={column} />,
                 header: t('common.field.username'),
                 Cell: ({ cell }) => <UsernameColumnEntity user={cell.row.original} />,
                 mantineTableBodyCellProps: {

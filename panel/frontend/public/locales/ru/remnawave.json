@@ -806,7 +806,6 @@
             "show-custom-remark-description-line-2": "Если настройка выключена, пользователи со статусами EXPIRED, LIMITED и DISABLED получат по-настоящему пустой список хостов.",
             "additional-response-headers": "Заголовки ответа",
             "headers-that-will-be-sent-with-subscription-content": "Заголовки, которые уйдут вместе с содержимым подписки.",
-            "location-template-hint": "Без TEG показывается квота хоста; с TEG — квота тега либо хоста без тега. MB/GB задаёт единицу расчёта, результат содержит только число.",
             "randomize-hosts": "Перемешивать хосты",
             "randomize-hosts-description": "Перемешивать хосты в содержимом подписки",
             "additional-options": "Дополнительные настройки",
@@ -1727,6 +1726,12 @@
     "template-info-popover": {
         "shared": {
             "template-variables": "Переменные шаблона",
+            "host-traffic": "Трафик хоста",
+            "tag-traffic": "Трафик тега",
+            "subscription-traffic": "Трафик подписки",
+            "other-variables": "Другие переменные",
+            "search-variables": "Поиск переменных",
+            "no-matching-variables": "Переменные не найдены",
             "available-variables-are-listed-below": "Наведите на переменную, чтобы узнать её назначение. Нажмите, чтобы скопировать.",
             "you-can-use-template-variables-in-this-field": "В этом поле можно использовать переменные шаблона.",
             "descriptions": {

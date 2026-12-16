@@ -806,7 +806,6 @@
             "show-custom-remark-description-line-2": "اگر این گزینه غیرفعال باشد - کاربران منقضی‌شده، محدودشده و غیرفعال به جای توضیحات سفارشی زیر، لیست واقعی هاست‌ها را دریافت خواهند کرد.",
             "additional-response-headers": "سرآیندهای پاسخ",
             "headers-that-will-be-sent-with-subscription-content": "هدرهای اضافی که می‌خواهید همراه با محتوای اشتراک ارسال شوند را مشخص کنید.",
-            "location-template-hint": "بدون TEG مقدار سهمیهٔ هاست است؛ با TEG سهمیهٔ برچسب یا، در نبود برچسب، هاست است. MB/GB فقط واحد محاسبه است و نتیجه تنها یک عدد دارد.",
             "randomize-hosts": "هاست رندوم",
             "randomize-hosts-description": "استفاده از مقادیر رندوم برای هاست در اشتراک‌ها",
             "additional-options": "تنظیمات بیشتر",
@@ -1727,6 +1726,12 @@
     "template-info-popover": {
         "shared": {
             "template-variables": "متغیرهای قالب",
+            "host-traffic": "ترافیک میزبان",
+            "tag-traffic": "ترافیک برچسب",
+            "subscription-traffic": "ترافیک اشتراک",
+            "other-variables": "متغیرهای دیگر",
+            "search-variables": "جستجوی متغیرها",
+            "no-matching-variables": "متغیری پیدا نشد",
             "available-variables-are-listed-below": "متغیرهای قابل استفاده را در لیست زیر مشاهده کنید.",
             "you-can-use-template-variables-in-this-field": "می‌توانید از متغیرهای قالب استفاده کنید.",
             "descriptions": {

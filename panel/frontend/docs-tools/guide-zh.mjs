@@ -60,7 +60,7 @@ export default {
         [
             [
                 '账号与联系方式',
-                '用户名用于区分账号。邮箱、Telegram ID、说明和标签用于搜索与分组。连接访问权限由内部小组决定。'
+                '用户名用于区分账号。邮箱、Telegram ID、说明和标签用于搜索与分组。连接访问权限由内部小组决定。 在用户名列输入内容会筛选列表。按回车或点击搜索按钮，可用完整用户名或有效订阅链接打开账号。'
             ],
             [
                 '权限与配额',
@@ -425,7 +425,7 @@ export default {
             ],
             [
                 '主机与标签流量',
-                '{{TRAFFICLOCATIONUSEDGB}}、{{TRAFFICLOCATIONUSEDMB}} 及 LIMIT、LEFT 对应变量返回不带单位的数值，可自行添加 GB 或 MB。无 TEG 后缀时使用当前主机；带 TEG 时使用标签，没有标签则回退到主机。RESETAT 表示重置时间。完整变量目录见下方。'
+                '{{TRAFFICLOCATIONUSEDGB}}、{{TRAFFICLOCATIONUSEDMB}} 及 LIMIT、LEFT 对应变量返回不带单位的数值，可自行添加 GB 或 MB。无 TEG 后缀时使用当前主机；TEG 显示已配置的标签配额，即使此主机已关闭参与标签配额。标签计数器仅统计参与的主机。未配置标签配额时使用主机自己的值。省略 MB 或 GB 时自动选择单位。RESETAT 表示重置时间。完整变量目录见下方。'
             ],
             [
                 '示例',

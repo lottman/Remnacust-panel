@@ -33,6 +33,24 @@ test('load distribution is saved as a native round-robin preset, retains IPv6 an
     assert.deepEqual(reopened.observatory.subjectSelector, ['pool']);
 });
 
+test('priority keeps all selected hosts in group order and leaves unrelated pools sampled', () => {
+    const pool = { tagPrefix: 'ordered', mode: 'group', selector: {
+        type: 'uuids', groups: { first: [id(2)], second: [id(1), id(2)] }, expected: 1,
+    } };
+    const sampled = { tagPrefix: 'sampled', mode: 'random',
+        selector: { type: 'uuids', values: [id(3), id(4)], expected: 1 } };
+    const config = { outbounds: [], remnawave: { injectHosts: [pool, sampled] },
+        routing: { balancers: [{ tag: 'auto', selector: ['ordered'],
+            fallbackTag: 'ordered', strategy: { type: 'random' } }], rules: [] } };
+    const updated = m.parseTemplate(m.setBalancerStrategy(JSON.stringify(config), 0, 'priority'));
+    assert.deepEqual(updated.remnawave.injectHosts, [
+        { tagPrefix: 'ordered', mode: 'all', selector: { type: 'uuids', values: [id(2), id(1)] } },
+        sampled,
+    ]);
+    assert.deepEqual(updated.routing.balancers[0].strategy, { type: 'priority' });
+    assert.equal(updated.routing.balancers[0].fallbackTag, undefined);
+});
+
 test('leaving distribution removes only its preset marker and preserves explicit fallback and IPv4', () => {
     let text = m.addPool('{"outbounds":[{"tag":"backup","protocol":"blackhole"}]}', [id(1), id(2)]);
     text = m.updatePool(text, 0, ['addressFamily'], 'ipv4');

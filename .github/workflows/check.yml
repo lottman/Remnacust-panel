@@ -436,7 +436,7 @@ jobs:
         postgres: ['14.25', '15.20', '16.16', '17.12', '18.7', '19.0']
     services:
       postgres:
-        image: postgres:${{ matrix.postgres }}-alpine
+        image: mirror.gcr.io/library/postgres:${{ matrix.postgres }}-alpine
         env:
           POSTGRES_HOST_AUTH_METHOD: trust
         ports:

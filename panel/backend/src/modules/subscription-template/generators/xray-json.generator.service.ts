@@ -632,25 +632,23 @@ export class XrayJsonGeneratorService {
         };
     }
 
+    private injectedTag(
+        host: ResolvedProxyConfig,
+        options: Pick<TInjectHostsEntry, 'tagPrefix' | 'useHostRemarkAsTag' | 'useHostTagAsTag'>,
+        index: number,
+    ): string {
+        if (options.useHostRemarkAsTag) return host.finalRemark;
+        if (options.useHostTagAsTag) return host.metadata.tags[0] || host.finalRemark;
+        const prefix = options.tagPrefix ?? 'proxy';
+        return index === 0 ? prefix : `${prefix}-${index + 1}`;
+    }
+
     private buildTaggedOutbounds(
         hosts: ResolvedProxyConfig[],
-        {
-            tagPrefix,
-            useHostRemarkAsTag,
-            useHostTagAsTag,
-        }: { tagPrefix?: string; useHostRemarkAsTag?: boolean; useHostTagAsTag?: boolean },
+        options: Pick<TInjectHostsEntry, 'tagPrefix' | 'useHostRemarkAsTag' | 'useHostTagAsTag'>,
     ): Outbound[] {
-        if (useHostRemarkAsTag) {
-            return hosts.map((h) => this.buildOutbound(h, h.finalRemark));
-        }
-
-        if (useHostTagAsTag) {
-            return hosts.map((h) => this.buildOutbound(h, h.metadata.tags[0] || h.finalRemark));
-        }
-
-        const proxyTag = tagPrefix ?? 'proxy';
-        return hosts.map((h, i) =>
-            this.buildOutbound(h, i === 0 ? proxyTag : `${proxyTag}-${i + 1}`),
+        return hosts.map((host, index) =>
+            this.buildOutbound(host, this.injectedTag(host, options, index)),
         );
     }
 
@@ -716,6 +714,7 @@ export class XrayJsonGeneratorService {
         host: ResolvedProxyConfig,
         allHosts: ResolvedProxyConfig[],
         deadline: number | { remainingMs: number; matches: Map<string, boolean> },
+        priorityPrefixes: readonly string[] = [],
     ): Promise<ResolvedProxyConfig[]> {
         const selector = entry.selector;
         const source = selectFrom ?? 'HIDDEN';
@@ -744,10 +743,24 @@ export class XrayJsonGeneratorService {
                 break;
         }
 
+        const choose = (eligible: ResolvedProxyConfig[]) => {
+            if (priorityPrefixes.length && (entry.mode === 'random' || entry.mode === 'group')) {
+                const ordered = selectInjectHosts(entry, eligible, undefined, true);
+                if (
+                    ordered.some((member, index) =>
+                        priorityPrefixes.some((prefix) =>
+                            this.injectedTag(member, entry, index).startsWith(prefix),
+                        ),
+                    )
+                )
+                    return ordered;
+            }
+            return selectInjectHosts(entry, eligible);
+        };
         switch (selector.type) {
             case 'uuids':
             case 'tags':
-                return selectInjectHosts(entry, candidates);
+                return choose(candidates);
 
             case 'remarkRegex': {
                 const selected: ResolvedProxyConfig[] = [];
@@ -757,12 +770,11 @@ export class XrayJsonGeneratorService {
                     )
                         selected.push(candidate);
                 }
-                return selectInjectHosts(entry, selected);
+                return choose(selected);
             }
 
             case 'sameTagAsRecipient':
-                return selectInjectHosts(
-                    entry,
+                return choose(
                     candidates.filter(
                         (h) =>
                             h.metadata.tags.length > 0 &&
@@ -781,7 +793,7 @@ export class XrayJsonGeneratorService {
                         }
                     }
                 }
-                return selectInjectHosts(entry, selected);
+                return choose(selected);
             }
         }
     }
@@ -804,6 +816,13 @@ export class XrayJsonGeneratorService {
         const injectedOutbounds = injector.addVirtualHostAsOutbound
             ? [this.buildOutbound(host, 'proxy')]
             : [];
+        const priorityPrefixes = (template.routing?.balancers ?? [])
+            .filter(
+                ({ strategy }: { strategy?: { type?: string } }) => strategy?.type === 'priority',
+            )
+            .flatMap((balancer) => balancer.selector ?? [])
+            .filter((prefix): prefix is string => typeof prefix === 'string' && prefix.length > 0);
+
         for (const [index, entry] of (injector.injectHosts ?? []).entries()) {
             const selectionKey = JSON.stringify([host.metadata.uuid, selectionScope, index]);
             let selected =
@@ -814,6 +833,7 @@ export class XrayJsonGeneratorService {
                     host,
                     candidates ?? allHosts,
                     deadline,
+                    priorityPrefixes,
                 ));
             selections?.set(selectionKey, selected);
             if (bindAutoselect && selected.length) {

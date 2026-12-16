@@ -860,9 +860,9 @@ add(
         ],
         [
             'Трафик хоста и тега',
-            '{{TRAFFICLOCATIONUSEDGB}}, {{TRAFFICLOCATIONUSEDMB}} и аналогичные LIMIT/LEFT возвращают число без единицы. Добавляйте GB/MB сами, если они нужны в тексте. Без TEG значения относятся к текущему хосту. Варианты с TEG относятся к контексту тега; если тег не назначен, используется хост. С RESETAT выводится момент сброса, а не число байтов. Точный каталог подстановок находится ниже.',
+            '{{TRAFFICLOCATIONUSEDGB}}, {{TRAFFICLOCATIONUSEDMB}} и аналогичные LIMIT/LEFT возвращают число без единицы. Добавляйте GB/MB сами, если они нужны в тексте. Без TEG значения относятся к текущему хосту. Варианты с TEG показывают квоту настроенного тега, даже когда на хосте выключен учёт квоты тега. Счётчик тега по-прежнему включает только участвующие хосты. Если у хоста нет настроенной квоты тега, используются его собственные значения. Варианты без MB и GB подбирают единицу автоматически. С RESETAT выводится момент сброса, а не число байтов. Точный каталог подстановок находится ниже.',
             'Host and tag traffic',
-            '{{TRAFFICLOCATIONUSEDGB}}, {{TRAFFICLOCATIONUSEDMB}} and corresponding LIMIT/LEFT variants return numeric values without units. Add GB/MB yourself if desired. Without TEG the context is the current host. TEG variants use tag context and fall back to the host when no tag is assigned. RESETAT describes reset time rather than bytes. The exact supported variable catalog is listed below.'
+            '{{TRAFFICLOCATIONUSEDGB}}, {{TRAFFICLOCATIONUSEDMB}} and corresponding LIMIT/LEFT variants return numeric values without units. Add GB/MB yourself if desired. Without TEG the context is the current host. TEG variants display the configured tag quota even when tag quota participation is disabled for this host. The tag counter still includes participating hosts only. If the host has no configured tag quota, its own values are used. Variants without MB and GB choose a unit automatically. RESETAT describes reset time rather than bytes. The exact supported variable catalog is listed below.'
         ],
         [
             'Пример',

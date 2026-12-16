@@ -33,6 +33,7 @@ export type PolicyIdentity = {
     hostUuid: string;
     hwid: string | null;
     parent: string;
+    cascadeUuid?: string | null;
     allowed: boolean;
     rawInbound: Record<string, any>;
     inboundTag: string;

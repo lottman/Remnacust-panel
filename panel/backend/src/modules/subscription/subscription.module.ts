@@ -3,6 +3,7 @@ import cors from 'cors';
 import { MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/common';
 import { CqrsModule } from '@nestjs/cqrs';
 
+import { HostCascadeService } from '@common/host-policy/host-cascade.service';
 import { SUBSCRIPTION_CONTROLLER, SUBSCRIPTION_ROUTES } from '@libs/contracts/api';
 
 import { HwidUserDevicesModule } from '@modules/hwid-user-devices/hwid-user-devices.module';
@@ -12,6 +13,7 @@ import { SubscriptionResponseRulesModule } from '@modules/subscription-response-
 import { SubscriptionTemplateModule } from '@modules/subscription-template/subscription-template.module';
 
 import { SubscriptionController, SubscriptionsController } from './controllers';
+import { SubscriptionCascadeController } from './controllers/subscription-cascade.controller';
 import { SubscriptionPreviewController } from './controllers/subscription-preview.controller';
 import { SubscriptionService } from './subscription.service';
 
@@ -23,8 +25,13 @@ import { SubscriptionService } from './subscription.service';
         HwidUserDevicesModule,
         SubscriptionPageConfigModule,
     ],
-    controllers: [SubscriptionController, SubscriptionsController, SubscriptionPreviewController],
-    providers: [SubscriptionService],
+    controllers: [
+        SubscriptionController,
+        SubscriptionsController,
+        SubscriptionPreviewController,
+        SubscriptionCascadeController,
+    ],
+    providers: [HostCascadeService, SubscriptionService],
     exports: [],
 })
 export class SubscriptionModule implements NestModule {

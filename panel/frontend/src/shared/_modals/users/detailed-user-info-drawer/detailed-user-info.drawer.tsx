@@ -22,6 +22,8 @@ import { SectionCard } from '@shared/ui/section-card'
 import { prettifyBytesUtil } from '@shared/utils/bytes'
 import { formatTimeUtil } from '@shared/utils/time-utils'
 
+import { CascadeKey } from './cascade-key'
+
 interface IProps {
     userId: number
 }
@@ -223,7 +225,7 @@ export const DetailedUserInfoDrawer = NiceModal.create((props: IProps) => {
                                     value={user.trojanPassword}
                                 />
                                 <CopyableDataListItem
-                                    label="Vless/Hysteria2 UUID"
+                                    label={t('cascade.base')}
                                     monospace
                                     value={user.vlessUuid}
                                 />
@@ -256,6 +258,7 @@ export const DetailedUserInfoDrawer = NiceModal.create((props: IProps) => {
                                     value={user.userTraffic.lastConnectedNodeUuid}
                                 />
                             </DataList>
+                            {modal.visible && <CascadeKey key={userId} userId={userId} />}
                         </SectionCard.Section>
                     </SectionCard.Root>
 

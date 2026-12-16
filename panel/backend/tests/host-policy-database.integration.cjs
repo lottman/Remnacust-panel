@@ -268,6 +268,82 @@ async function main() {
                 config[0].id
             ],
         );
+        const { HostCascadeService } = load(
+            path.join(__dirname, '../src/common/host-policy/host-cascade.service.ts'),
+            { ...common, './host-access.service': {}, './host-policy.service': {} },
+        );
+        const cascades = new HostCascadeService(db, service, access);
+        const host = '11111111-1111-4111-8111-111111111111';
+        const profile = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        assert.deepEqual(
+            (await cascades.list(901n)).map((h) => h.uuid),
+            [host],
+        );
+        await assert.rejects(cascades.change(902n, host, 'enable'), /Cascade unavailable/);
+        await assert.rejects(cascades.change(901n, host, 'show'), /Cascade unavailable/);
+        const [issued, concurrent] = await Promise.all([
+            cascades.change(901n, host, 'enable'),
+            cascades.change(901n, host, 'enable'),
+        ]);
+        assert(issued.ready && issued.uuid);
+        assert.equal(
+            (
+                await prisma.$queryRaw`SELECT count(*)::int AS n FROM xera_user_access_reconciliation WHERE user_id=901`
+            )[0].n,
+            1,
+        );
+        assert.equal(issued.uuid, concurrent.uuid);
+        assert.notEqual(issued.uuid, user.vlessUuid);
+        assert.notEqual(issued.uuid, config[0].vlessUuid);
+        assert(!JSON.stringify(await cascades.list(901n)).includes(issued.uuid));
+        const reloaded = await access.configIdentities(profile);
+        assert.equal(reloaded.length, 2);
+        const cascade = reloaded.find((row) => row.vlessUuid === issued.uuid);
+        assert(cascade && cascade.id !== config[0].id);
+        assert(calls.at(-1).policy.hosts[host.replaceAll('-', '')].allowedIdentities[cascade.id]);
+        await prisma.$executeRaw`UPDATE users SET vless_uuid=gen_random_uuid() WHERE id=901`;
+        await prisma.$executeRaw`UPDATE hosts SET remark='renamed' WHERE uuid=${host}::uuid`;
+        assert(
+            (await access.configIdentities(profile)).some(
+                (row) => row.id === cascade.id && row.vlessUuid === issued.uuid,
+            ),
+        );
+        await prisma.$executeRaw`UPDATE users SET status='DISABLED' WHERE id=901`;
+        assert.equal((await access.configIdentities(profile)).length, 0);
+        await assert.rejects(cascades.change(901n, host, 'enable'), /Cascade unavailable/);
+        await prisma.$executeRaw`UPDATE users SET status='ACTIVE',vless_uuid=${user.vlessUuid}::uuid WHERE id=901`;
+        await prisma.$executeRaw`UPDATE hosts SET remark='active' WHERE uuid=${host}::uuid`;
+        await assert.rejects(cascades.change(902n, host, 'disable'), /Cascade unavailable/);
+        assert.deepEqual(await cascades.change(901n, host, 'disable'), { ready: true });
+        assert.deepEqual(await access.configIdentities(profile), config);
+        assert.equal((await cascades.change(901n, host, 'enable')).uuid, issued.uuid);
+        assert.equal((await cascades.change(901n, host, 'show')).uuid, issued.uuid);
+        const pending = new HostCascadeService(db, service, {
+            synchronizeCascade: async () => false,
+        });
+        assert.deepEqual(await pending.change(901n, host, 'show'), { ready: false });
+        const rollbackCascade = new Error('rollback cascade fixture');
+        await assert.rejects(
+            prisma.$transaction(async (tx) => {
+                await tx.$executeRaw`DELETE FROM users WHERE id=901`;
+                const [orphan] =
+                    await tx.$queryRaw`SELECT user_id,credential_uuid FROM xera_host_cascades WHERE host_uuid=${host}::uuid`;
+                assert.equal(orphan.user_id, null);
+                assert.equal(orphan.credential_uuid, issued.uuid);
+                await tx.$executeRaw`DELETE FROM hosts WHERE uuid=${host}::uuid`;
+                assert.deepEqual(
+                    await tx.$queryRaw`SELECT host_uuid FROM xera_host_cascades WHERE host_uuid=${host}::uuid`,
+                    [],
+                );
+                throw rollbackCascade;
+            }),
+            rollbackCascade,
+        );
+        await prisma.$executeRaw`DELETE FROM xera_host_cascades WHERE host_uuid=${host}::uuid`;
+        await service.syncNode(await connection('cccccccc-cccc-4ccc-8ccc-cccccccccccc'));
+        console.log(
+            'PASS stable cascade UUID, owner isolation, renewal, restart, pause and revoke',
+        );
         const usage = new HostUsageService(db, cache, transactions);
         failAck = true;
         await assert.rejects(

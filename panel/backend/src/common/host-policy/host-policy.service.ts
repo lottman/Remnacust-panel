@@ -150,15 +150,21 @@ export class HostPolicyService {
     ) {
         this.secret = config.getOrThrow('APP_SECRET');
     }
-    keys(row: Pick<PolicyIdentity, 'userId' | 'hostUuid' | 'hwid' | 'parent' | 'quotaHostUuid'>) {
-        return hostCredentials(
+    keys(
+        row: Pick<
+            PolicyIdentity,
+            'userId' | 'hostUuid' | 'hwid' | 'parent' | 'quotaHostUuid' | 'cascadeUuid'
+        >,
+    ) {
+        const keys = hostCredentials(
             this.secret,
             BigInt(row.userId),
             row.hostUuid,
-            row.hwid,
-            row.parent,
+            row.cascadeUuid ? ':cascade:' : row.hwid,
+            row.cascadeUuid ?? row.parent,
             row.quotaHostUuid ?? row.hostUuid,
         );
+        return row.cascadeUuid ? { ...keys, vlessUuid: row.cascadeUuid } : keys;
     }
     async legacyInbounds(): Promise<Set<string>> {
         if (this.xrayModes && !(await this.xrayModes.isCustom())) {
@@ -800,7 +806,7 @@ export class HostPolicyService {
     h.traffic_limit_reset_anchor_at AS anchor,h.traffic_limit_reset_value AS "resetValue",h.traffic_limit_reset_unit AS "resetUnit",h.domain_rules AS domains,
     COALESCE((SELECT json_agg(n.node_uuid) FROM hosts_to_nodes n WHERE n.host_uuid=h.uuid),'[]') AS nodes,
     COALESCE((SELECT json_agg(n.node_uuid) FROM config_profile_inbounds_to_nodes n WHERE n.config_profile_inbound_uuid=h.config_profile_inbound_uuid),'[]') AS "boundNodes",
-    (issued.host_uuid IS NOT NULL) AS issued,
+    (issued.host_uuid IS NOT NULL OR EXISTS (SELECT 1 FROM xera_host_cascades c WHERE c.host_uuid=h.uuid)) AS issued,
     EXISTS(SELECT 1 FROM xera_limit_scopes c WHERE c.kind='HOST' AND c.key=h.uuid::text) AS managed
     FROM hosts h LEFT JOIN config_profile_inbounds i ON i.uuid=h.config_profile_inbound_uuid
     LEFT JOIN LATERAL (
@@ -815,19 +821,30 @@ export class HostPolicyService {
             !custom || options.identities === false
                 ? Promise.resolve({ rows: [] as PolicyIdentity[] })
                 : sql<PolicyIdentity>`SELECT a.*,u.expire_at AS "expireAt",i.raw_inbound,i.tag AS "inboundTag",i.profile_uuid AS "profileUuid"
-    FROM (${identityAccessQuery(sql`SELECT k.user_id,k.host_uuid,k.host_uuid AS owner_uuid,k.host_uuid AS source_uuid,k.hwid,k.parent_vless_uuid AS parent
+    FROM (${identityAccessQuery(
+        sql`SELECT k.user_id,k.host_uuid,k.host_uuid AS owner_uuid,k.host_uuid AS source_uuid,k.hwid,k.parent_vless_uuid AS parent,NULL::uuid AS cascade_uuid,false AS cascade_enabled
     FROM xera_host_identities k JOIN hosts h ON h.uuid=k.host_uuid JOIN config_profile_inbounds i ON i.uuid=h.config_profile_inbound_uuid
     WHERE 1=1 ${userId === undefined ? sql`` : sql`AND k.user_id=${userId}`}
     ${options.profileUuid === undefined ? sql`` : sql`AND i.profile_uuid=${options.profileUuid}::uuid`}
     ${nodeUuid === undefined ? sql`` : sql`AND EXISTS(SELECT 1 FROM config_profile_inbounds_to_nodes n WHERE n.config_profile_inbound_uuid=i.uuid AND n.node_uuid=${nodeUuid}::uuid)`}
     UNION ALL
-    SELECT k.user_id,r.uuid,r.owner_host_uuid,r.source_host_uuid,k.hwid,k.parent_vless_uuid
+    SELECT k.user_id,r.uuid,r.owner_host_uuid,r.source_host_uuid,k.hwid,k.parent_vless_uuid,NULL::uuid,false
     FROM xera_autoselect_identities k
       JOIN xera_autoselect_routes r ON r.uuid=k.route_uuid JOIN hosts h ON h.uuid=r.source_host_uuid
       JOIN config_profile_inbounds i ON i.uuid=h.config_profile_inbound_uuid
     WHERE 1=1 ${userId === undefined ? sql`` : sql`AND k.user_id=${userId}`}
     ${options.profileUuid === undefined ? sql`` : sql`AND i.profile_uuid=${options.profileUuid}::uuid`}
-    ${nodeUuid === undefined ? sql`` : sql`AND EXISTS(SELECT 1 FROM config_profile_inbounds_to_nodes n WHERE n.config_profile_inbound_uuid=i.uuid AND n.node_uuid=${nodeUuid}::uuid)`}`)}) a
+    ${nodeUuid === undefined ? sql`` : sql`AND EXISTS(SELECT 1 FROM config_profile_inbounds_to_nodes n WHERE n.config_profile_inbound_uuid=i.uuid AND n.node_uuid=${nodeUuid}::uuid)`}
+    UNION ALL
+    SELECT k.user_id,k.host_uuid,k.host_uuid,k.host_uuid,NULL::text,u.vless_uuid,k.credential_uuid,
+      (k.enabled AND u.status='ACTIVE' AND u.expire_at>(now() AT TIME ZONE 'UTC') AND i.raw_inbound->>'protocol'='vless')
+    FROM xera_host_cascades k JOIN users u ON u.id=k.user_id
+      JOIN hosts h ON h.uuid=k.host_uuid JOIN config_profile_inbounds i ON i.uuid=h.config_profile_inbound_uuid
+    WHERE 1=1 ${userId === undefined ? sql`` : sql`AND k.user_id=${userId}`}
+    ${options.profileUuid === undefined ? sql`` : sql`AND i.profile_uuid=${options.profileUuid}::uuid`}
+    ${nodeUuid === undefined ? sql`` : sql`AND EXISTS(SELECT 1 FROM config_profile_inbounds_to_nodes n WHERE n.config_profile_inbound_uuid=i.uuid AND n.node_uuid=${nodeUuid}::uuid)`}`,
+        true,
+    )}) a
     JOIN users u ON u.id=a."userId"::bigint
     LEFT JOIN xera_autoselect_routes r ON r.uuid=a."hostUuid"
     JOIN hosts h ON h.uuid=COALESCE(r.source_host_uuid,a."hostUuid")
@@ -898,6 +915,9 @@ export class HostPolicyService {
                         JOIN config_profile_inbounds_to_nodes n ON n.config_profile_inbound_uuid=i.inbound_uuid
                         WHERE m.user_id=u.id AND n.node_uuid=${nodeUuid}::uuid)
                     OR EXISTS(SELECT 1 FROM xera_host_identities k JOIN hosts h ON h.uuid=k.host_uuid
+                        JOIN config_profile_inbounds_to_nodes n ON n.config_profile_inbound_uuid=h.config_profile_inbound_uuid
+                        WHERE k.user_id=u.id AND n.node_uuid=${nodeUuid}::uuid)
+                    OR EXISTS(SELECT 1 FROM xera_host_cascades k JOIN hosts h ON h.uuid=k.host_uuid
                         JOIN config_profile_inbounds_to_nodes n ON n.config_profile_inbound_uuid=h.config_profile_inbound_uuid
                         WHERE k.user_id=u.id AND n.node_uuid=${nodeUuid}::uuid)
                     OR EXISTS(SELECT 1 FROM xera_autoselect_identities k JOIN xera_autoselect_routes r ON r.uuid=k.route_uuid

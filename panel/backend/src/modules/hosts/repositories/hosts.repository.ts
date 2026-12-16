@@ -46,7 +46,8 @@ export class HostsRepository implements ICrud<HostsEntity> {
         const result = await sql<{
             uuid: string;
         }>`SELECT key AS uuid FROM xera_limit_scopes WHERE kind='HOST'
-            UNION SELECT host_uuid::text AS uuid FROM xera_host_identities`.execute(this.qb.kysely);
+            UNION SELECT host_uuid::text AS uuid FROM xera_host_identities
+            UNION SELECT host_uuid::text AS uuid FROM xera_host_cascades`.execute(this.qb.kysely);
         return new Set(result.rows.map((row) => row.uuid));
     }
 

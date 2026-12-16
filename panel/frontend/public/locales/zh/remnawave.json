@@ -764,6 +764,21 @@
             "partial-results": "结果不完整。无法查询以下节点：{{nodes}}。请重试扫描。"
         }
     },
+    "cascade": {
+        "base": "VLESS/Hysteria2 主 UUID",
+        "title": "VLESS 级联 UUID",
+        "reload": "刷新主机列表",
+        "empty": "没有可用的受保护 VLESS 主机。请检查用户权限和分组。",
+        "hint": "每台主机只有一个密钥，删除主机时失效。使用此用户的权限和限额，重新签发订阅不会更换密钥。",
+        "denied": "主机访问已暂停。请检查用户状态和权限。",
+        "enable": "启用并显示 UUID",
+        "show": "显示 UUID",
+        "pause": "暂停",
+        "confirm": "暂停此级联密钥？重新启用后 UUID 不变。",
+        "paused": "级联密钥已暂停。",
+        "pending": "节点尚未确认更改。请检查连接并重试。确认前原访问权限可能仍然有效。",
+        "error": "无法确认密钥状态。请刷新主机列表。"
+    },
     "detailed-user-info-drawer": {
         "widget": {
             "detailed-user-info": "用户详细信息",

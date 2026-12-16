@@ -678,6 +678,8 @@ export class QuotaCoordinatorService {
               JOIN config_profile_inbounds_to_nodes b ON b.config_profile_inbound_uuid=i.inbound_uuid WHERE m.user_id=ANY(${ids}::bigint[])
             UNION SELECT k.user_id,b.node_uuid FROM xera_host_identities k JOIN hosts h ON h.uuid=k.host_uuid
               JOIN config_profile_inbounds_to_nodes b ON b.config_profile_inbound_uuid=h.config_profile_inbound_uuid WHERE k.user_id=ANY(${ids}::bigint[])
+            UNION SELECT k.user_id,b.node_uuid FROM xera_host_cascades k JOIN hosts h ON h.uuid=k.host_uuid
+              JOIN config_profile_inbounds_to_nodes b ON b.config_profile_inbound_uuid=h.config_profile_inbound_uuid WHERE k.user_id=ANY(${ids}::bigint[])
             UNION SELECT k.user_id,b.node_uuid FROM xera_autoselect_identities k JOIN xera_autoselect_routes r ON r.uuid=k.route_uuid
               JOIN hosts h ON h.uuid=r.source_host_uuid JOIN config_profile_inbounds_to_nodes b
                 ON b.config_profile_inbound_uuid=h.config_profile_inbound_uuid WHERE k.user_id=ANY(${ids}::bigint[])

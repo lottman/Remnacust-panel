@@ -43,6 +43,7 @@ test('host policy metadata uses bounded indexed lookups and remains fresh withou
         CREATE TEMP TABLE hosts_to_nodes (host_uuid uuid,node_uuid uuid);
         CREATE TEMP TABLE config_profile_inbounds_to_nodes (config_profile_inbound_uuid uuid,node_uuid uuid);
         CREATE TEMP TABLE xera_host_identities (host_uuid uuid NOT NULL,user_id bigint NOT NULL);
+        CREATE TEMP TABLE xera_host_cascades (host_uuid uuid PRIMARY KEY);
         CREATE TEMP TABLE xera_limit_scopes (kind text,key text);
         CREATE INDEX ON xera_host_identities(host_uuid);
         INSERT INTO hosts(uuid) SELECT md5('host-'||i)::uuid FROM generate_series(1,96) i;

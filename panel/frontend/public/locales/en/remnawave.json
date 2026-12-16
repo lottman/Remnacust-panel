@@ -764,6 +764,21 @@
       "partial-results": "Partial results. Could not query these nodes: {{nodes}}. Try again to complete the scan."
     }
   },
+  "cascade": {
+    "base": "Primary VLESS/Hysteria2 UUID",
+    "title": "VLESS cascade UUID",
+    "reload": "Refresh hosts",
+    "empty": "No eligible protected VLESS hosts. Check the user’s access and squad.",
+    "hint": "One key per host until the host is deleted. This user’s permissions and limits apply. Reissuing the subscription keeps the key.",
+    "denied": "Host access suspended. Check user status and permissions.",
+    "enable": "Enable and show UUID",
+    "show": "Show UUID",
+    "pause": "Pause",
+    "confirm": "Pause this cascade key? Re-enabling it keeps the same UUID.",
+    "paused": "Cascade key paused.",
+    "pending": "Nodes have not confirmed the change. Check connectivity and retry. Previous access may persist until confirmation.",
+    "error": "Could not confirm key status. Refresh the host list."
+  },
   "detailed-user-info-drawer": {
     "widget": {
       "detailed-user-info": "Detailed user info",

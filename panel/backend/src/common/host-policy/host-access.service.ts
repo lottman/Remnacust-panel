@@ -337,16 +337,23 @@ export class HostAccessService {
         return (await this.synchronize(userId, hwid, revokeOnly, requestedHosts)).allSynchronized;
     }
 
+    async synchronizeCascade(userId: bigint, hostUuid: string, enabled: boolean) {
+        const result = await this.synchronize(userId, null, false, [hostUuid], true);
+        return result.allSynchronized && (!enabled || result.readyHosts.has(hostUuid));
+    }
+
     private async synchronize(
         userId: bigint,
         hwid?: string | null,
         revokeOnly = false,
         requestedHosts?: readonly string[],
+        cascadeOnly = false,
     ): Promise<HostSyncResult> {
         const state = await this.policies.scopes(userId);
         const hostsById = new Map(state.hosts.map((host) => [host.uuid, host]));
         const identities = state.identities.filter(
             (k) =>
+                (!cascadeOnly || !!k.cascadeUuid) &&
                 k.userId === userId.toString() &&
                 !state.legacyInboundIds?.has(hostsById.get(k.hostUuid)?.inboundUuid ?? '') &&
                 (!requestedHosts || requestedHosts.includes(k.hostUuid)) &&

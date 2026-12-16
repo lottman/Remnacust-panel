@@ -191,7 +191,9 @@ export async function renderQuotaPolicy(
             // Recovery hosts intentionally allow an expired subscription. Their
             // last committed entitlement remains usable without the panel.
             const expiry =
-                host.alwaysAvailable || host.onlyWhenInactive ? 0 : identity.expireAt?.getTime();
+                !identity.cascadeUuid && (host.alwaysAvailable || host.onlyWhenInactive)
+                    ? 0
+                    : identity.expireAt?.getTime();
             if (expiry === undefined || !Number.isSafeInteger(expiry) || expiry < 0)
                 throw new Error('Identity expiry is unavailable; autonomous access was refused');
             wire.identityExpiresAt[email] = expiry;

@@ -2,7 +2,7 @@ import { sql, type RawBuilder } from 'kysely';
 
 import { hostUserAccessQuery } from './host-user-access-query';
 
-export function identityAccessQuery(requested: RawBuilder<unknown>) {
+export function identityAccessQuery(requested: RawBuilder<unknown>, includeCascades = false) {
     return sql<{
         userId: string;
         hostUuid: string;
@@ -24,7 +24,9 @@ export function identityAccessQuery(requested: RawBuilder<unknown>) {
     SELECT r.user_id::text AS "userId",r.host_uuid AS "hostUuid",
         CASE WHEN r.owner_uuid=r.host_uuid THEN NULL::uuid ELSE r.owner_uuid END AS "quotaHostUuid",
         r.hwid,r.parent,
+        ${includeCascades ? sql`r.cascade_uuid AS "cascadeUuid",` : sql``}
         COALESCE(a.user_id IS NOT NULL AND s.user_id IS NOT NULL AND u.vless_uuid=r.parent AND
+            ${includeCascades ? sql`(r.cascade_uuid IS NULL OR r.cascade_enabled) AND` : sql``}
             CASE WHEN r.hwid IS NULL THEN b.user_id IS NULL ELSE d.user_id IS NOT NULL AND NOT d.blocked END,false) AS allowed
     FROM requested r JOIN users u ON u.id=r.user_id
     LEFT JOIN allowed_hosts a ON a.user_id=r.user_id AND a.host_uuid=r.owner_uuid

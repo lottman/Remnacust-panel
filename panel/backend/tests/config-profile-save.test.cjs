@@ -66,19 +66,47 @@ test('missing/misspelled protocol and malformed config are rejected with a confi
     assert.throws(() => new XRayConfig({ inbounds: [{ tag: 'SERVICE', protocol: 'sockz' }] }), /Invalid protocol/);
 });
 
-test('local SOCKS is a service inbound and cannot expose an open proxy on a public interface', () => {
-    const socks = { tag: 'PANEL-SOCKS', protocol: 'socks', port: 10808, settings: { auth: 'noauth', udp: true } };
-    for (const listen of [undefined, '0.0.0.0', '::', '192.0.2.1']) {
-        assert.throws(() => new XRayConfig({ inbounds: [{ ...socks, listen }] }), /loopback/);
+test('local SOCKS and mixed inbounds preserve authentication and stay out of subscriber inbounds', () => {
+    const users = [{ user: 'fixture-user', pass: 'fixture-password' }];
+    for (const protocol of ['socks', 'mixed']) {
+        for (const auth of ['noauth', 'password']) {
+            const local = { tag: 'LOCAL', protocol, port: 2080,
+                settings: { auth, udp: true, ...(auth === 'password' ? { users } : {}) } };
+            for (const listen of [undefined, '0.0.0.0', '::', '192.0.2.1']) {
+                assert.throws(() => new XRayConfig({ inbounds: [{ ...local, listen }] }), /loopback/);
+            }
+            for (const listen of ['127.0.0.1', '::1']) {
+                const profile = config();
+                profile.inbounds.push({ ...local, listen });
+                const validated = new XRayConfig(profile);
+                validated.validateNodeProfile();
+                validated.cleanInboundClients(true);
+                validated.leaveInbounds(new Set(['VLESS']));
+                assert.deepEqual(validated.getAllInbounds().map(row => row.tag), ['VLESS']);
+                assert.deepEqual(validated.getConfig().inbounds.find(i => i.tag === 'LOCAL'), { ...local, listen });
+            }
+        }
+        assert.throws(
+            () => new XRayConfig({ inbounds: [{ tag: 'LOCAL', protocol, listen: '127.0.0.1', settings: { auth: 'PASSWORD' } }] }),
+            /noauth or password/,
+        );
     }
-    for (const listen of ['127.0.0.1', '::1']) {
-        const profile = config();
-        profile.inbounds.push({ ...socks, listen });
-        const validated = new XRayConfig(profile);
-        validated.cleanInboundClients(true);
-        assert.deepEqual(validated.getAllInbounds().map(row => row.tag), ['VLESS']);
-        assert.deepEqual(validated.getInbound(socks.tag), { ...socks, listen });
+});
+
+test('SOCKS-only node profiles are rejected before creating or replacing saved configuration', async () => {
+    const { service, record, events } = setup();
+    const before = JSON.stringify(record);
+    const localOnly = { ...config(), inbounds: [{ tag: 'LOCAL', protocol: 'socks', port: 2080,
+        listen: '127.0.0.1', settings: { auth: 'noauth' } }] };
+    for (const outcome of [
+        await service.createConfigProfile('Local only', localOnly),
+        await service.updateConfigProfile(record.uuid, undefined, localOnly),
+    ]) {
+        assert.equal(outcome.httpCode, 422);
+        assert.match(outcome.message, /requires at least one managed inbound/);
     }
+    assert.equal(JSON.stringify(record), before);
+    assert.deepEqual(events, []);
 });
 
 test('gRPC REALITY excludes Vision in subscriptions, hot user updates and rendered profiles', () => {

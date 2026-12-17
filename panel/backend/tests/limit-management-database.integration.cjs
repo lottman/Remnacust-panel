@@ -31,6 +31,22 @@ async function main(){
   assert.equal(hostRows.find(h=>h.uuid===H).effectiveLimitBytes,'1000');
   assert.equal(hostRows.find(h=>h.uuid===H).trafficPaused,false);
   assert.equal((await service.list()).length,4,'all hosts, configured and unconfigured tags');
+  const temporaryHost='33333333-3333-4333-8333-333333333333';
+  await execute("INSERT INTO xera_host_tag_limits(tag,user_traffic_limit_bytes,device_speed_limit_mbps) VALUES('unused-tag-test',900,10)");
+  const tagScope=async(withUsage=true)=>(await service.list(withUsage)).find(scope=>scope.kind==='TAG'&&scope.key==='unused-tag-test');
+  assert.equal(await tagScope(),undefined,'stored policy alone does not create an overview card');
+  assert.equal(await tagScope(false),undefined);
+  await execute("UPDATE hosts SET tags=array_append(tags,'unused-tag-test'),use_tag_traffic_limit=false WHERE uuid='"+H+"'");
+  assert.equal((await tagScope()).hostCount,1,'tag membership is independent of traffic quota opt-in');
+  assert.equal((await tagScope()).deviceSpeedLimitMbps,10);
+  await execute("UPDATE hosts SET tags=array_remove(tags,'unused-tag-test'),use_tag_traffic_limit=true WHERE uuid='"+H+"'");
+  assert.equal(await tagScope(),undefined,'removing the last tag membership hides the card');
+  await execute("INSERT INTO hosts(uuid,remark,address,port,tags) VALUES ('"+temporaryHost+"','Temporary host','local.example.test',443,ARRAY['unused-tag-test'])");
+  assert.equal((await tagScope()).limitBytes,'900','reattaching the tag restores its saved limit');
+  await execute("DELETE FROM hosts WHERE uuid='"+temporaryHost+"'");
+  assert.equal(await tagScope(),undefined,'deleting the last host hides the card');
+  assert.equal((await query("SELECT user_traffic_limit_bytes FROM xera_host_tag_limits WHERE tag='unused-tag-test'"))[0].user_traffic_limit_bytes,900n);
+
   let page=await service.users('TAG','alpha',1,'',{type:'SQUAD',squadType:'EXTERNAL',squadUuid:ES});
   assert.equal(page.total,1,'external squad intersected with host entitlement');assert.equal(page.users[0].id,'901');
   await execute("UPDATE users SET email='limits@example.test',telegram_id=123456789 WHERE id=901");

@@ -44,10 +44,14 @@ export function limitScopesQuery(withUsage = true) {
       FROM hosts h
       UNION ALL
       SELECT 'TAG',t.tag,t.tag,COALESCE(l.user_traffic_limit_bytes,0)::text,
-        COALESCE((SELECT min(h.view_position) FROM hosts h WHERE t.tag=ANY(h.tags)),2147483647),
+        t.position,
         l.speed_limit_mbps,l.device_speed_limit_mbps,l.total_speed_limit_mbps,l.traffic_multiplier,
-        (SELECT count(*)::integer FROM hosts h WHERE t.tag=ANY(h.tags) AND h.use_tag_traffic_limit)
-      FROM (SELECT DISTINCT unnest(tags) AS tag FROM hosts UNION SELECT tag FROM xera_host_tag_limits) t
+        t.host_count
+      FROM (
+        SELECT member.tag,min(h.view_position) AS position,count(DISTINCT h.uuid)::integer AS host_count
+        FROM hosts h CROSS JOIN LATERAL unnest(h.tags) member(tag)
+        GROUP BY member.tag
+      ) t
       LEFT JOIN xera_host_tag_limits l ON l.tag=t.tag
     ), ${usage}
     SELECT e.*,COALESCE(c.paused,false) AS paused,COALESCE(u.bytes,'0') AS "usedBytes"

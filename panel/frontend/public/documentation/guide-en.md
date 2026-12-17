@@ -366,6 +366,10 @@ Enable/disable controls the node state in the panel. Restart reapplies Xray oper
 
 Selecting multiple nodes shows the changed fields in confirmation. Before switching profiles, verify certificates, listen addresses and ports on each server. After applying, inspect health on every selected node rather than only the first row.
 
+### Local SOCKS and mixed inbounds
+
+The node profile picker lists local SOCKS and mixed inbounds separately. They are applied with the profile when at least one managed inbound is selected. Bind them to 127.0.0.1 or ::1 and use noauth or password authentication. Hosts and squads use managed inbounds.
+
 ### Deleting an unreachable node
 
 Deleting the record does not require a connection to the node server. After confirmation, the panel waits for the current management operation and prevents new deliveries to this node. Waiting may take up to 130 seconds while an earlier lease expires. Wait for the result: success means the database record was deleted.
@@ -1368,6 +1372,10 @@ Compare usage, effective quota, remaining traffic, one-time bonus and access sta
 ### Search and state
 
 Search by username, identifier, email or Telegram ID. Use status, availability and squad filters, sorting and page size. “Traffic blocked: N of M recipients” refers to the selected recipient mode, not only visible rows.
+
+### Tags without hosts
+
+A tag card disappears after its last host is deleted or untagged. Its rules and traffic history are retained. The card returns when the tag is assigned to a host again.
 
 ### When the panel is unavailable
 

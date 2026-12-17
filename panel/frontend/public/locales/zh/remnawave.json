@@ -1154,6 +1154,10 @@
         "drawer": {
             "widget": {
                 "config-profiles": "配置文件",
+                "local-socks": "本地入站",
+                "local-socks-applied": "随配置应用到节点。",
+                "local-socks-password": "密码认证",
+                "local-socks-noauth": "无密码",
                 "no-inbounds-selected": "未选择入站配置"
             }
         }
@@ -2591,6 +2595,9 @@
             "network": "不支持该入站传输方式。请检查 streamSettings.network。",
             "masqueProtocol": "masque 传输方式需要 protocol: masque。",
             "masqueTls": "masque 协议需要 network: masque 和 security: tls。",
+            "localSocksNeedsManaged": "请在节点配置中为本地 SOCKS 入站至少搭配一个托管入站。",
+            "localSocksLoopback": "SOCKS 和 mixed 入站需要监听 127.0.0.1 或 ::1。",
+            "localSocksAuth": "SOCKS 和 mixed 入站仅支持 noauth 或 password。",
             "ssSettings": "Shadowsocks 需要 settings 对象。",
             "ssMethod": "不支持该 Shadowsocks 加密方法。请选择可用的 settings.method。",
             "ssPassword": "对于 Shadowsocks 2022，请在 settings.password 中设置符合加密方法长度要求的密钥。",

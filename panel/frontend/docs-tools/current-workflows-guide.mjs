@@ -4,6 +4,50 @@ const languages = ['ru', 'en', 'fa', 'zh']
 const sections = [
     [
         'node-actions',
+        'node-local-socks',
+        [
+            [
+                'Локальные входы SOCKS и mixed',
+                'В списке профилей ноды локальные входы SOCKS и mixed показаны отдельно. Они применяются вместе с профилем при выборе хотя бы одного управляемого входа. Привязка доступна только к 127.0.0.1 или ::1. Укажите auth noauth или password. Хосты и сквады используют управляемые входы.'
+            ],
+            [
+                'Local SOCKS and mixed inbounds',
+                'The node profile picker lists local SOCKS and mixed inbounds separately. They are applied with the profile when at least one managed inbound is selected. Bind them to 127.0.0.1 or ::1 and use noauth or password authentication. Hosts and squads use managed inbounds.'
+            ],
+            [
+                'ورودی‌های محلی SOCKS و mixed',
+                'انتخاب‌گر پروفایل نود ورودی‌های محلی SOCKS و mixed را جداگانه نشان می‌دهد. با انتخاب دست‌کم یک ورودی مدیریت‌شده، این ورودی‌ها همراه پروفایل اعمال می‌شوند. آدرس را روی 127.0.0.1 یا ::1 تنظیم کنید و از noauth یا password استفاده کنید. میزبان‌ها و اسکوادها از ورودی‌های مدیریت‌شده استفاده می‌کنند.'
+            ],
+            [
+                '本地 SOCKS 和 mixed 入站',
+                '节点配置选择器会单独显示本地 SOCKS 和 mixed 入站。至少选择一个受管理的入站后，这些本地入站随配置一起应用。请绑定到 127.0.0.1 或 ::1，并使用 noauth 或 password 认证。主机和用户组使用受管理的入站。'
+            ]
+        ]
+    ],
+    [
+        'limits',
+        'limits-unassigned-tags',
+        [
+            [
+                'Теги без хостов',
+                'Карточка тега скрывается после удаления последнего хоста с этим тегом или снятия тега с последнего хоста. Правила и история трафика сохраняются. Карточка снова появится при назначении тега хосту.'
+            ],
+            [
+                'Tags without hosts',
+                'A tag card disappears after its last host is deleted or untagged. Its rules and traffic history are retained. The card returns when the tag is assigned to a host again.'
+            ],
+            [
+                'تگ‌های بدون میزبان',
+                'با حذف آخرین میزبان دارای تگ یا برداشتن تگ از آخرین میزبان، کارت تگ پنهان می‌شود. قوانین و تاریخچه ترافیک حفظ می‌شوند. با اختصاص دوباره تگ به یک میزبان، کارت برمی‌گردد.'
+            ],
+            [
+                '没有主机的标签',
+                '删除标签下的最后一台主机或从最后一台主机移除标签后，标签卡片会隐藏。限额规则和流量历史会保留。再次将此标签分配给主机时，卡片会重新显示。'
+            ]
+        ]
+    ],
+    [
+        'node-actions',
         'node-delete-unreachable',
         [
             [

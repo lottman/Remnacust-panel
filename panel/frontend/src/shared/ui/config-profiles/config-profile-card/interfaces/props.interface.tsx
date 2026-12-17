@@ -3,6 +3,7 @@ import type { InputBaseProps } from '@mantine/core'
 import { GetConfigProfilesCommand } from '@remnawave/backend-contract'
 
 export interface IProps extends InputBaseProps {
+    children?: React.ReactNode
     hideSelectActions?: boolean
     isOpen: boolean
     onInboundToggle: (

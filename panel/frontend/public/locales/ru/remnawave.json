@@ -1154,6 +1154,10 @@
         "drawer": {
             "widget": {
                 "config-profiles": "Профили",
+                "local-socks": "Локальные входы",
+                "local-socks-applied": "Применяются вместе с профилем на ноде.",
+                "local-socks-password": "С паролем",
+                "local-socks-noauth": "Без пароля",
                 "no-inbounds-selected": "Инбаунды не выбраны"
             }
         }
@@ -2613,6 +2617,9 @@
             "network": "Транспорт входящего подключения не поддерживается. Проверьте streamSettings.network.",
             "masqueProtocol": "Для транспорта masque укажите protocol: masque.",
             "masqueTls": "Для протокола masque нужны network: masque и security: tls.",
+            "localSocksNeedsManaged": "Добавьте в профиль ноды хотя бы один управляемый вход вместе с локальным SOCKS.",
+            "localSocksLoopback": "Входы SOCKS и mixed требуют адрес 127.0.0.1 или ::1.",
+            "localSocksAuth": "Входы SOCKS и mixed поддерживают только noauth или password.",
             "ssSettings": "Для Shadowsocks нужно заполнить объект settings.",
             "ssMethod": "Метод шифрования Shadowsocks не поддерживается. Выберите доступный settings.method.",
             "ssPassword": "Для Shadowsocks 2022 задайте ключ в settings.password с размером, соответствующим методу шифрования.",

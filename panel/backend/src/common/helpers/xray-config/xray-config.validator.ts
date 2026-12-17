@@ -141,6 +141,17 @@ export class XRayConfig {
         );
     }
 
+    public validateNodeProfile(): void {
+        if (
+            this.inbounds.some((inbound) => ['socks', 'mixed'].includes(inbound.protocol)) &&
+            !this.inbounds.some((inbound) => this.hasManagedClients(inbound))
+        ) {
+            throw new XrayConfigValidationError(
+                'A node profile with a local SOCKS inbound requires at least one managed inbound.',
+            );
+        }
+    }
+
     public processCertificates(): XrayConfig {
         if (!this.config.inbounds) return this.config;
 
@@ -505,14 +516,18 @@ export class XRayConfig {
                 `Inbound "${inbound.tag ?? '?'}": field "protocol" is required.`,
             );
         }
-        if (
-            String(inbound.protocol) === 'socks' &&
-            inbound.listen !== '127.0.0.1' &&
-            inbound.listen !== '::1'
-        ) {
-            throw new XrayConfigValidationError(
-                `Inbound "${inbound.tag}": SOCKS requires a loopback listen address (127.0.0.1 or ::1).`,
-            );
+        if (inbound.protocol === 'socks' || inbound.protocol === 'mixed') {
+            if (inbound.listen !== '127.0.0.1' && inbound.listen !== '::1') {
+                throw new XrayConfigValidationError(
+                    'SOCKS and mixed inbounds require a loopback listen address (127.0.0.1 or ::1).',
+                );
+            }
+            const auth = (inbound.settings as { auth?: unknown } | undefined)?.auth;
+            if (auth !== undefined && auth !== 'noauth' && auth !== 'password') {
+                throw new XrayConfigValidationError(
+                    'SOCKS and mixed inbounds support only noauth or password authentication.',
+                );
+            }
         }
         if (!ALLOWED_PROTOCOLS.has(inbound.protocol)) {
             throw new XrayConfigValidationError(

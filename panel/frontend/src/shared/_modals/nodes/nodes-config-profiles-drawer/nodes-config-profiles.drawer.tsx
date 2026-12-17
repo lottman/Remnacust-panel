@@ -3,6 +3,7 @@ import {
     Accordion,
     ActionIcon,
     Box,
+    Code,
     Drawer,
     Group,
     Stack,
@@ -22,6 +23,7 @@ import { ConfigProfileCardShared } from '@shared/ui/config-profiles/config-profi
 import { XrayLogo } from '@shared/ui/logos'
 import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 
+import { localSocksInbounds } from './local-socks-inbounds'
 import classes from './nodes-config-profiles.module.css'
 
 interface IProps {
@@ -65,29 +67,26 @@ export const NodesConfigProfilesDrawer = NiceModal.create((props: IProps) => {
     const filteredProfiles = useMemo(() => {
         if (!configProfiles || !configProfiles.configProfiles) return []
 
-        if (!debouncedSearchQuery.trim()) {
-            return configProfiles.configProfiles
-        }
-
-        const query = debouncedSearchQuery.toLowerCase()
-        return configProfiles.configProfiles
-            .filter((profile) => {
-                if (profile.name.toLowerCase().includes(query)) return true
-                return profile.inbounds.some(
-                    (inbound) =>
-                        inbound.tag.toLowerCase().includes(query) ||
-                        inbound.type.toLowerCase().includes(query)
-                )
-            })
-            .map((profile) => ({
-                ...profile,
-                inbounds: profile.inbounds.filter(
-                    (inbound) =>
-                        profile.name.toLowerCase().includes(query) ||
-                        inbound.tag.toLowerCase().includes(query) ||
-                        inbound.type.toLowerCase().includes(query)
-                )
-            }))
+        const query = debouncedSearchQuery.trim().toLowerCase()
+        const matches = (value: string) => value.toLowerCase().includes(query)
+        return configProfiles.configProfiles.flatMap((profile) => {
+            const local = localSocksInbounds(profile.config)
+            if (matches(profile.name)) return [{ ...profile, local }]
+            const inbounds = profile.inbounds.filter(
+                (inbound) => matches(inbound.tag) || matches(inbound.type)
+            )
+            const matchedLocal = local.filter((inbound) =>
+                [inbound.tag, inbound.protocol, inbound.endpoint].some(matches)
+            )
+            if (!inbounds.length && !matchedLocal.length) return []
+            return [
+                {
+                    ...profile,
+                    inbounds: matchedLocal.length && !inbounds.length ? profile.inbounds : inbounds,
+                    local: matchedLocal
+                }
+            ]
+        })
     }, [configProfiles, debouncedSearchQuery])
 
     const handleInboundToggle = useCallback(
@@ -189,7 +188,7 @@ export const NodesConfigProfilesDrawer = NiceModal.create((props: IProps) => {
                             {selectedInbounds.size > 0 && selectedProfileUuid ? (
                                 <>
                                     <Text fw={700} size="sm">
-                                        {filteredProfiles.find(
+                                        {configProfiles.configProfiles.find(
                                             (p) => p.uuid === selectedProfileUuid
                                         )?.name || t('common.message.no-profile-selected')}
                                     </Text>
@@ -277,13 +276,55 @@ export const NodesConfigProfilesDrawer = NiceModal.create((props: IProps) => {
                                             variant="separated"
                                         >
                                             <ConfigProfileCardShared
+                                                hideSelectActions={!profile.inbounds.length}
                                                 isOpen={isOpen}
                                                 onInboundToggle={handleInboundToggle}
                                                 onSelectAllInbounds={handleSelectAllInbounds}
                                                 onUnselectAllInbounds={handleUnselectAllInbounds}
                                                 profile={profile}
                                                 selectedInbounds={selectedInbounds}
-                                            />
+                                            >
+                                                {profile.local.length > 0 && (
+                                                    <Stack gap="xs" mb="md">
+                                                        <Text fw={600} size="sm">
+                                                            {t(
+                                                                'config-profiles.drawer.widget.local-socks'
+                                                            )}
+                                                        </Text>
+                                                        <Text c="dimmed" size="xs">
+                                                            {profile.inbounds.length > 0
+                                                                ? t(
+                                                                      'config-profiles.drawer.widget.local-socks-applied'
+                                                                  )
+                                                                : t(
+                                                                      'requestErrors.validation.localSocksNeedsManaged'
+                                                                  )}
+                                                        </Text>
+                                                        {profile.local.map((inbound) => (
+                                                            <Group key={inbound.tag} gap="xs">
+                                                                <Text ff="monospace" size="sm">
+                                                                    {inbound.tag}
+                                                                </Text>
+                                                                <Code>
+                                                                    {inbound.protocol.toUpperCase()}{' '}
+                                                                    {inbound.endpoint}
+                                                                </Code>
+                                                                {inbound.auth && (
+                                                                    <Text c="dimmed" size="xs">
+                                                                        {inbound.auth === 'password'
+                                                                            ? t(
+                                                                                  'config-profiles.drawer.widget.local-socks-password'
+                                                                              )
+                                                                            : t(
+                                                                                  'config-profiles.drawer.widget.local-socks-noauth'
+                                                                              )}
+                                                                    </Text>
+                                                                )}
+                                                            </Group>
+                                                        ))}
+                                                    </Stack>
+                                                )}
+                                            </ConfigProfileCardShared>
                                         </Accordion>
                                     </div>
                                 )

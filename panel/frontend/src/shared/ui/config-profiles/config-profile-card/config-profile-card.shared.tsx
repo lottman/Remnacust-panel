@@ -12,6 +12,7 @@ import { AccordionControlShared } from './accordion-control.shared'
 
 export const ConfigProfileCardShared = memo((props: IProps) => {
     const {
+        children,
         hideSelectActions,
         profile,
         selectedInbounds,
@@ -89,11 +90,14 @@ export const ConfigProfileCardShared = memo((props: IProps) => {
             <Accordion.Panel>
                 <Divider p="xs" style={{ opacity: 0.3 }} />
                 {isOpen && (
-                    <VirtualizedInboundsListShared
-                        onInboundToggle={onInboundToggle}
-                        profile={profile}
-                        selectedInbounds={selectedInbounds}
-                    />
+                    <>
+                        {children}
+                        <VirtualizedInboundsListShared
+                            onInboundToggle={onInboundToggle}
+                            profile={profile}
+                            selectedInbounds={selectedInbounds}
+                        />
+                    </>
                 )}
             </Accordion.Panel>
         </Accordion.Item>

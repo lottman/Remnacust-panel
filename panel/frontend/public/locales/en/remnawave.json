@@ -1154,6 +1154,10 @@
     "drawer": {
       "widget": {
         "config-profiles": "Config profiles",
+        "local-socks": "Local inbounds",
+        "local-socks-applied": "Applied with the profile on the node.",
+        "local-socks-password": "Password",
+        "local-socks-noauth": "No password",
         "no-inbounds-selected": "No inbounds selected"
       }
     }
@@ -2613,6 +2617,9 @@
       "network": "The inbound transport is not supported. Check streamSettings.network.",
       "masqueProtocol": "The masque transport requires protocol: masque.",
       "masqueTls": "The masque protocol requires network: masque and security: tls.",
+      "localSocksNeedsManaged": "Add at least one managed inbound alongside the local SOCKS inbound in the node profile.",
+      "localSocksLoopback": "SOCKS and mixed inbounds require 127.0.0.1 or ::1.",
+      "localSocksAuth": "SOCKS and mixed inbounds support only noauth or password.",
       "ssSettings": "Shadowsocks requires a settings object.",
       "ssMethod": "The Shadowsocks encryption method is unsupported. Select an available settings.method.",
       "ssPassword": "For Shadowsocks 2022, set settings.password to a key of the size required by the encryption method.",

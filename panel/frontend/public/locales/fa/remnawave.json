@@ -1154,6 +1154,10 @@
         "drawer": {
             "widget": {
                 "config-profiles": "پروفایل‌های پیکربندی",
+                "local-socks": "ورودی‌های محلی",
+                "local-socks-applied": "همراه پروفایل روی نود اعمال می‌شوند.",
+                "local-socks-password": "با گذرواژه",
+                "local-socks-noauth": "بدون گذرواژه",
                 "no-inbounds-selected": "اینباندی انتخاب نشده است"
             }
         }
@@ -2591,6 +2595,9 @@
             "network": "انتقال ورودی پشتیبانی نمی‌شود. streamSettings.network را بررسی کنید.",
             "masqueProtocol": "برای انتقال masque مقدار protocol را masque قرار دهید.",
             "masqueTls": "پروتکل masque به network: masque و security: tls نیاز دارد.",
+            "localSocksNeedsManaged": "در پروفایل نود، دست‌کم یک ورودی مدیریت‌شده کنار ورودی محلی SOCKS اضافه کنید.",
+            "localSocksLoopback": "ورودی‌های SOCKS و mixed به نشانی 127.0.0.1 یا ::1 نیاز دارند.",
+            "localSocksAuth": "ورودی‌های SOCKS و mixed فقط noauth یا password را پشتیبانی می‌کنند.",
             "ssSettings": "برای Shadowsocks شیء settings را تکمیل کنید.",
             "ssMethod": "روش رمزنگاری Shadowsocks پشتیبانی نمی‌شود. settings.method موجود را انتخاب کنید.",
             "ssPassword": "برای Shadowsocks 2022 کلید با طول لازم برای روش رمزنگاری را در settings.password قرار دهید.",

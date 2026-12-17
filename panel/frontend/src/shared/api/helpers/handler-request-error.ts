@@ -52,6 +52,12 @@ function configValidationMessage(message: unknown): string {
         "Character ',' is not allowed in inbound tag.": 'tagComma',
         'The masque transport requires the masque protocol.': 'masqueProtocol',
         'MASQUE requires network masque and TLS security.': 'masqueTls',
+        'A node profile with a local SOCKS inbound requires at least one managed inbound.':
+            'localSocksNeedsManaged',
+        'SOCKS and mixed inbounds require a loopback listen address (127.0.0.1 or ::1).':
+            'localSocksLoopback',
+        'SOCKS and mixed inbounds support only noauth or password authentication.':
+            'localSocksAuth',
         'Shadowsocks settings are required.': 'ssSettings'
     } as const
     if (Object.hasOwn(exact, message))

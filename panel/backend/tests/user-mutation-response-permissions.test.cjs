@@ -162,3 +162,21 @@ test('the shared read check fails closed for missing or non-API identities', () 
         assert.throws(() => requireApiReadScope(user, 'users', 'by-id'), error => error.getStatus() === 403);
     }
 });
+
+test('only an administrator opting into selected-user tracking gets a receipt', async () => {
+    const calls = [];
+    const instance = new BulkController({
+        bulkResetUserTraffic: async (ids, owner) => {
+            calls.push([ids, owner]);
+            return { isOk: true, response: uuid };
+        },
+    }, config);
+    const request = { user: { role: contract.ROLE.ADMIN, uuid } };
+    const apiRequest = { user: { role: contract.ROLE.API, uuid } };
+    assert.equal(await instance.bulkResetUserTraffic({ userIds: [42] }, request), undefined);
+    assert.equal(await instance.bulkResetUserTraffic({ userIds: [42] }, apiRequest, '1'), undefined);
+    assert.deepEqual(await instance.bulkResetUserTraffic({ userIds: [42] }, request, '1'), {
+        response: { id: uuid },
+    });
+    assert.deepEqual(calls, [[[42], undefined], [[42], undefined], [[42], uuid]]);
+});

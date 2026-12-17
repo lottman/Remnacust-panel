@@ -120,12 +120,10 @@ export class UsersBulkActionsController {
         @Req() request: { user: IJWTAuthPayload },
         @Query('track') track?: string,
     ) {
-        const result = await this.usersService.bulkRevokeUsersSubscription(
-            body.userIds,
-            this.trackingOwner(request, track),
-        );
+        const owner = this.trackingOwner(request, track);
+        const result = await this.usersService.bulkRevokeUsersSubscription(body.userIds, owner);
         const id = errorHandler(result);
-        return id ? { response: { id } } : undefined;
+        return owner && id ? { response: { id } } : undefined;
     }
 
     @Endpoint({
@@ -137,12 +135,10 @@ export class UsersBulkActionsController {
         @Req() request: { user: IJWTAuthPayload },
         @Query('track') track?: string,
     ) {
-        const result = await this.usersService.bulkResetUserTraffic(
-            body.userIds,
-            this.trackingOwner(request, track),
-        );
+        const owner = this.trackingOwner(request, track);
+        const result = await this.usersService.bulkResetUserTraffic(body.userIds, owner);
         const id = errorHandler(result);
-        return id ? { response: { id } } : undefined;
+        return owner && id ? { response: { id } } : undefined;
     }
 
     @Endpoint({
@@ -154,12 +150,10 @@ export class UsersBulkActionsController {
         @Req() request: { user: IJWTAuthPayload },
         @Query('track') track?: string,
     ) {
-        const result = await this.usersService.bulkUpdateUsers(
-            body,
-            this.trackingOwner(request, track),
-        );
+        const owner = this.trackingOwner(request, track);
+        const result = await this.usersService.bulkUpdateUsers(body, owner);
         const id = errorHandler(result);
-        return id ? { response: { id } } : undefined;
+        return owner && id ? { response: { id } } : undefined;
     }
 
     @Endpoint({

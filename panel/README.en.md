@@ -2,14 +2,14 @@
 
 # Remnacust Panel
 
-Release **Panel/Page 1.1.7.167** belongs to Installer bundle **1.2.217**, with Node **1.1.45** and Core/WASM **1.1.25**. [Release changes](../docs/releases/1.1.7.158.md). Installed servers require a separate update.
+Release **Panel/Page 1.1.7.168** belongs to Installer bundle **1.2.218**, with Node **1.1.45** and Core/WASM **1.1.25**. [Release changes](../docs/releases/1.1.7.158.md). Installed servers require a separate update.
 
 Manage users, nodes and subscriptions. Use the installer and prebuilt images on a VPS; the server does not need Node.js or Go build tools.
 
 | Stable component | Version |
 | --- | --- |
-| [Panel and subscription page](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.167) | 1.1.7.167 |
-| [Installer / bundle](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.217) | 1.2.217 |
+| [Panel and subscription page](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.168) | 1.1.7.168 |
+| [Installer / bundle](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.218) | 1.2.218 |
 | [Node](https://github.com/lottman/Remnacust-node/releases/tag/v1.1.45) | 1.1.45 |
 | [Core / WASM](https://github.com/lottman/Remnacust-core/releases/tag/v1.1.25) | 1.1.25 |
 
@@ -19,7 +19,7 @@ Standard geofiles can refresh every 48 hours with a configurable interval and Up
 
 ## Server and ports
 
-Installer 1.2.217 supports **Ubuntu 22.04/24.04/26.04 LTS and Debian 12/13**, Linux amd64/arm64.
+Installer 1.2.218 supports **Ubuntu 22.04/24.04/26.04 LTS and Debian 12/13**, Linux amd64/arm64.
 
 For a small panel, plan for 2 CPU cores, 2 GiB RAM and 20 GiB disk; 4 cores and 4 GiB RAM are recommended. Allow more space for database growth, logs and backups as load increases. Root access, a domain and access to package repositories and image downloads are required.
 

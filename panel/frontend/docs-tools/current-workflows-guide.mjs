@@ -8,19 +8,19 @@ const sections = [
         [
             [
                 'Локальные входы SOCKS и mixed',
-                'В списке профилей ноды локальные входы SOCKS и mixed показаны отдельно. Они применяются вместе с профилем при выборе хотя бы одного управляемого входа. Привязка доступна только к 127.0.0.1 или ::1. Укажите auth noauth или password. Хосты и сквады используют управляемые входы.'
+                'В списке профилей ноды локальные входы SOCKS и mixed показаны отдельно. Они применяются вместе с профилем при выборе хотя бы одного управляемого входа. Для 127.0.0.1 и ::1 доступны режимы noauth и password. Для приватного IPv4, например 172.18.0.1 на Docker-мосте, используйте password и задайте учётную запись в users или accounts. Адрес должен принадлежать интерфейсу в сетевом пространстве Xray. Хосты и сквады используют управляемые входы.'
             ],
             [
                 'Local SOCKS and mixed inbounds',
-                'The node profile picker lists local SOCKS and mixed inbounds separately. They are applied with the profile when at least one managed inbound is selected. Bind them to 127.0.0.1 or ::1 and use noauth or password authentication. Hosts and squads use managed inbounds.'
+                'The node profile picker lists local SOCKS and mixed inbounds separately. They are applied with the profile when at least one managed inbound is selected. Both noauth and password are available on 127.0.0.1 and ::1. A private IPv4 listener such as the Docker bridge at 172.18.0.1 requires password authentication with a user in users or accounts. The address must be assigned in the Xray network namespace. Hosts and squads use managed inbounds.'
             ],
             [
                 'ورودی‌های محلی SOCKS و mixed',
-                'انتخاب‌گر پروفایل نود ورودی‌های محلی SOCKS و mixed را جداگانه نشان می‌دهد. با انتخاب دست‌کم یک ورودی مدیریت‌شده، این ورودی‌ها همراه پروفایل اعمال می‌شوند. آدرس را روی 127.0.0.1 یا ::1 تنظیم کنید و از noauth یا password استفاده کنید. میزبان‌ها و اسکوادها از ورودی‌های مدیریت‌شده استفاده می‌کنند.'
+                'انتخاب‌گر پروفایل نود ورودی‌های محلی SOCKS و mixed را جداگانه نشان می‌دهد. با انتخاب دست‌کم یک ورودی مدیریت‌شده، این ورودی‌ها همراه پروفایل اعمال می‌شوند. در 127.0.0.1 و ::1 هر دو روش noauth و password در دسترس‌اند. برای IPv4 خصوصی، مانند پل Docker در 172.18.0.1، از password و یک حساب در users یا accounts استفاده کنید. آدرس باید در فضای نام شبکه Xray تنظیم شده باشد. میزبان‌ها و اسکوادها از ورودی‌های مدیریت‌شده استفاده می‌کنند.'
             ],
             [
                 '本地 SOCKS 和 mixed 入站',
-                '节点配置选择器会单独显示本地 SOCKS 和 mixed 入站。至少选择一个受管理的入站后，这些本地入站随配置一起应用。请绑定到 127.0.0.1 或 ::1，并使用 noauth 或 password 认证。主机和用户组使用受管理的入站。'
+                '节点配置选择器会单独显示本地 SOCKS 和 mixed 入站。至少选择一个受管理的入站后，这些本地入站随配置一起应用。127.0.0.1 和 ::1 支持 noauth 和 password。监听 172.18.0.1 等 Docker 网桥的私有 IPv4 地址时，需要启用 password，并在 users 或 accounts 中设置账户。该地址必须已分配给 Xray 网络命名空间中的接口。主机和用户组使用受管理的入站。'
             ]
         ]
     ],

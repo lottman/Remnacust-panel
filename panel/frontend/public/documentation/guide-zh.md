@@ -368,7 +368,7 @@ Xray v26.10.31 默认关闭 MPTCP，仍支持显式设置 streamSettings.sockopt
 
 ### 本地 SOCKS 和 mixed 入站
 
-节点配置选择器会单独显示本地 SOCKS 和 mixed 入站。至少选择一个受管理的入站后，这些本地入站随配置一起应用。请绑定到 127.0.0.1 或 ::1，并使用 noauth 或 password 认证。主机和用户组使用受管理的入站。
+节点配置选择器会单独显示本地 SOCKS 和 mixed 入站。至少选择一个受管理的入站后，这些本地入站随配置一起应用。127.0.0.1 和 ::1 支持 noauth 和 password。监听 172.18.0.1 等 Docker 网桥的私有 IPv4 地址时，需要启用 password，并在 users 或 accounts 中设置账户。该地址必须已分配给 Xray 网络命名空间中的接口。主机和用户组使用受管理的入站。
 
 ### 删除无法访问的节点
 

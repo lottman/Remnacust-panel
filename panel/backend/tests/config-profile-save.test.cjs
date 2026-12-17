@@ -109,6 +109,31 @@ test('SOCKS-only node profiles are rejected before creating or replacing saved c
     assert.deepEqual(events, []);
 });
 
+test('private Docker or LAN SOCKS listeners require an effective password account', async () => {
+    const accounts = [{ user: 'fixture-user', pass: 'fixture-password' }];
+    const { service, record } = setup();
+    for (const protocol of ['socks', 'mixed']) {
+        const inbound = { tag: 'LAN', protocol, listen: '172.18.0.1', port: 2080 };
+        for (const settings of [{ auth: 'password', accounts, udp: true }, { auth: 'password', users: accounts }]) {
+            const profile = config();
+            profile.inbounds.push({ ...inbound, settings });
+            const result = await service.updateConfigProfile(record.uuid, undefined, profile);
+            assert.equal(result.isOk, true);
+            assert.deepEqual(record.config.inbounds.find(item => item.tag === 'LAN').settings, settings);
+        }
+        for (const settings of [undefined, { auth: 'noauth', accounts }, { auth: 'password' },
+            { auth: 'password', users: accounts, accounts: [] },
+            { auth: 'password', accounts: [{ user: 'fixed', pass: '' }] }]) {
+            assert.throws(() => new XRayConfig({ inbounds: [{ ...inbound, settings }] }), /valid account/);
+        }
+        assert.throws(() => new XRayConfig({ inbounds: [{ ...inbound, settings: { Auth: 'password', accounts } }] }), /noauth or password/);
+        assert.throws(() => new XRayConfig({ inbounds: [{ ...inbound, Listen: inbound.listen }] }), /lowercase keys/);
+        for (const listen of ['172.15.0.1', '172.32.0.1', '192.168.260.1', '172.18.0.1.example.com']) {
+            assert.throws(() => new XRayConfig({ inbounds: [{ ...inbound, listen, settings: { auth: 'password', accounts } }] }), /private IPv4/);
+        }
+    }
+});
+
 test('gRPC REALITY excludes Vision in subscriptions, hot user updates and rendered profiles', () => {
     for (const transport of [{ network: 'grpc' }, { method: 'GRPC', network: 'tcp' }]) {
         const profile = config();

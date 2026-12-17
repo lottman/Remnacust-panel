@@ -48,6 +48,7 @@ function configValidationMessage(message: unknown): string {
         "Config doesn't have inbounds.": 'inbounds',
         "Config doesn't have outbounds.": 'outbounds',
         'Each inbound must be an object.': 'inboundObject',
+        'Use lowercase keys for inbound listen, protocol and settings.': 'inboundPropertyCase',
         'All inbounds must have a unique tag.': 'tagRequired',
         "Character ',' is not allowed in inbound tag.": 'tagComma',
         'The masque transport requires the masque protocol.': 'masqueProtocol',
@@ -56,6 +57,10 @@ function configValidationMessage(message: unknown): string {
             'localSocksNeedsManaged',
         'SOCKS and mixed inbounds require a loopback listen address (127.0.0.1 or ::1).':
             'localSocksLoopback',
+        'SOCKS and mixed inbounds require loopback or a private IPv4 listen address.':
+            'localSocksListen',
+        'SOCKS and mixed on a private IPv4 address require password authentication and at least one valid account.':
+            'localSocksPrivateAuth',
         'SOCKS and mixed inbounds support only noauth or password authentication.':
             'localSocksAuth',
         'Shadowsocks settings are required.': 'ssSettings'

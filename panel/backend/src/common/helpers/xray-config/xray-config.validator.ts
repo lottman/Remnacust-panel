@@ -1,4 +1,5 @@
 import { hasher } from 'node-object-hash';
+import { isIPv4 } from 'node:net';
 import {
     BalancingRule,
     MasqueInboundConfig,
@@ -28,6 +29,10 @@ import {
 } from './ss-cipher';
 
 const MANAGED_CLIENT_PROTOCOLS = new Set(['hysteria', 'masque', 'shadowsocks', 'trojan', 'vless']);
+const hasCaseVariant = (value: object, fields: string[]) =>
+    Object.keys(value).some(
+        (key) => key !== key.toLowerCase() && fields.includes(key.toLowerCase()),
+    );
 type ManagedInboundSettings =
     | VLessInboundConfig
     | TrojanInboundConfig
@@ -511,22 +516,58 @@ export class XRayConfig {
     }
 
     private validateProtocol(inbound: InboundConfig): void {
+        if (hasCaseVariant(inbound, ['listen', 'protocol', 'settings'])) {
+            throw new XrayConfigValidationError(
+                'Use lowercase keys for inbound listen, protocol and settings.',
+            );
+        }
         if (typeof inbound.protocol !== 'string' || !inbound.protocol.trim()) {
             throw new XrayConfigValidationError(
                 `Inbound "${inbound.tag ?? '?'}": field "protocol" is required.`,
             );
         }
         if (inbound.protocol === 'socks' || inbound.protocol === 'mixed') {
-            if (inbound.listen !== '127.0.0.1' && inbound.listen !== '::1') {
-                throw new XrayConfigValidationError(
-                    'SOCKS and mixed inbounds require a loopback listen address (127.0.0.1 or ::1).',
-                );
-            }
-            const auth = (inbound.settings as { auth?: unknown } | undefined)?.auth;
-            if (auth !== undefined && auth !== 'noauth' && auth !== 'password') {
+            const settings = inbound.settings as
+                | { auth?: unknown; accounts?: unknown; users?: unknown }
+                | undefined;
+            const auth = settings?.auth;
+            if (
+                (settings && hasCaseVariant(settings, ['auth', 'accounts', 'users'])) ||
+                (auth !== undefined && auth !== 'noauth' && auth !== 'password')
+            ) {
                 throw new XrayConfigValidationError(
                     'SOCKS and mixed inbounds support only noauth or password authentication.',
                 );
+            }
+            const listen = inbound.listen;
+            if (listen !== '127.0.0.1' && listen !== '::1') {
+                if (
+                    typeof listen !== 'string' ||
+                    !isIPv4(listen) ||
+                    !/^(?:10\.|172\.(?:1[6-9]|2\d|3[01])\.|192\.168\.)/.test(listen)
+                ) {
+                    throw new XrayConfigValidationError(
+                        'SOCKS and mixed inbounds require loopback or a private IPv4 listen address.',
+                    );
+                }
+                const accounts = settings?.accounts ?? settings?.users;
+                if (
+                    auth !== 'password' ||
+                    !Array.isArray(accounts) ||
+                    accounts.length === 0 ||
+                    !accounts.every(
+                        (account: { user?: unknown; pass?: unknown } | null) =>
+                            typeof account?.user === 'string' &&
+                            account.user.length > 0 &&
+                            typeof account.pass === 'string' &&
+                            account.pass.length > 0 &&
+                            !hasCaseVariant(account, ['user', 'pass']),
+                    )
+                ) {
+                    throw new XrayConfigValidationError(
+                        'SOCKS and mixed on a private IPv4 address require password authentication and at least one valid account.',
+                    );
+                }
             }
         }
         if (!ALLOWED_PROTOCOLS.has(inbound.protocol)) {

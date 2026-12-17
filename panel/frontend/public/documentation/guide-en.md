@@ -368,7 +368,7 @@ Selecting multiple nodes shows the changed fields in confirmation. Before switch
 
 ### Local SOCKS and mixed inbounds
 
-The node profile picker lists local SOCKS and mixed inbounds separately. They are applied with the profile when at least one managed inbound is selected. Bind them to 127.0.0.1 or ::1 and use noauth or password authentication. Hosts and squads use managed inbounds.
+The node profile picker lists local SOCKS and mixed inbounds separately. They are applied with the profile when at least one managed inbound is selected. Both noauth and password are available on 127.0.0.1 and ::1. A private IPv4 listener such as the Docker bridge at 172.18.0.1 requires password authentication with a user in users or accounts. The address must be assigned in the Xray network namespace. Hosts and squads use managed inbounds.
 
 ### Deleting an unreachable node
 

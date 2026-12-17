@@ -109,7 +109,10 @@ for (const language of ['en', 'ru', 'fa', 'zh']) {
             ['Invalid JSON input.', 'json'], ["Config doesn't have inbounds.", 'inbounds'], ["Config doesn't have outbounds.", 'outbounds'],
             ['All inbounds must have a unique tag.', 'tagRequired'], ["Character ',' is not allowed in inbound tag.", 'tagComma'],
             ['Each inbound must be an object.', 'inboundObject'], ['Shadowsocks settings are required.', 'ssSettings'],
-            ['The masque transport requires the masque protocol.', 'masqueProtocol'], ['MASQUE requires network masque and TLS security.', 'masqueTls']
+            ['The masque transport requires the masque protocol.', 'masqueProtocol'], ['MASQUE requires network masque and TLS security.', 'masqueTls'],
+            ['Use lowercase keys for inbound listen, protocol and settings.', 'inboundPropertyCase'],
+            ['SOCKS and mixed inbounds require loopback or a private IPv4 listen address.', 'localSocksListen'],
+            ['SOCKS and mixed on a private IPv4 address require password authentication and at least one valid account.', 'localSocksPrivateAuth']
         ]) assert.equal(message(reason), locale.requestErrors.validation[key] + ' [A061]')
         for (const reason of ['PRIVATE_SQL password=secret', 'x'.repeat(3000), '<script>PRIVATE_SECRET</script>']) {
             assert.equal(message(reason), locale.requestErrors.codes.A061 + ' [A061]')

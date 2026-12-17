@@ -172,10 +172,10 @@ test('only an administrator opting into selected-user tracking gets a receipt', 
         },
     }, config);
     const request = { user: { role: contract.ROLE.ADMIN, uuid } };
-    const apiRequest = { user: { role: contract.ROLE.API, uuid } };
+    const apiRequest = { user: { role: contract.ROLE.API, uuid }, query: { track: '1' } };
     assert.equal(await instance.bulkResetUserTraffic({ userIds: [42] }, request), undefined);
-    assert.equal(await instance.bulkResetUserTraffic({ userIds: [42] }, apiRequest, '1'), undefined);
-    assert.deepEqual(await instance.bulkResetUserTraffic({ userIds: [42] }, request, '1'), {
+    assert.equal(await instance.bulkResetUserTraffic({ userIds: [42] }, apiRequest), undefined);
+    assert.deepEqual(await instance.bulkResetUserTraffic({ userIds: [42] }, { ...request, query: { track: '1' } }), {
         response: { id: uuid },
     });
     assert.deepEqual(calls, [[[42], undefined], [[42], undefined], [[42], uuid]]);

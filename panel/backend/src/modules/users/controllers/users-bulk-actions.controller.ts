@@ -7,7 +7,6 @@ import {
     NotFoundException,
     Param,
     ParseUUIDPipe,
-    Query,
     Req,
     UseFilters,
     UseGuards,
@@ -54,6 +53,11 @@ import {
 } from '../dtos';
 import { UsersService } from '../users.service';
 
+interface BulkTrackingRequest {
+    user: IJWTAuthPayload;
+    query?: { track?: unknown };
+}
+
 @ApiBearerAuth('Authorization')
 @ApiScopeResource(CONTROLLERS_INFO.USERS_BULK_ACTIONS.resource)
 @ApiTags(CONTROLLERS_INFO.USERS_BULK_ACTIONS.tag)
@@ -70,8 +74,8 @@ export class UsersBulkActionsController {
         this.subPublicDomain = this.configService.getOrThrow('SUB_PUBLIC_DOMAIN');
     }
 
-    private trackingOwner(request: { user: IJWTAuthPayload }, track?: string) {
-        return track === '1' && request.user.role === ROLE.ADMIN
+    private trackingOwner(request?: BulkTrackingRequest) {
+        return request?.query?.track === '1' && request.user.role === ROLE.ADMIN
             ? (request.user.uuid ?? undefined)
             : undefined;
     }
@@ -117,10 +121,9 @@ export class UsersBulkActionsController {
     })
     async bulkRevokeUsersSubscription(
         @Body() body: BulkRevokeUsersSubscriptionBodyDto,
-        @Req() request: { user: IJWTAuthPayload },
-        @Query('track') track?: string,
+        @Req() request: BulkTrackingRequest,
     ) {
-        const owner = this.trackingOwner(request, track);
+        const owner = this.trackingOwner(request);
         const result = await this.usersService.bulkRevokeUsersSubscription(body.userIds, owner);
         const id = errorHandler(result);
         return owner && id ? { response: { id } } : undefined;
@@ -132,10 +135,9 @@ export class UsersBulkActionsController {
     })
     async bulkResetUserTraffic(
         @Body() body: BulkResetTrafficUsersBodyDto,
-        @Req() request: { user: IJWTAuthPayload },
-        @Query('track') track?: string,
+        @Req() request: BulkTrackingRequest,
     ) {
-        const owner = this.trackingOwner(request, track);
+        const owner = this.trackingOwner(request);
         const result = await this.usersService.bulkResetUserTraffic(body.userIds, owner);
         const id = errorHandler(result);
         return owner && id ? { response: { id } } : undefined;
@@ -147,10 +149,9 @@ export class UsersBulkActionsController {
     })
     async bulkUpdateUsers(
         @Body() body: BulkUpdateUsersBodyDto,
-        @Req() request: { user: IJWTAuthPayload },
-        @Query('track') track?: string,
+        @Req() request: BulkTrackingRequest,
     ) {
-        const owner = this.trackingOwner(request, track);
+        const owner = this.trackingOwner(request);
         const result = await this.usersService.bulkUpdateUsers(body, owner);
         const id = errorHandler(result);
         return owner && id ? { response: { id } } : undefined;

@@ -41,7 +41,10 @@ function fixture() {
         i18next: translation,
         '@tanstack/react-query': { useQueryClient: () => ({}), useMutation: value => value },
         '../axios': { instance: { request: async request => { requests.push(request); throw new Error('fixture HTTP boundary') } } },
-        '../helpers': { createUrl: url => url, handleRequestError: error => { throw error } },
+        '../helpers': {
+            createUrl: load('shared/api/helpers/create-url.ts').createUrl,
+            handleRequestError: error => { throw error }
+        },
         '../host-invalidation': { affectsHosts: () => false },
         '../limit-invalidation': { affectsLimits: () => false }
     })
@@ -50,6 +53,14 @@ function fixture() {
         '@remnawave/backend-contract': contract,
         '@mantine/notifications': { notifications: { show() {} } },
         '@shared/utils/translate-mutation-message': { translateMutationMessage: value => value },
+        './selected-bulk-progress': load('shared/api/hooks/users/selected-bulk-progress.ts', {
+            i18next: translation,
+            '@mantine/notifications': { notifications: { show() {} } },
+            '../../axios': {},
+            '../internal-squads/internal-squads.query.hooks': {},
+            '../system/system.query.hooks': {},
+            './users.query.hooks': {}
+        }),
         '../../tsq-helpers': factory
     })
     return { hooks, requests }
@@ -61,6 +72,8 @@ for (const [name, command, variables] of cases) {
             const state = fixture()
             await assert.rejects(state.hooks[name]().mutationFn({ variables: variables(input) }), { message: 'fixture HTTP boundary' })
             assert.equal(state.requests.length, 1)
+            const requestUrl = new URL(state.requests[0].url, 'https://panel.example.test')
+            assert.equal(requestUrl.searchParams.get('track'), name === 'useBulkUpdateUsers' ? '1' : null)
             const wire = JSON.parse(JSON.stringify(state.requests[0].data))
             const result = command.RequestBodySchema.parse(wire)
             assert.equal((result.fields ?? result).frozenUntil.toISOString(), '2090-11-20T15:37:00.000Z')

@@ -177,7 +177,17 @@ test('priority is expanded after authorized host injection and retains explicit 
         aliases.map((outbound) => outbound.settings.vnext[0].address),
         ['second.example.com', 'first.example.com'],
     );
-    assert.ok(config.routing.balancers.every((balance) => balance.strategy.type === 'leastPing'));
+    assert.ok(config.routing.balancers.every((balance) => balance.strategy.type === 'roundRobin'));
+    assert.deepEqual(
+        config.routing.balancers.map((balance) => balance.selector),
+        aliases.map((alias) => [alias.tag]),
+    );
+    assert.ok(!config.burstObservatory.subjectSelector.includes('p'));
+    assert.ok(
+        aliases.every((alias) =>
+            config.burstObservatory.subjectSelector.some((prefix) => alias.tag.startsWith(prefix)),
+        ),
+    );
     assert.equal(config.routing.balancers[0].tag, 'auto');
     assert.equal(config.remnawave, undefined);
 });

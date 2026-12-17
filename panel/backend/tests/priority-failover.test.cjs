@@ -60,7 +60,7 @@ test('priority strictly follows selector and outbound order, skips unavailable n
     );
     assert.equal(config.observatory.probeUrl, source.observatory.probeUrl);
     assert.ok(config.observatory.subjectSelector.includes('manual'));
-    assert.ok(config.routing.balancers.every((item) => item.strategy.type === 'leastPing'));
+    assert.ok(config.routing.balancers.every((item) => item.selector.length === 1));
     const tags = config.outbounds.map((item) => item.tag);
     assert.equal(new Set(tags).size, tags.length);
     for (const balance of config.routing.balancers)
@@ -69,6 +69,52 @@ test('priority strictly follows selector and outbound order, skips unavailable n
             1,
             'prefix selection cannot collect another node',
         );
+});
+
+test('priority tries the first unmeasured host, skips confirmed failures and fails closed', () => {
+    const config = materializePriority(template());
+    function connect(status) {
+        for (const balance of config.routing.balancers) {
+            const choices = config.outbounds.filter((out) =>
+                balance.selector.some((prefix) => out.tag.startsWith(prefix)),
+            );
+            assert.equal(choices.length, 1);
+            assert.ok(balance.fallbackTag);
+            const address = choices[0].settings.servers[0].address;
+            const alive = status[address];
+            if (alive || (alive === undefined && balance.strategy.type === 'roundRobin'))
+                return address;
+            const fallback = config.outbounds.find((out) => out.tag === balance.fallbackTag);
+            if (fallback.protocol !== 'loopback') return fallback.protocol;
+        }
+        assert.fail('missing terminal fallback');
+    }
+    assert.equal(connect({}), 'q.test');
+    assert.equal(connect({ 'p.test': true }), 'q.test');
+    assert.equal(connect({ 'q.test': false }), 'p.test');
+    assert.equal(connect({ 'q.test': false, 'p.test': true }), 'p.test');
+    assert.equal(connect({ 'q.test': true, 'p.test': true }), 'q.test');
+    assert.equal(connect({ 'q.test': false, 'p.test': false, 'p-2.test': false }), 'blackhole');
+});
+
+test('priority measures each route once and retains manual and shared observations', () => {
+    const source = template();
+    source.observatory.subjectSelector.push('p', 'q');
+    const config = materializePriority(source);
+    const observed = config.outbounds.filter((out) =>
+        config.observatory.subjectSelector.some((prefix) => out.tag.startsWith(prefix)),
+    );
+    assert.equal(observed.length, 3);
+    assert.ok(config.observatory.subjectSelector.includes('manual'));
+    assert.ok(config.routing.balancers.every((b) => observed.some((o) => o.tag === b.selector[0])));
+    source.routing.balancers.push({
+        tag: 'shared',
+        selector: ['p-2'],
+        strategy: { type: 'leastPing' },
+    });
+    const shared = materializePriority(source);
+    assert.ok(shared.observatory.subjectSelector.includes('p'));
+    assert.ok(!shared.observatory.subjectSelector.includes('q'));
 });
 
 test('explicit final fallback and burst observation are preserved; absent observation is configured', () => {

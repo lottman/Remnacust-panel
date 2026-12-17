@@ -1713,7 +1713,7 @@
         }
     },
     "user-search": {
-        "label": "用户名或订阅链接",
+        "label": "短 ID 或订阅链接",
         "submit": "查找用户",
         "expiry-range": "到期日期范围",
         "clear-expiry-range": "清除到期日期范围",

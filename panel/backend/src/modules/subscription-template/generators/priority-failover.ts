@@ -144,6 +144,10 @@ export function materializePriority<T extends object>(input: T): T {
     const config: Config = structuredClone(source);
     const original: Config[] = config.outbounds ?? [];
     const balances: Config[] = config.routing.balancers;
+    const sharedPrefixes = balances
+        .filter((item) => item.strategy?.type !== 'priority')
+        .flatMap((item) => item.selector ?? [])
+        .filter((prefix): prefix is string => typeof prefix === 'string');
     const used = new Set<string>([
         ...original.map((item) => item.tag),
         ...balances.map((item) => item.tag),
@@ -208,7 +212,7 @@ export function materializePriority<T extends object>(input: T): T {
                 ...balance,
                 tag,
                 selector: [alias],
-                strategy: { type: 'leastPing' },
+                strategy: { type: 'roundRobin' },
                 fallbackTag: next < members.length ? name('hop', next) : down,
             });
             if (position > 0) {
@@ -239,8 +243,19 @@ export function materializePriority<T extends object>(input: T): T {
                 !Array.isArray(config[observer].subjectSelector))
         )
             throw new ClientPoolError('priority-observer');
+        const replaced = new Set(
+            selectors.filter(
+                (prefix) =>
+                    members.some((member) => member.tag.startsWith(prefix)) &&
+                    !sharedPrefixes.some(
+                        (other) => prefix.startsWith(other) || other.startsWith(prefix),
+                    ),
+            ),
+        );
         config[observer].subjectSelector = [
-            ...(config[observer].subjectSelector ?? []),
+            ...(config[observer].subjectSelector ?? []).filter(
+                (prefix: string) => !replaced.has(prefix),
+            ),
             stem + 'node-',
         ];
         for (const item of outbounds) used.add(item.tag);

@@ -117,7 +117,7 @@ The Home refresh button requests user statistics, traffic and panel status again
 
 ### Identity and contacts
 
-The username identifies an account. Email, Telegram ID, description and tag help with searching and grouping. The Username column filters the table as you type. Press Enter or select the search icon to open the account by exact username or a current subscription URL on a primary or CDN domain. Internal squads determine connection access.
+The username identifies an account. Email, Telegram ID, description and tag help with searching and grouping. The Username column filters the table as you type. Press Enter or select the search icon to open an account by exact username. Enable the Sub-link column to look up a short ID or full subscription URL. Internal squads determine connection access.
 
 ### Access and quota
 
@@ -135,7 +135,7 @@ Each host has one key until the host is deleted. The selected user determines pe
 
 ### Find and filter users
 
-Enter an exact username or paste a subscription URL and press Enter to open the user card. The username column filter can match part of a name. Choose a date range or a single day under Expires. Under Data usage, enter a minimum, a maximum, or both, and choose a unit. Filters apply to the entire list. Use the scrollbar above the headers on desktop or swipe sideways across the table on a phone.
+Enter an exact name in Username. For a subscription URL or short ID, enable the Sub-link column and use its filter. Press Enter to open the user card. The username column filter can match part of a name. Choose a date range or a single day under Expires. Under Data usage, enter a minimum, a maximum, or both, and choose a unit. Filters apply to the entire list. Use the scrollbar above the headers on desktop or swipe sideways across the table on a phone.
 
 ### How expiry is checked
 
@@ -1102,7 +1102,7 @@ Variables are resolved when a subscription response is built for a particular us
 
 ### Host and tag traffic
 
-{{TRAFFICLOCATIONUSEDGB}}, {{TRAFFICLOCATIONUSEDMB}} and corresponding LIMIT/LEFT variants return numeric values without units. Add GB/MB yourself if desired. Without TEG the context is the current host. TEG variants display the configured tag quota even when tag quota participation is disabled for this host. The tag counter still includes participating hosts only. If the host has no configured tag quota, its own values are used. Variants without MB and GB choose a unit automatically. RESETAT describes reset time rather than bytes. The exact supported variable catalog is listed below.
+{{TRAFFICLOCATIONUSEDGB}}, {{TRAFFICLOCATIONUSEDMB}} and corresponding LIMIT/LEFT variants return numeric values without units. Add GB/MB yourself if desired. Without TEG the context is the current host. In a host name, a usage / tag limit pair takes both values from the tag quota even when the usage variable omits TEG. TEG variants display the configured tag quota even when tag quota participation is disabled for this host. The tag counter still includes participating hosts only. If the host has no configured tag quota, its own values are used. Variants without MB and GB choose a unit automatically. RESETAT describes reset time rather than bytes. The exact supported variable catalog is listed below.
 
 ### Example
 

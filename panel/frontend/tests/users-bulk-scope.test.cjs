@@ -31,15 +31,15 @@ function findControls(node) {
     return (node.props.onClick ? [node] : []).concat(findControls(node.props.children))
 }
 
-test('inline user lookup submits only the intended identifier and opens the resolved card', () => {
+test('only Sub-link accepts URLs and full URLs never enter persisted column filters', () => {
     let input = '  account.42  '
     let pending = false
     const calls = []
     const opened = []
     const filters = []
     let stateIndex = 0
-    const column = { getFilterValue: () => 'prior', setFilterValue: (value) => filters.push(value) }
-    const { UsernameFilter } = load('features/dashboard/users/users-table/model/username-filter.tsx', {
+    const column = { id: 'username', getFilterValue: () => 'prior', setFilterValue: (value) => filters.push(value) }
+    const { UserIdentifierFilter } = load('features/dashboard/users/users-table/model/user-identifier-filter.tsx', {
         '@shared/_modals/show-modal': { showModal: (name, args) => opened.push([name, args.userId]) },
         '@mantine/hooks': { useDebouncedValue: (value) => [value] },
         '@shared/api/hooks': {
@@ -65,14 +65,22 @@ test('inline user lookup submits only the intended identifier and opens the reso
     })
     const submit = () => {
         stateIndex = 0
-        UsernameFilter({ column }).props.onSubmit({ preventDefault: () => {} })
+        UserIdentifierFilter({ column }).props.onSubmit({ preventDefault: () => {} })
     }
     submit()
     assert.deepEqual(filters, ['account.42'])
     input = 'https://cdn.example.test/opaque-id'
     submit()
+    assert.equal(calls.length, 1)
+    assert.equal(opened.length, 1)
+    assert.deepEqual(filters, ['account.42'])
+    column.id = 'shortUuid'
+    submit()
     assert.equal(input, 'prior')
     assert.deepEqual(filters, ['account.42'])
+    input = 'opaque-id'
+    submit()
+    assert.deepEqual(filters, ['account.42', 'opaque-id'])
     input = '  '
     submit()
     pending = true
@@ -80,9 +88,10 @@ test('inline user lookup submits only the intended identifier and opens the reso
     submit()
     assert.deepEqual(calls.map((call) => JSON.parse(call)), [
         { username: 'account.42' },
-        { subscriptionUrl: 'https://cdn.example.test/opaque-id' }
+        { subscriptionUrl: 'https://cdn.example.test/opaque-id' },
+        { shortUuid: 'opaque-id' }
     ])
-    assert.deepEqual(opened, [['users_viewUserModal', 42], ['users_viewUserModal', 42]])
+    assert.deepEqual(opened, Array(3).fill(['users_viewUserModal', 42]))
 })
 
 test('only the all-user toolbar is shown with no selected rows', () => {

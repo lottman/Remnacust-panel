@@ -13,7 +13,7 @@ type User = GetUsersCommand.Response['response']['users'][number]
 
 const looksLikeSubscriptionUrl = (value: string) => /[/:?#]/.test(value)
 
-export function UsernameFilter({ column }: { column: MRT_Column<User> }) {
+export function UserIdentifierFilter({ column }: { column: MRT_Column<User> }) {
     const { t } = useTranslation()
     const filterValue = String(column.getFilterValue() ?? '')
     const [input, setInput] = useState(filterValue)
@@ -24,6 +24,9 @@ export function UsernameFilter({ column }: { column: MRT_Column<User> }) {
     })
     const term = input.trim()
     const isSubscriptionUrl = looksLikeSubscriptionUrl(term)
+    const isLinkColumn = column.id === 'shortUuid'
+    const label = isLinkColumn ? t('user-search.label') : t('common.field.username')
+    const canSubmit = term.length > 0 && (isLinkColumn || !isSubscriptionUrl)
 
     if (filterValue !== previousFilter) {
         setPreviousFilter(filterValue)
@@ -40,8 +43,12 @@ export function UsernameFilter({ column }: { column: MRT_Column<User> }) {
         <form
             onSubmit={(event) => {
                 event.preventDefault()
-                if (!term || isPending) return
-                const variables = isSubscriptionUrl ? { subscriptionUrl: term } : { username: term }
+                if (!canSubmit || isPending) return
+                const variables = isSubscriptionUrl
+                    ? { subscriptionUrl: term }
+                    : isLinkColumn
+                      ? { shortUuid: term }
+                      : { username: term }
                 mutate(
                     { variables },
                     {
@@ -55,7 +62,7 @@ export function UsernameFilter({ column }: { column: MRT_Column<User> }) {
             }}
         >
             <TextInput
-                aria-label={t('user-search.label')}
+                aria-label={label}
                 autoCapitalize="none"
                 autoComplete="off"
                 error={error?.message}
@@ -64,7 +71,7 @@ export function UsernameFilter({ column }: { column: MRT_Column<User> }) {
                     setInput(event.currentTarget.value)
                     if (error) reset()
                 }}
-                placeholder={t('user-search.label')}
+                placeholder={label}
                 readOnly={isPending}
                 rightSection={
                     <Group gap={0} wrap="nowrap">
@@ -81,7 +88,7 @@ export function UsernameFilter({ column }: { column: MRT_Column<User> }) {
                         )}
                         <ActionIcon
                             aria-label={t('user-search.submit')}
-                            disabled={!term}
+                            disabled={!canSubmit}
                             loading={isPending}
                             size="sm"
                             type="submit"

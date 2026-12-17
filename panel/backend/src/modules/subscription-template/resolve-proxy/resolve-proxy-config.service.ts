@@ -215,7 +215,7 @@ export class ResolveProxyConfigService {
             );
 
             const finalRemark = this.deduplicateRemark(
-                TemplateEngine.replace(inputHost.remark, userValueMap),
+                TemplateEngine.replace(inputHost.remark, userValueMap, { hostRemark: true }),
                 knownRemarks,
             );
 

@@ -79,6 +79,50 @@ test('every advertised template variable has a working resolver; zero and missin
     assert.equal(TemplateEngine.replace('{{STATUS}}', map([], undefined, { status: 'DISABLED', expireAt: new Date(0) })), 'Disabled');
 });
 
+test('host remarks use the tag counter with the tag limit after a tag reset', () => {
+    const gb = 1073741824n;
+    const tag = { tag: 'shared', usedBytes: 0n, limitBytes: 100n * gb };
+    const host = {
+        uuid: 'a',
+        remark: 'Traffic',
+        usedBytes: 9n * gb,
+        effectiveLimitBytes: 20n * gb,
+        useTagTrafficLimit: false,
+        tagTrafficLimits: [tag],
+    };
+    const render = (remark, currentHost = host) =>
+        TemplateEngine.replace(remark, map([currentHost], currentHost), { hostRemark: true });
+
+    assert.equal(
+        render('🇪🇺 Трафик {{TRAFFICLOCATIONUSEDGB}} GB / {{TRAFFICLOCATIONLIMITGBTEG}} GB'),
+        '🇪🇺 Трафик 0 GB / 100 GB',
+    );
+    assert.equal(
+        render('{{ TRAFFICLOCATIONUSEDMB }} MiB / {{ TRAFFICLOCATIONLIMITGBTEG }} GB'),
+        '0 MiB / 100 GB',
+    );
+    assert.equal(
+        render('{{TRAFFICLOCATIONUSE}}/{{TRAFFICLOCATIONLIMITTEG}}'),
+        `0/${bytes.prettyBytesUtil(100n * gb, true, 3)}`,
+    );
+    assert.equal(render('{{TRAFFICLOCATIONUSEDGB}} / {{TRAFFICLOCATIONLIMITGB}}'), '9 / 20');
+    assert.equal(
+        render('Host {{TRAFFICLOCATIONUSEDGB}}, tag {{TRAFFICLOCATIONLIMITGBTEG}}'),
+        'Host 9, tag 100',
+    );
+    assert.equal(
+        render('{{TRAFFICLOCATIONUSEDGB}} / {{TRAFFICLOCATIONLIMITGBTEG}}', { ...host, tagTrafficLimits: [] }),
+        '9 / 20',
+    );
+    assert.equal(
+        render('{{TRAFFICLOCATIONUSEDGBTEG}} / {{TRAFFICLOCATIONLIMITGBTEG}}', {
+            ...host,
+            tagTrafficLimits: [{ ...tag, usedBytes: gb }],
+        }),
+        '1 / 100',
+    );
+});
+
 test('templates handle whitespace, translations, Unicode, repeat tokens, unknown names and nonrecursive values', () => {
     const values = map();
     assert.equal(TemplateEngine.replace('{{ USERNAME }} / {{USERNAME}}', values), 'test_user / test_user');

@@ -38,6 +38,10 @@ function origin(name) {
     const server = http.createServer((request, response) => {
         if (request.url === '/probe') {
             state.probes++;
+            if (state.pending) {
+                state.pending.push(response);
+                return;
+            }
             if (state.fail) {
                 state.failedProbes++;
                 return response.destroy();
@@ -336,7 +340,7 @@ async function runtime(t, family, priority = false) {
             config.routing.balancers.find((item) => item.tag === manual.tag),
             manual,
         );
-        assert.deepEqual(balance.strategy, { type: priority ? 'leastPing' : 'roundRobin' });
+        assert.deepEqual(balance.strategy, { type: 'roundRobin' });
         assert.equal(
             config.outbounds.find((item) => item.tag === balance.fallbackTag).protocol,
             priority ? 'loopback' : 'blackhole',
@@ -366,6 +370,7 @@ async function runtime(t, family, priority = false) {
         assert.equal(validation.status, 0, validation.stdout + validation.stderr);
         for (const reservation of reservations)
             if (reservation.listening) await new Promise((resolve) => reservation.close(resolve));
+        if (priority) origins[1].state.pending = [];
         core = spawn(binary, ['run', '-config', filename], {
             stdio: ['ignore', 'pipe', 'pipe'],
             windowsHide: true,
@@ -385,6 +390,17 @@ async function runtime(t, family, priority = false) {
             }
             throw new Error('Timed out: ' + label);
         };
+        if (priority) {
+            const primary = origins[1].state;
+            await waitFor(
+                () => primary.pending.length > 0 && origins[0].state.probes > 0,
+                'first health check in progress',
+            );
+            assert.equal(await request(clientPort), 'beta', 'cold start honors priority');
+            assert.equal(primary.pending.length, 1, 'one HTTP check per priority member');
+            for (const response of primary.pending) response.writeHead(204).end();
+            delete primary.pending;
+        }
         await waitFor(
             () =>
                 origins[0].state.probes >= 2 &&
@@ -412,6 +428,20 @@ async function runtime(t, family, priority = false) {
             );
             for (let n = 0; n < 4; n++) assert.equal(await request(clientPort), 'beta');
             assert(stream.state.lines.every((line) => line.startsWith('beta:')));
+            const members = origins.slice(0, 3);
+            const failures = members.map(({ state }) => state.failedProbes);
+            for (const { state } of members) state.fail = true;
+            await waitFor(
+                () => members.every(({ state }, n) => state.failedProbes >= failures[n] + 2),
+                'all priority members failed',
+            );
+            const beforeDown = origins.map(({ state }) => state.chosen);
+            await assert.rejects(request(clientPort));
+            assert.deepEqual(
+                origins.map(({ state }) => state.chosen),
+                beforeDown,
+            );
+            assert.equal(stream.state.closed, false);
             return;
         }
 
@@ -517,5 +547,8 @@ for (const family of [4, 6])
         (t) => runtime(t, family),
     );
 
-test('native Xray priority preserves both healthy candidates and fails back without refreshing', { timeout: 60000 },
-    (t) => runtime(t, 4, true));
+test(
+    'native Xray priority starts before probes finish, fails back and blocks when all routes fail',
+    { timeout: 60000 },
+    (t) => runtime(t, 4, true),
+);

@@ -22,6 +22,9 @@ const USER_STATUS_LABELS = Object.fromEntries(
 
 dayjs.extend(utc);
 
+const HOST_USAGE_WITH_TAG_LIMIT =
+    /(\{\{\s*TRAFFICLOCATION(?:USE|USED[MG]B))(\s*\}\}\s*(?:[MG]i?B\s*)?\/\s*\{\{\s*TRAFFICLOCATIONLIMIT(?:[MG]B)?TEG\s*\}\})/g;
+
 // Integer arithmetic preserves large counters; fixed units use the panel's 1024 base.
 function fixedTraffic(value: bigint, unit: 'MB' | 'GB', withUnit = true): string {
     const divisor = unit === 'MB' ? 1048576n : 1073741824n;
@@ -31,8 +34,15 @@ function fixedTraffic(value: bigint, unit: 'MB' | 'GB', withUnit = true): string
 }
 
 export class TemplateEngine {
-    static replace(template: string, resolvers: TemplateResolvers): string {
-        return renderTemplate(parseTemplate(template), resolvers);
+    static replace(
+        template: string,
+        resolvers: TemplateResolvers,
+        { hostRemark = false } = {},
+    ): string {
+        const source = hostRemark
+            ? template.replace(HOST_USAGE_WITH_TAG_LIMIT, '$1TEG$2')
+            : template;
+        return renderTemplate(parseTemplate(source), resolvers);
     }
 
     static createUserValueMap(

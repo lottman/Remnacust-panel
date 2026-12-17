@@ -48,7 +48,7 @@ export class UsersModifyManyQueueProcessor extends WorkerHost {
                 `Error handling "${USERS_JOB_NAMES.RESET_MANY_USERS_TRAFFIC}" job: ${error}`,
             );
 
-            return;
+            throw error;
         }
     }
 
@@ -63,6 +63,7 @@ export class UsersModifyManyQueueProcessor extends WorkerHost {
             this.logger.error(
                 `Error handling "${USERS_JOB_NAMES.REVOKE_MANY_USERS_SUBSCRIPTION}" job: ${error}`,
             );
+            throw error;
         }
     }
 

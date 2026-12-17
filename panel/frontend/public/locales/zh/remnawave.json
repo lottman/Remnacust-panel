@@ -719,6 +719,14 @@
         }
     },
     "bulk-user-actions": {
+        "progress": {
+            "running": "已处理 {{total}} 位用户中的 {{processed}} 位",
+            "completed": "已对 {{total}} 位用户应用更改",
+            "failed": "已对 {{total}} 位用户中的 {{completed}} 位应用更改。部分操作失败。",
+            "unavailable": "无法确认操作结果。请查看刷新后的用户列表。",
+            "deleted": "已删除所选用户",
+            "squads-updated": "已更新所选用户的内部用户组"
+        },
         "actions": {
             "tab": {
                 "feature": {

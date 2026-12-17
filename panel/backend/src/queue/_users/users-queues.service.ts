@@ -1,8 +1,11 @@
-import { Queue } from 'bullmq';
+import type { Redis } from 'ioredis';
+
+import { BulkJobOptions, Queue } from 'bullmq';
 import { chunk } from 'lodash';
+import { randomUUID } from 'node:crypto';
 
 import { InjectQueue } from '@nestjs/bullmq';
-import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 
 import { TypedConfigService } from '@common/config/app-config';
 import { md5 } from '@common/utils';
@@ -21,12 +24,15 @@ import {
     IFireUserEventPayload,
 } from './interfaces';
 
+const BULK_STATUS_TTL = 30 * 60;
+
 @Injectable()
 export class UsersQueuesService implements OnApplicationBootstrap {
     protected readonly logger: Logger = new Logger(UsersQueuesService.name);
 
     constructor(
         _configService: TypedConfigService,
+        @Inject('RC_REDIS_CLIENT') private readonly bulkReceipts: Redis,
         @InjectQueue(QUEUES_NAMES.USERS.MODIFY_MANY) private readonly modifyManyUsersQueue: Queue,
         @InjectQueue(QUEUES_NAMES.USERS.SERIAL_OPERATIONS)
         private readonly serialUsersOperationsQueue: Queue,
@@ -84,27 +90,29 @@ export class UsersQueuesService implements OnApplicationBootstrap {
         );
     }
 
-    public async resetUserTrafficBulk(userIds: number[]) {
-        return this.modifyManyUsersQueue.addBulk(
-            userIds.map((userId) => ({
+    public async resetUserTrafficBulk(userIds: number[], owner?: string) {
+        return this.enqueueBulkChanges(
+            [...new Set(userIds)].map((userId) => ({
                 name: USERS_JOB_NAMES.RESET_MANY_USERS_TRAFFIC,
                 data: { userId },
             })),
+            owner,
         );
     }
 
-    public async revokeUsersSubscriptionBulk(userIds: number[]) {
-        return this.modifyManyUsersQueue.addBulk(
-            userIds.map((userId) => ({
+    public async revokeUsersSubscriptionBulk(userIds: number[], owner?: string) {
+        return this.enqueueBulkChanges(
+            [...new Set(userIds)].map((userId) => ({
                 name: USERS_JOB_NAMES.REVOKE_MANY_USERS_SUBSCRIPTION,
                 data: { userId },
             })),
+            owner,
         );
     }
 
-    public async updateUsersBulk(dto: BulkUpdateUsersBodyDto) {
-        return this.modifyManyUsersQueue.addBulk(
-            dto.userIds.map((userId) => ({
+    public async updateUsersBulk(dto: BulkUpdateUsersBodyDto, owner?: string) {
+        return this.enqueueBulkChanges(
+            [...new Set(dto.userIds)].map((userId) => ({
                 name: USERS_JOB_NAMES.UPDATE_MANY_USERS,
                 opts: { attempts: 3, backoff: { type: 'exponential', delay: 1000 } },
                 data: {
@@ -130,7 +138,61 @@ export class UsersQueuesService implements OnApplicationBootstrap {
                     },
                 },
             })),
+            owner,
         );
+    }
+
+    private async enqueueBulkChanges(
+        jobs: { name: string; data: object; opts?: BulkJobOptions }[],
+        owner?: string,
+    ): Promise<string | null> {
+        if (!owner) {
+            await this.modifyManyUsersQueue.addBulk(jobs);
+            return null;
+        }
+        const id = randomUUID();
+        const queue = this.modifyManyUsersQueue;
+        const key = `admin-bulk-users:${id}`;
+        await this.bulkReceipts.set(
+            key,
+            JSON.stringify({ owner, total: jobs.length }),
+            'EX',
+            BULK_STATUS_TTL,
+        );
+        const retention = { age: BULK_STATUS_TTL, count: 10_000 };
+        await queue.addBulk(
+            jobs.map((job, index) => ({
+                ...job,
+                opts: {
+                    ...job.opts,
+                    jobId: `admin-bulk-${id}-${index}`,
+                    removeOnComplete: retention,
+                    removeOnFail: retention,
+                },
+            })),
+        );
+        return id;
+    }
+
+    public async selectedBulkStatus(id: string, owner: string) {
+        const queue = this.modifyManyUsersQueue;
+        const receipt = await this.bulkReceipts.get(`admin-bulk-users:${id}`);
+        if (!receipt) return null;
+        const { owner: storedOwner, total } = JSON.parse(receipt) as {
+            owner: string;
+            total: number;
+        };
+        if (storedOwner !== owner || !Number.isInteger(total) || total < 1 || total > 500)
+            return null;
+
+        const states = await Promise.all(
+            Array.from({ length: total }, (_, index) =>
+                queue.getJobState(`admin-bulk-${id}-${index}`),
+            ),
+        );
+        const completed = states.filter((state) => state === 'completed').length;
+        const failed = states.filter((state) => state === 'failed').length;
+        return { total, completed, failed, unavailable: states.includes('unknown') };
     }
 
     public async expireUserNotifications(payload: Record<string, string>) {

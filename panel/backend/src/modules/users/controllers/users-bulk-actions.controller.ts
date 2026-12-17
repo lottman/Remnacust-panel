@@ -1,7 +1,21 @@
-import { Body, Controller, HttpStatus, UseFilters, UseGuards } from '@nestjs/common';
+import {
+    Body,
+    Controller,
+    Get,
+    Header,
+    HttpStatus,
+    NotFoundException,
+    Param,
+    ParseUUIDPipe,
+    Query,
+    Req,
+    UseFilters,
+    UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { TypedConfigService } from '@common/config/app-config';
+import { AdminOnlyEndpoint } from '@common/decorators/admin-only-endpoint';
 import { Endpoint } from '@common/decorators/base-endpoint';
 import { Roles } from '@common/decorators/roles/roles';
 import { ApiScopeResource } from '@common/decorators/scopes';
@@ -24,6 +38,8 @@ import {
     BulkUpdateUsersSquadsCommand,
 } from '@libs/contracts/commands';
 import { ROLE } from '@libs/contracts/constants';
+
+import type { IJWTAuthPayload } from '@modules/auth/interfaces';
 
 import {
     BulkAllUpdateUsersBodyDto,
@@ -54,6 +70,25 @@ export class UsersBulkActionsController {
         this.subPublicDomain = this.configService.getOrThrow('SUB_PUBLIC_DOMAIN');
     }
 
+    private trackingOwner(request: { user: IJWTAuthPayload }, track?: string) {
+        return track === '1' && request.user.role === ROLE.ADMIN
+            ? (request.user.uuid ?? undefined)
+            : undefined;
+    }
+
+    @AdminOnlyEndpoint()
+    @Header('Cache-Control', 'no-store')
+    @Get('bulk/status/:id')
+    async selectedBulkStatus(
+        @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+        @Req() request: { user: IJWTAuthPayload },
+    ) {
+        const owner = request.user.uuid;
+        const status = owner ? await this.usersService.selectedBulkStatus(id, owner) : null;
+        if (!status) throw new NotFoundException();
+        return { response: status };
+    }
+
     @Endpoint({
         command: BulkDeleteUsersByStatusCommand,
         httpCode: HttpStatus.ACCEPTED,
@@ -80,33 +115,51 @@ export class UsersBulkActionsController {
         command: BulkRevokeUsersSubscriptionCommand,
         httpCode: HttpStatus.ACCEPTED,
     })
-    async bulkRevokeUsersSubscription(@Body() body: BulkRevokeUsersSubscriptionBodyDto) {
-        const result = await this.usersService.bulkRevokeUsersSubscription(body.userIds);
-
-        errorHandler(result);
-        return;
+    async bulkRevokeUsersSubscription(
+        @Body() body: BulkRevokeUsersSubscriptionBodyDto,
+        @Req() request: { user: IJWTAuthPayload },
+        @Query('track') track?: string,
+    ) {
+        const result = await this.usersService.bulkRevokeUsersSubscription(
+            body.userIds,
+            this.trackingOwner(request, track),
+        );
+        const id = errorHandler(result);
+        return id ? { response: { id } } : undefined;
     }
 
     @Endpoint({
         command: BulkResetTrafficUsersCommand,
         httpCode: HttpStatus.ACCEPTED,
     })
-    async bulkResetUserTraffic(@Body() body: BulkResetTrafficUsersBodyDto) {
-        const result = await this.usersService.bulkResetUserTraffic(body.userIds);
-
-        errorHandler(result);
-        return;
+    async bulkResetUserTraffic(
+        @Body() body: BulkResetTrafficUsersBodyDto,
+        @Req() request: { user: IJWTAuthPayload },
+        @Query('track') track?: string,
+    ) {
+        const result = await this.usersService.bulkResetUserTraffic(
+            body.userIds,
+            this.trackingOwner(request, track),
+        );
+        const id = errorHandler(result);
+        return id ? { response: { id } } : undefined;
     }
 
     @Endpoint({
         command: BulkUpdateUsersCommand,
         httpCode: HttpStatus.ACCEPTED,
     })
-    async bulkUpdateUsers(@Body() body: BulkUpdateUsersBodyDto) {
-        const result = await this.usersService.bulkUpdateUsers(body);
-
-        errorHandler(result);
-        return;
+    async bulkUpdateUsers(
+        @Body() body: BulkUpdateUsersBodyDto,
+        @Req() request: { user: IJWTAuthPayload },
+        @Query('track') track?: string,
+    ) {
+        const result = await this.usersService.bulkUpdateUsers(
+            body,
+            this.trackingOwner(request, track),
+        );
+        const id = errorHandler(result);
+        return id ? { response: { id } } : undefined;
     }
 
     @Endpoint({

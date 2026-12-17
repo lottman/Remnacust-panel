@@ -846,31 +846,36 @@ export class UsersService {
         }
     }
 
-    public async bulkRevokeUsersSubscription(userIds: number[]): Promise<TResult<boolean>> {
+    public async bulkRevokeUsersSubscription(
+        userIds: number[],
+        owner?: string,
+    ): Promise<TResult<string | null>> {
         try {
             // handled one by one
-            await this.usersQueuesService.revokeUsersSubscriptionBulk(userIds);
-
-            return ok(true);
+            return ok(await this.usersQueuesService.revokeUsersSubscriptionBulk(userIds, owner));
         } catch (error) {
             this.logger.error(error);
             return fail(ERRORS.BULK_REVOKE_USERS_SUBSCRIPTION_ERROR);
         }
     }
 
-    public async bulkResetUserTraffic(userIds: number[]): Promise<TResult<boolean>> {
+    public async bulkResetUserTraffic(
+        userIds: number[],
+        owner?: string,
+    ): Promise<TResult<string | null>> {
         try {
             // handled one by one
-            await this.usersQueuesService.resetUserTrafficBulk(userIds);
-
-            return ok(true);
+            return ok(await this.usersQueuesService.resetUserTrafficBulk(userIds, owner));
         } catch (error) {
             this.logger.error(error);
             return fail(ERRORS.BULK_RESET_USER_TRAFFIC_ERROR);
         }
     }
 
-    public async bulkUpdateUsers(dto: BulkUpdateUsersBodyDto): Promise<TResult<boolean>> {
+    public async bulkUpdateUsers(
+        dto: BulkUpdateUsersBodyDto,
+        owner?: string,
+    ): Promise<TResult<string | null>> {
         try {
             if (
                 dto.fields.status === USERS_STATUS.EXPIRED ||
@@ -885,16 +890,20 @@ export class UsersService {
                 return fail(ERRORS.USER_FREEZE_DEADLINE_INVALID);
 
             // handled one by one
-            await this.usersQueuesService.updateUsersBulk({
-                userIds: dto.userIds,
-                fields: dto.fields,
-            });
-
-            return ok(true);
+            return ok(
+                await this.usersQueuesService.updateUsersBulk(
+                    { userIds: dto.userIds, fields: dto.fields },
+                    owner,
+                ),
+            );
         } catch (error) {
             this.logger.error(error);
             return fail(ERRORS.BULK_UPDATE_USERS_ERROR);
         }
+    }
+
+    public async selectedBulkStatus(id: string, owner: string) {
+        return this.usersQueuesService.selectedBulkStatus(id, owner);
     }
 
     public async bulkUpdateUsersInternalSquads(

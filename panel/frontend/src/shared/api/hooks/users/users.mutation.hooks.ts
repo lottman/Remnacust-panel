@@ -25,6 +25,12 @@ import i18next from 'i18next'
 import { translateMutationMessage } from '@shared/utils/translate-mutation-message'
 
 import { createMutationHook } from '../../tsq-helpers'
+import {
+    followSelectedBulk,
+    refreshSelectedUsers,
+    selectedBulkReceipt,
+    selectedBulkTrackingQuery
+} from './selected-bulk-progress'
 import { userFreezeRequestSchema } from './user-freeze-request'
 
 export const useCreateUser = createMutationHook({
@@ -225,14 +231,11 @@ export const useBulkUpdateUsers = createMutationHook({
     endpoint: BulkUpdateUsersCommand.TSQ_url,
     bodySchema: userFreezeRequestSchema(BulkUpdateUsersCommand.RequestBodySchema),
     requestMethod: BulkUpdateUsersCommand.endpointDetails.REQUEST_METHOD,
+    queryParams: { track: '1' },
+    requestQuerySchema: selectedBulkTrackingQuery,
+    responseSchema: selectedBulkReceipt,
     rMutationParams: {
-        onSuccess: () => {
-            notifications.show({
-                title: i18next.t('common.message.success'),
-                message: translateMutationMessage('Task added to queue successfully'),
-                color: 'teal'
-            })
-        },
+        onSuccess: (receipt, _variables, _context, client) => followSelectedBulk(receipt, client),
         onError: (error) => {
             notifications.show({
                 title: i18next.t('common.message.error'),
@@ -250,14 +253,11 @@ export const useBulkResetTraffic = createMutationHook({
     endpoint: BulkResetTrafficUsersCommand.TSQ_url,
     bodySchema: BulkResetTrafficUsersCommand.RequestBodySchema,
     requestMethod: BulkResetTrafficUsersCommand.endpointDetails.REQUEST_METHOD,
+    queryParams: { track: '1' },
+    requestQuerySchema: selectedBulkTrackingQuery,
+    responseSchema: selectedBulkReceipt,
     rMutationParams: {
-        onSuccess: () => {
-            notifications.show({
-                title: i18next.t('common.message.success'),
-                message: translateMutationMessage('Task added to queue successfully'),
-                color: 'teal'
-            })
-        },
+        onSuccess: (receipt, _variables, _context, client) => followSelectedBulk(receipt, client),
         onError: (error) => {
             notifications.show({
                 title: i18next.t('common.message.error'),
@@ -275,14 +275,11 @@ export const useBulkRevokeUsersSubscription = createMutationHook({
     endpoint: BulkRevokeUsersSubscriptionCommand.TSQ_url,
     bodySchema: BulkRevokeUsersSubscriptionCommand.RequestBodySchema,
     requestMethod: BulkRevokeUsersSubscriptionCommand.endpointDetails.REQUEST_METHOD,
+    queryParams: { track: '1' },
+    requestQuerySchema: selectedBulkTrackingQuery,
+    responseSchema: selectedBulkReceipt,
     rMutationParams: {
-        onSuccess: () => {
-            notifications.show({
-                title: i18next.t('common.message.success'),
-                message: translateMutationMessage('Task added to queue successfully'),
-                color: 'teal'
-            })
-        },
+        onSuccess: (receipt, _variables, _context, client) => followSelectedBulk(receipt, client),
         onError: (error) => {
             notifications.show({
                 title: i18next.t('common.message.error'),
@@ -301,10 +298,11 @@ export const useBulkDeleteUsers = createMutationHook({
     bodySchema: BulkDeleteUsersCommand.RequestBodySchema,
     requestMethod: BulkDeleteUsersCommand.endpointDetails.REQUEST_METHOD,
     rMutationParams: {
-        onSuccess: () => {
+        onSuccess: async (_data, _variables, _context, client) => {
+            await refreshSelectedUsers(client)
             notifications.show({
                 title: i18next.t('common.message.success'),
-                message: translateMutationMessage('Task added to queue successfully'),
+                message: i18next.t('bulk-user-actions.progress.deleted'),
                 color: 'teal'
             })
         },
@@ -326,10 +324,11 @@ export const useBulkSetActiveInternalSquads = createMutationHook({
     bodySchema: BulkUpdateUsersSquadsCommand.RequestBodySchema,
     requestMethod: BulkUpdateUsersSquadsCommand.endpointDetails.REQUEST_METHOD,
     rMutationParams: {
-        onSuccess: () => {
+        onSuccess: async (_data, _variables, _context, client) => {
+            await refreshSelectedUsers(client)
             notifications.show({
                 title: i18next.t('common.message.success'),
-                message: translateMutationMessage('Task added to queue successfully'),
+                message: i18next.t('bulk-user-actions.progress.squads-updated'),
                 color: 'teal'
             })
         },
@@ -400,7 +399,8 @@ export const useBulkExtendUsersExpirationDate = createMutationHook({
     bodySchema: BulkExtendExpirationDateCommand.RequestBodySchema,
     requestMethod: BulkExtendExpirationDateCommand.endpointDetails.REQUEST_METHOD,
     rMutationParams: {
-        onSuccess: () => {
+        onSuccess: async (_data, _variables, _context, client) => {
+            await refreshSelectedUsers(client)
             notifications.show({
                 title: i18next.t('common.message.success'),
                 message: translateMutationMessage('Users expiration date extended successfully'),

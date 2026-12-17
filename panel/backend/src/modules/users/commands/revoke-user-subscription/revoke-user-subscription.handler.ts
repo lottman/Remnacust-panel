@@ -13,12 +13,11 @@ export class RevokeUserSubscriptionHandler implements ICommandHandler<RevokeUser
 
     async execute(command: RevokeUserSubscriptionCommand) {
         try {
-            await this.usersService.revokeUserSubscription(command.userId);
-
-            return;
+            const result = await this.usersService.revokeUserSubscription(command.userId);
+            if (!result.isOk) throw new Error('Could not revoke user subscription');
         } catch (error: unknown) {
             this.logger.error(error);
-            return;
+            throw error;
         }
     }
 }

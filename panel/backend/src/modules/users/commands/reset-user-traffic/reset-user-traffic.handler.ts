@@ -13,12 +13,11 @@ export class ResetUserTrafficHandler implements ICommandHandler<ResetUserTraffic
 
     async execute(command: ResetUserTrafficCommand) {
         try {
-            await this.usersService.resetUserTraffic(command.userId);
-
-            return;
+            const result = await this.usersService.resetUserTraffic(command.userId);
+            if (!result.isOk) throw new Error('Could not reset user traffic');
         } catch (error: unknown) {
             this.logger.error(error);
-            return;
+            throw error;
         }
     }
 }

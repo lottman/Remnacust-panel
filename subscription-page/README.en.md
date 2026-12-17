@@ -2,13 +2,13 @@
 
 # Remnacust Subscription Page
 
-Subscription page **1.1.7.165** shows account information and instructions in a browser, and delivers panel-generated configuration to VPN clients. It can be installed separately without reinstalling the panel.
+Subscription page **1.1.7.166** shows account information and instructions in a browser, and delivers panel-generated configuration to VPN clients. It can be installed separately without reinstalling the panel.
 
-Bundle 1.2.215 includes Panel/Page 1.1.7.165, Node 1.1.45 and Core/WASM 1.1.25. [Release changes](../docs/releases/1.1.7.158.md).
+Bundle 1.2.216 includes Panel/Page 1.1.7.166, Node 1.1.45 and Core/WASM 1.1.25. [Release changes](../docs/releases/1.1.7.158.md).
 
 ## Server and installation
 
-Stable [Installer 1.2.215](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.215) uses prebuilt images and supports Ubuntu 22.04/24.04/26.04 LTS and Debian 12/13, Linux amd64/arm64.
+Stable [Installer 1.2.216](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.216) uses prebuilt images and supports Ubuntu 22.04/24.04/26.04 LTS and Debian 12/13, Linux amd64/arm64.
 
 For a standalone page, **1 CPU core and 1 GiB RAM** is a reasonable starting point. The exact minimum memory has not been measured; this is an initial recommendation, not a guarantee for every subscriber count, concurrent download rate or configuration size. Allow space for the Docker image and logs. If the same server runs the panel and database, follow the [panel requirements](../panel/README.en.md#server-and-ports).
 

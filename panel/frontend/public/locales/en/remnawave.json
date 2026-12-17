@@ -719,6 +719,14 @@
     }
   },
   "bulk-user-actions": {
+    "progress": {
+      "running": "Processed {{processed}} of {{total}} users",
+      "completed": "Changes applied to {{total}} users",
+      "failed": "Applied to {{completed}} of {{total}} users. Some operations failed.",
+      "unavailable": "The result could not be confirmed. Check the refreshed users list.",
+      "deleted": "Selected users were deleted",
+      "squads-updated": "Internal squads for the selected users were updated"
+    },
     "actions": {
       "tab": {
         "feature": {

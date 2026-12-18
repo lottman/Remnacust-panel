@@ -1,4 +1,3 @@
-import { TUsersStatus } from '@remnawave/backend-contract'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { instance } from '@shared/api/axios'
@@ -15,6 +14,7 @@ export type Scope = {
     totalSpeedLimitMbps: number | null
     trafficMultiplier: number | null
     hostCount: number
+    usesTagQuota?: boolean
     paused: boolean
 }
 export type Selection =
@@ -31,23 +31,13 @@ export type Action = {
 }
 export type UserFilters = {
     pageSize: number
-    status: string
     state: string
     sort: string
     direction: string
 }
 export type LimitUser = {
-    shortUuid: string
-    email: string | null
-    telegramId: string | null
     id: string
     username: string
-    status: TUsersStatus
-    onlineAt: string | null
-    expireAt: string
-    frozenRemainingMs: number | null
-    tag: string | null
-    lastConnectedNode: { name: string; countryCode: string } | null
     usedBytes: string
     baseLimitBytes: string
     bonusBytes: string
@@ -98,6 +88,23 @@ export function useLimitSelectionState(scope: Scope, selection: Selection, enabl
 }
 const get = async <T>(url: string, params?: Record<string, unknown>, signal?: AbortSignal) =>
     (await instance.get<{ response: T }>(`/api/limits${url}`, { params, signal })).data.response
+export function useLimitUsageHistory(
+    scope: Scope,
+    userId: string,
+    start: string | null,
+    end: string | null
+) {
+    return useQuery({
+        queryKey: [...key, 'usage-history', scope.kind, scope.key, userId, start, end],
+        enabled: !!start && !!end,
+        queryFn: ({ signal }) =>
+            get<{ totalBytes: string; days: { date: string; usedBytes: string }[] }>(
+                '/usage-history',
+                { kind: scope.kind, key: scope.key, userId, start, end },
+                signal
+            )
+    })
+}
 export const useLimitScopes = () =>
     useQuery({
         queryKey: [...key, 'scopes'],

@@ -20,12 +20,22 @@ import { ScopesGuard } from '@common/guards/scopes';
 import { CONTROLLERS_INFO } from '@libs/contracts/api';
 import { getEndpointDetails, ROLE } from '@libs/contracts/constants';
 
-import { limitSelectionSchema } from './limit-selection';
+import { limitSelectionSchema, limitUserIdSchema } from './limit-selection';
 import { LimitsService } from './limits.service';
 
 const scope = z.object({ kind: z.enum(['HOST', 'TAG']), key: z.string().min(1).max(100) });
 const validScope = (v: { kind: string; key: string }) =>
     v.kind !== 'HOST' || z.uuid().safeParse(v.key).success;
+export const limitUsageHistorySchema = scope
+    .extend({ userId: limitUserIdSchema, start: z.iso.date(), end: z.iso.date() })
+    .strict()
+    .refine(validScope)
+    .refine(
+        ({ start, end }) =>
+            start >= '0001-01-01' &&
+            end >= start &&
+            Date.parse(end) - Date.parse(start) < 366 * 86400000,
+    );
 export const limitActionSchema = scope
     .extend({
         selection: limitSelectionSchema,
@@ -148,6 +158,27 @@ export class LimitsController {
             ),
         };
     }
+    @Get('usage-history')
+    @ApiScopeEndpoint(
+        getEndpointDetails('usage-history', 'get', 'Get daily user traffic in a limit scope', {
+            scope: 'usage-history',
+            kind: 'read',
+        }),
+    )
+    @Header('Cache-Control', 'no-store')
+    async usageHistory(@Query() query: unknown) {
+        const q = parse(limitUsageHistorySchema, query);
+        return {
+            response: await this.service.usageHistory(
+                q.kind,
+                q.kind === 'HOST' ? q.key.toLowerCase() : q.key,
+                q.userId,
+                q.start,
+                q.end,
+            ),
+        };
+    }
+
     @Post('selection-state')
     @ApiScopeEndpoint(
         getEndpointDetails('selection-state', 'post', 'Inspect recipients and pause state', {

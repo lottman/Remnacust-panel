@@ -1,20 +1,17 @@
 import { sql } from 'kysely';
 import { z } from 'zod';
 
+export const limitUserIdSchema = z
+    .string()
+    .refine((id) => /^[1-9]\d{0,18}$/.test(id) && BigInt(id) <= 9223372036854775807n);
+
 export const limitSelectionSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('ALL') }).strict(),
     z
         .object({
             type: z.literal('SELECTED'),
             userIds: z
-                .array(
-                    z
-                        .string()
-                        .refine(
-                            (id) =>
-                                /^[1-9]\d{0,18}$/.test(id) && BigInt(id) <= 9223372036854775807n,
-                        ),
-                )
+                .array(limitUserIdSchema)
                 .min(1)
                 .max(500)
                 .transform((ids) => [...new Set(ids)].sort()),

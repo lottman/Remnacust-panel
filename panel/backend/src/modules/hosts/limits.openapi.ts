@@ -6,6 +6,7 @@ import {
     limitActionSchema,
     listUsersSchema,
     limitSelectionStateSchema,
+    limitUsageHistorySchema,
     unlimitedLimitSchema,
 } from './limits.controller';
 
@@ -61,6 +62,25 @@ export function documentLimits(document: OpenAPIObject): void {
             required: query.required?.includes(name) ?? false,
             schema,
         }));
+    const history = document.paths['/api/limits/usage-history']?.get;
+    if (history) {
+        history.description =
+            'Reported traffic before quota adjustments and multipliers, by UTC date. The inclusive range must cover at most 366 days. Tag results follow current host membership and include retained legacy tag usage. The user must be entitled to the scope.';
+        const historyQuery = input(limitUsageHistorySchema);
+        historyQuery.properties!.userId = {
+            type: 'string',
+            pattern: '^[1-9][0-9]{0,18}$',
+            description: 'Positive signed-64-bit ID; at most 9223372036854775807',
+        };
+        history.parameters = Object.entries(historyQuery.properties ?? {}).map(
+            ([name, schema]) => ({
+                name,
+                in: 'query',
+                required: true,
+                schema,
+            }),
+        );
+    }
     const scope = z.object({
         kind: z.enum(['HOST', 'TAG']),
         key: z.string(),
@@ -73,6 +93,7 @@ export function documentLimits(document: OpenAPIObject): void {
         totalSpeedLimitMbps: z.number().nullable(),
         trafficMultiplier: z.number().nullable(),
         hostCount: z.number(),
+        usesTagQuota: z.boolean().optional(),
         paused: z.boolean(),
     });
     const user = z.object({
@@ -97,6 +118,10 @@ export function documentLimits(document: OpenAPIObject): void {
     });
     const responses: Record<string, z.ZodType> = {
         '/api/limits': z.array(scope),
+        '/api/limits/usage-history': z.object({
+            totalBytes: z.string(),
+            days: z.array(z.object({ date: z.iso.date(), usedBytes: z.string() })),
+        }),
         '/api/limits/targets': z.array(
             z.object({
                 type: z.enum(['INTERNAL', 'EXTERNAL']),

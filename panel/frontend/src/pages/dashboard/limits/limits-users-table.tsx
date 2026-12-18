@@ -20,18 +20,7 @@ import { DataTableShared } from '@shared/ui/table'
 
 import { LimitUser, UserFilters } from './limits.api'
 
-type Cell =
-    | 'username'
-    | 'id'
-    | 'subscriptionStatus'
-    | 'lastConnectedNode'
-    | 'expireAt'
-    | 'tag'
-    | 'usedBytes'
-    | 'remainingBytes'
-    | 'bonusBytes'
-    | 'status'
-    | 'actions'
+type Cell = 'username' | 'usedBytes' | 'remainingBytes' | 'bonusBytes' | 'status' | 'actions'
 type Props = {
     rows: LimitUser[]
     total: number
@@ -76,55 +65,7 @@ export function LimitsUsersTable(props: Props) {
                 />
             )
         },
-        { accessorKey: 'id', header: 'ID', size: 80 },
-        {
-            id: 'subscriptionStatus',
-            accessorFn: (row: LimitUser) => row.status,
-            header: t('common.field.status'),
-            enableSorting: false,
-            enableColumnFilter: true,
-            mantineTableBodyCellProps: { align: 'center' as const },
-            Filter: () => (
-                <Select
-                    placeholder={uiText('filter-by-9d50c25')}
-                    aria-label={t('common.field.status')}
-                    clearable
-                    value={props.filters.status === 'ALL' ? null : props.filters.status}
-                    onChange={(value) =>
-                        props.onFiltersChange({ ...props.filters, status: value ?? 'ALL' })
-                    }
-                    data={[
-                        { value: 'ACTIVE', label: t('user-status.active') },
-                        { value: 'DISABLED', label: t('user-status.disabled') },
-                        { value: 'FROZEN', label: t('user-status.frozen') },
-                        { value: 'LIMITED', label: t('user-status.limited') },
-                        { value: 'EXPIRED', label: t('user-status.expired') }
-                    ]}
-                />
-            ),
-            size: 200
-        },
-        {
-            accessorKey: 'lastConnectedNode',
-            header: t('use-table-columns.last-connected-node'),
-            enableSorting: false,
-            mantineTableBodyCellProps: { align: 'center' as const },
-            size: 220
-        },
-        {
-            accessorKey: 'expireAt',
-            header: t('use-table-columns.expire-at'),
-            mantineTableBodyCellProps: { align: 'center' as const },
-            size: 200
-        },
         { accessorKey: 'usedBytes', header: uiText('usage-quota-a47c881'), size: 320 },
-        {
-            accessorKey: 'tag',
-            header: t('common.field.tag'),
-            enableSorting: false,
-            mantineTableBodyCellProps: { align: 'center' as const },
-            size: 150
-        },
         {
             id: 'remainingBytes',
             accessorFn: (row: LimitUser) =>
@@ -182,8 +123,7 @@ export function LimitsUsersTable(props: Props) {
         }
     ].map((column) => ({
         ...column,
-        ...(column.id !== 'actions' &&
-            column.accessorKey !== 'id' && { minSize: 120, maxSize: 440 }),
+        ...(column.id !== 'actions' && { minSize: 120, maxSize: 440 }),
         ...(column.accessorKey !== 'limitBytes' && {
             Cell: ({ row }: { row: { original: LimitUser } }) => (
                 <div

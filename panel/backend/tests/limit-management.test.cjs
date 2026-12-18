@@ -1,6 +1,6 @@
 const test=require('node:test');const assert=require('node:assert/strict');const path=require('node:path');const load=require('./load-typescript.cjs');
 const selection=load(path.join(__dirname,'../src/modules/hosts/limit-selection.ts'));
-const {limitActionSchema,listUsersSchema,limitSelectionStateSchema,unlimitedLimitSchema}=load(path.join(__dirname,'../src/modules/hosts/limits.controller.ts'),{
+const {limitActionSchema,listUsersSchema,limitSelectionStateSchema,limitUsageHistorySchema,unlimitedLimitSchema}=load(path.join(__dirname,'../src/modules/hosts/limits.controller.ts'),{
  '@common/decorators/roles/roles':{Roles:()=>()=>{}},
  '@common/decorators/scopes':{ApiScopeEndpoint:()=>()=>{},ApiScopeResource:()=>()=>{}},
  '@common/guards/jwt-guards/def-jwt-guard':{JwtDefaultGuard:class{}},'@common/guards/roles/roles.guard':{RolesGuard:class{}},'@common/guards/scopes':{ScopesGuard:class{}},
@@ -20,7 +20,7 @@ test('limit targets are explicit; individual IDs normalized, bounded and cannot 
 test('limit endpoints require their own token scopes, with writes isolated from reads',()=>{
  const {endpoints,authorize,ROLE}=require('./api-permissions-fixture.cjs');
  const limits=endpoints.filter(e=>e.controller.name==='LimitsController');
- assert.equal(limits.length,6);
+ assert.equal(limits.length,7);
  const recovery=endpoints.filter(e=>e.url.startsWith('/api/limits/quota-recovery'));assert.equal(recovery.length,47);
  assert.ok(recovery.some(e=>e.method==='GET'&&e.url==='/api/limits/quota-recovery/nodes/{uuid}/held-policy'));
  assert.ok(recovery.some(e=>e.method==='POST'&&e.url==='/api/limits/quota-recovery/nodes/{uuid}/held-policy'));
@@ -42,6 +42,14 @@ test('limit endpoints require their own token scopes, with writes isolated from 
    assert.equal(authorize(endpoint,ROLE.API,['*']),false);
  }
  assert.equal(endpoints.some(e=>e.url==='/api/hosts/tag-limits'),false);
+});
+
+test('daily traffic range is inclusive and bounded and uses a valid user ID', () => {
+ const input = {kind:'TAG',key:'alpha',userId:'901',start:'2024-01-01',end:'2024-12-31'};
+ assert.equal(limitUsageHistorySchema.safeParse(input).success,true);
+ for(const change of [{end:'2025-01-01'},{end:'2023-12-31'},{start:'2024-02-30'},{start:'0000-01-01',end:'0000-01-02'},{userId:'9223372036854775808'},{userId:'0'},{kind:'HOST'}]){
+   assert.equal(limitUsageHistorySchema.safeParse({...input,...change}).success,false);
+ }
 });
 test('selection state accepts only a valid scope and explicit recipient selection',()=>{
  const base={kind:'TAG',key:'alpha',selection:{type:'ALL'}};

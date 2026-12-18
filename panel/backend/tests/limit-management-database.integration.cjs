@@ -31,6 +31,18 @@ async function main(){
   assert.equal(hostRows.find(h=>h.uuid===H).effectiveLimitBytes,'1000');
   assert.equal(hostRows.find(h=>h.uuid===H).trafficPaused,false);
   assert.equal((await service.list()).length,4,'all hosts, configured and unconfigured tags');
+  const usesTagQuota=async()=>(await service.list()).find(scope=>scope.key===H).usesTagQuota;
+  assert.equal(await usesTagQuota(),true);
+  const date=new Date().toISOString().slice(0,10);
+  const scopedHistory=(kind,key,userId='901')=>service.usageHistory(kind,key,userId,date,date);
+  assert.deepEqual(await scopedHistory('HOST',H),{totalBytes:'100',days:[{date,usedBytes:'100'}]});
+  assert.deepEqual(await scopedHistory('TAG','alpha'),{totalBytes:'300',days:[{date,usedBytes:'300'}]});
+  assert.deepEqual(await service.usageHistory('TAG','alpha','901','2000-01-01','2000-01-01'),{totalBytes:'0',days:[]});
+  await assert.rejects(scopedHistory('TAG','alpha','902'),{status:404});
+  await execute("UPDATE hosts SET use_tag_traffic_limit=false WHERE uuid='"+H+"'");
+  assert.equal(await usesTagQuota(),false);
+  assert.deepEqual(await scopedHistory('TAG','alpha'),{totalBytes:'200',days:[{date,usedBytes:'200'}]});
+  await execute("UPDATE hosts SET use_tag_traffic_limit=true WHERE uuid='"+H+"'");
   const temporaryHost='33333333-3333-4333-8333-333333333333';
   await execute("INSERT INTO xera_host_tag_limits(tag,user_traffic_limit_bytes,device_speed_limit_mbps) VALUES('unused-tag-test',900,10)");
   const tagScope=async(withUsage=true)=>(await service.list(withUsage)).find(scope=>scope.kind==='TAG'&&scope.key==='unused-tag-test');
@@ -87,6 +99,7 @@ async function main(){
   assert.equal((await act('ADD',{type:'SQUAD',squadType:'INTERNAL',squadUuid:IS})).affectedUsers,1);
   assert.equal((await state('TAG','alpha')).effective_limit,1200n);
   await act('RESET',specific);assert.equal((await state('TAG','alpha')).used_bytes,0n);assert.equal((await state('HOST',H)).used_bytes,300n,'tag reset does not reset host');
+  assert.equal((await scopedHistory('TAG','alpha')).totalBytes,'300','resets do not change recorded traffic');
   await execute(`UPDATE hosts SET traffic_multiplier=4 WHERE uuid='${H}'`);
   assert.equal((await state('TAG','alpha')).used_bytes,0n,'factor change does not resurrect pre-reset traffic');
   await execute(`UPDATE xera_host_quota_usage SET total_bytes=150 WHERE host_uuid='${H}'`);

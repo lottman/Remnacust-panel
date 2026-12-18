@@ -1,4 +1,3 @@
-import { rethrowXrayModeConflict } from '@common/xray-mode/xray-mode-conflict';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { sql } from 'kysely';
@@ -12,6 +11,7 @@ import {
 
 import { TxKyselyService } from '@common/database';
 import { HostPolicyService } from '@common/host-policy/host-policy.service';
+import { rethrowXrayModeConflict } from '@common/xray-mode/xray-mode-conflict';
 
 import { hostUserAccessQuery } from '../../common/host-policy/host-user-access-query';
 import { HostsService } from './hosts.service';
@@ -154,6 +154,37 @@ export class LimitsService {
                 (SELECT paused FROM state) AS "scopePaused" FROM recipients
         `.execute(this.db.kysely);
         return result.rows[0];
+    }
+    async usageHistory(kind: LimitKind, key: string, userId: string, start: string, end: string) {
+        const host = kind === 'HOST';
+        const hostUsage = sql`
+            SELECT q.created_at,q.total_bytes FROM xera_host_quota_usage q
+            ${host ? sql`` : sql`JOIN hosts h ON h.uuid=q.host_uuid AND h.use_tag_traffic_limit AND h.tags @> ARRAY[${key}::text]`}
+            WHERE q.user_id=${userId}::bigint AND q.created_at BETWEEN ${start}::date AND ${end}::date
+            ${host ? sql`AND q.host_uuid=${key}::uuid` : sql``}
+        `;
+        const legacyUsage = host
+            ? sql``
+            : sql`UNION ALL SELECT created_at,total_bytes FROM xera_legacy_tag_quota_usage
+                  WHERE tag=${key} AND user_id=${userId}::bigint
+                    AND created_at BETWEEN ${start}::date AND ${end}::date`;
+        const { rows } = await sql<{ days: { date: string; usedBytes: string }[] | null }>`
+            SELECT COALESCE((
+              SELECT json_agg(json_build_object('date',d.created_at,'usedBytes',d.bytes::text)
+                ORDER BY d.created_at)
+              FROM (
+                SELECT created_at,sum(total_bytes) AS bytes
+                FROM (${hostUsage} ${legacyUsage}) traffic GROUP BY created_at
+              ) d
+            ), '[]'::json) AS days
+            WHERE xera_limit_entitled(${kind},${key},${userId}::bigint)
+        `.execute(this.db.kysely);
+        const days = rows[0]?.days;
+        if (!days) throw new NotFoundException('Пользователь не найден в этой области лимитов');
+        return {
+            days,
+            totalBytes: days.reduce((sum, day) => sum + BigInt(day.usedBytes), 0n).toString(),
+        };
     }
     async users(
         kind: LimitKind,
@@ -346,7 +377,10 @@ export class LimitsService {
                 }>`SELECT count(*)::integer AS total FROM xera_limit_action_recipients`.execute(
                     this.db.kysely,
                 );
-                if (selection.type === 'SELECTED' && count.rows[0].total !== selection.userIds.length)
+                if (
+                    selection.type === 'SELECTED' &&
+                    count.rows[0].total !== selection.userIds.length
+                )
                     throw new BadRequestException(
                         'Часть выбранных пользователей не имеет доступа к этой области. Обновите список.',
                     );

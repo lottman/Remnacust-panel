@@ -12,6 +12,7 @@ export type LimitScope = {
     totalSpeedLimitMbps: number | null;
     trafficMultiplier: number | null;
     hostCount: number;
+    usesTagQuota: boolean;
     paused: boolean;
 };
 
@@ -40,13 +41,17 @@ export function limitScopesQuery(withUsage = true) {
       SELECT 'HOST'::text AS kind,h.uuid::text AS key,h.remark AS name,
         COALESCE(h.user_traffic_limit_bytes,0)::text AS "limitBytes",h.view_position AS "viewPosition",
         h.server_speed_limit_mbps AS "speedLimitMbps",h.device_speed_limit_mbps AS "deviceSpeedLimitMbps",h.total_speed_limit_mbps AS "totalSpeedLimitMbps",
-        h.traffic_multiplier AS "trafficMultiplier",1 AS "hostCount"
+        h.traffic_multiplier AS "trafficMultiplier",1 AS "hostCount",
+        h.use_tag_traffic_limit AND EXISTS (
+          SELECT 1 FROM xera_host_tag_limits l
+          WHERE l.tag=ANY(h.tags) AND l.user_traffic_limit_bytes>0
+        ) AS "usesTagQuota"
       FROM hosts h
       UNION ALL
       SELECT 'TAG',t.tag,t.tag,COALESCE(l.user_traffic_limit_bytes,0)::text,
         t.position,
         l.speed_limit_mbps,l.device_speed_limit_mbps,l.total_speed_limit_mbps,l.traffic_multiplier,
-        t.host_count
+        t.host_count,false
       FROM (
         SELECT member.tag,min(h.view_position) AS position,count(DISTINCT h.uuid)::integer AS host_count
         FROM hosts h CROSS JOIN LATERAL unnest(h.tags) member(tag)

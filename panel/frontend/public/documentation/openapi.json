@@ -14160,6 +14160,9 @@
                           "hostCount": {
                             "type": "number"
                           },
+                          "usesTagQuota": {
+                            "type": "boolean"
+                          },
                           "paused": {
                             "type": "boolean"
                           }
@@ -14551,6 +14554,9 @@
                             "hostCount": {
                               "type": "number"
                             },
+                            "usesTagQuota": {
+                              "type": "boolean"
+                            },
                             "paused": {
                               "type": "boolean"
                             }
@@ -14802,6 +14808,165 @@
         "x-remnacust-kind": "read",
         "summary": "List users and usage in a limit scope",
         "description": "kind=HOST requires a host UUID; kind=TAG requires a tag name. squadType and squadUuid must be provided together. Byte counters are decimal strings. limitBytes=0 denotes unlimited quota; paused and accessNow are independent state flags."
+      }
+    },
+    "/api/limits/usage-history": {
+      "get": {
+        "operationId": "LimitsController_usageHistory",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "HOST",
+                "TAG"
+              ]
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$",
+              "description": "Positive signed-64-bit ID; at most 9223372036854775807"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation. Byte counters are decimal strings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "response": {
+                      "type": "object",
+                      "properties": {
+                        "totalBytes": {
+                          "type": "string"
+                        },
+                        "days": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "date": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "usedBytes": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "date",
+                              "usedBytes"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "totalBytes",
+                        "days"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "response"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request / Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RemnawaveBadRequestErrorDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RemnawaveValidationErrorDto"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemnawaveNotFoundErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemnawaveInternalServerErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ],
+        "tags": [
+          "Limits Controller"
+        ],
+        "x-remnacust-access": "api-token",
+        "x-remnacust-scope": "limits:usage-history",
+        "x-remnacust-resource": "limits",
+        "x-remnacust-kind": "read",
+        "summary": "Get daily user traffic in a limit scope",
+        "description": "Reported traffic before quota adjustments and multipliers, by UTC date. The inclusive range must cover at most 366 days. Tag results follow current host membership and include retained legacy tag usage. The user must be entitled to the scope."
       }
     },
     "/api/limits/selection-state": {
@@ -20226,9 +20391,9 @@
     }
   },
   "info": {
-    "title": "Remnacust API v1.1.7.170",
+    "title": "Remnacust API v1.1.7.171",
     "description": "\nRemnacust manages Xray users, nodes, configuration profiles and subscriptions.\n\n## Resources\n* https://t.me/lottman\n* https://github.com/lottman/Remnacust-panel\n",
-    "version": "1.1.7.170",
+    "version": "1.1.7.171",
     "contact": {},
     "license": {
       "name": "AGPL-3.0",

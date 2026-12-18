@@ -2655,6 +2655,15 @@
       "coreBlocked": "Standard Xray does not support some enabled features. Review incompatible settings before switching."
     }
   },
+  "limitsHistory": {
+    "title": "Traffic history",
+    "range": "Date range (UTC)",
+    "invalidRange": "Choose up to 366 days.",
+    "description": "Recorded traffic before quota adjustments and multipliers.",
+    "tagDescription": "Recorded traffic before quota adjustments and multipliers, for hosts currently using this tag quota. Includes retained legacy records.",
+    "total": "Total for the period",
+    "day": "Date"
+  },
   "limitsTrafficAction": {
     "blockHost": "Block traffic on host",
     "unblockHost": "Unblock traffic on host",

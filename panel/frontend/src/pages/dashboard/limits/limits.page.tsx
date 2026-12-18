@@ -20,7 +20,6 @@ import {
 } from '@mantine/core'
 import { useDebouncedValue, useLocalStorage } from '@mantine/hooks'
 import { useQueryClient } from '@tanstack/react-query'
-import { UserStatusBadge } from '@widgets/dashboard/users/user-status-badge'
 import { isAxiosError } from 'axios'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -32,7 +31,6 @@ import {
     TbSearch,
     TbChartLine,
     TbDots,
-    TbUser,
     TbPlus,
     TbPlayerPause,
     TbPlayerPlay,
@@ -40,21 +38,16 @@ import {
     TbArrowUp
 } from 'react-icons/tb'
 
-import { showModal } from '@shared/_modals/show-modal'
 import { useXrayMode } from '@shared/api/hooks/xray-mode'
 import { useUiText } from '@shared/i18n/interface-text'
 import { Page, PageHeaderShared, LoadingScreen } from '@shared/ui'
-import { getUserExpirationState } from '@shared/ui/forms/users/forms-components/user-expiration'
 import { RetainedModal as Modal } from '@shared/ui/overlays/retained-overlays'
 import { RefreshButton } from '@shared/ui/refresh-control'
 import { XrayModeNotice } from '@shared/ui/xray-mode-notice'
-import { formatRemainingDurationUtil, getExpirationTextUtil } from '@shared/utils/time-utils'
-
-import { ConnectedNodeColumnEntity } from '@entities/dashboard/users/ui/table-columns/connected-node'
-import { UsernameCell } from '@entities/dashboard/users/ui/table-columns/username/username.column'
 
 import { ScopeSort, sortLimitScopes } from './limits-sort'
 import { LimitsUsageCell } from './limits-usage-cell'
+import { LimitsUsageHistory } from './limits-usage-history'
 import { LimitsUsersTable } from './limits-users-table'
 import {
     Action,
@@ -327,7 +320,7 @@ export function LimitsPage() {
 
 function ScopeUsers({ scope: initial, back }: { scope: Scope; back: () => void }) {
     const uiText = useUiText()
-    const { t, i18n } = useTranslation()
+    const { t } = useTranslation()
     const [mode, setMode] = useState('ALL')
     const [squad, setSquad] = useState<string | null>(null)
     const [selected, setSelected] = useState<string[]>([])
@@ -337,7 +330,6 @@ function ScopeUsers({ scope: initial, back }: { scope: Scope; back: () => void }
     const [unit, setUnit] = useState<'MB' | 'GB'>('GB')
     const [filters, setFilters] = useState<UserFilters>({
         pageSize: 50,
-        status: 'ALL',
         state: 'ALL',
         sort: 'usedBytes',
         direction: 'desc'
@@ -358,6 +350,7 @@ function ScopeUsers({ scope: initial, back }: { scope: Scope; back: () => void }
     const [amount, setAmount] = useState<string | number>(1)
     const [pending, setPending] = useState<Action | null>(null)
     const [success, setSuccess] = useState('')
+    const [historyUser, setHistoryUser] = useState<LimitUser | null>(null)
     const targets = useLimitTargets()
     const mutation = useLimitAction()
     const errorStatus = isAxiosError(mutation.error) ? mutation.error.response?.status : undefined
@@ -661,39 +654,24 @@ function ScopeUsers({ scope: initial, back }: { scope: Scope; back: () => void }
                         }}
                         leftSection={<TbSearch />}
                     />
-                    <SimpleGrid cols={{ base: 1, sm: 2 }}>
-                        <Select
-                            label={uiText('subscription-status-f0723c4')}
-                            value={filters.status}
-                            onChange={(v) => setFilter('status', v ?? 'ALL')}
-                            data={[
-                                { value: 'ALL', label: uiText('all-a52ace4') },
-                                { value: 'ACTIVE', label: uiText('active-9234069') },
-                                { value: 'DISABLED', label: uiText('disabled-75081b5') },
-                                { value: 'FROZEN', label: uiText('frozen-user-status') },
-                                { value: 'LIMITED', label: uiText('limited-e5125d9') },
-                                { value: 'EXPIRED', label: uiText('expired-424a255') }
-                            ]}
-                        />
-                        <Select
-                            label={uiText('scope-state-1acf78e')}
-                            value={filters.state}
-                            onChange={(v) => setFilter('state', v ?? 'ALL')}
-                            data={[
-                                { value: 'ALL', label: uiText('all-a52ace4') },
-                                { value: 'PAUSED', label: uiText('paused-e159b06') },
-                                {
-                                    value: 'EXHAUSTED',
-                                    label: uiText('quota-exhausted-8d99493')
-                                },
-                                { value: 'AVAILABLE', label: uiText('available-e674447') },
-                                {
-                                    value: 'UNAVAILABLE',
-                                    label: uiText('no-subscription-access-6fbdfa5')
-                                }
-                            ]}
-                        />
-                    </SimpleGrid>
+                    <Select
+                        label={uiText('scope-state-1acf78e')}
+                        value={filters.state}
+                        onChange={(v) => setFilter('state', v ?? 'ALL')}
+                        data={[
+                            { value: 'ALL', label: uiText('all-a52ace4') },
+                            { value: 'PAUSED', label: uiText('paused-e159b06') },
+                            {
+                                value: 'EXHAUSTED',
+                                label: uiText('quota-exhausted-8d99493')
+                            },
+                            { value: 'AVAILABLE', label: uiText('available-e674447') },
+                            {
+                                value: 'UNAVAILABLE',
+                                label: uiText('no-subscription-access-6fbdfa5')
+                            }
+                        ]}
+                    />
                     {users.data && (
                         <Group gap="lg">
                             <Text size="sm">
@@ -748,55 +726,11 @@ function ScopeUsers({ scope: initial, back }: { scope: Scope; back: () => void }
                         username: (u) => (
                             <UnstyledButton
                                 className={classes.username}
-                                onClick={() =>
-                                    void showModal('users_viewUserModal', {
-                                        userId: Number(u.id)
-                                    })
-                                }
+                                onClick={() => setHistoryUser(u)}
+                                title={t('limitsHistory.title')}
                             >
-                                <UsernameCell
-                                    username={u.username}
-                                    onlineAt={u.onlineAt}
-                                    status={u.status}
-                                />
+                                {u.username}
                             </UnstyledButton>
-                        ),
-                        subscriptionStatus: (u) => <UserStatusBadge miw="13ch" status={u.status} />,
-                        lastConnectedNode: (u) => (
-                            <ConnectedNodeColumnEntity node={u.lastConnectedNode ?? undefined} />
-                        ),
-                        expireAt: (u) => (
-                            <Text
-                                c={
-                                    u.status === 'FROZEN'
-                                        ? 'blue'
-                                        : getUserExpirationState(u.expireAt) === 'expired'
-                                          ? 'red'
-                                          : getUserExpirationState(u.expireAt) === 'soon'
-                                            ? 'yellow'
-                                            : 'dimmed'
-                                }
-                                size="xs"
-                            >
-                                {u.status === 'FROZEN' && u.frozenRemainingMs != null
-                                    ? t('frozen-user.remaining', {
-                                          duration: formatRemainingDurationUtil(
-                                              u.frozenRemainingMs,
-                                              i18n.language
-                                          )
-                                      })
-                                    : getExpirationTextUtil(u.expireAt, t, i18n)}
-                            </Text>
-                        ),
-                        tag: (u) => (
-                            <Text ff="monospace" fw={500} size="md">
-                                {u.tag || '–'}
-                            </Text>
-                        ),
-                        id: (u) => (
-                            <Text size="sm">
-                                <bdi dir="ltr">{u.id}</bdi>
-                            </Text>
                         ),
                         usedBytes: (u) => <LimitsUsageCell user={u} display={display} />,
                         remainingBytes: (u) => (
@@ -866,14 +800,10 @@ function ScopeUsers({ scope: initial, back }: { scope: Scope; back: () => void }
                                     </Menu.Target>
                                     <Menu.Dropdown>
                                         <Menu.Item
-                                            leftSection={<TbUser />}
-                                            onClick={() =>
-                                                void showModal('users_viewUserModal', {
-                                                    userId: Number(u.id)
-                                                })
-                                            }
+                                            leftSection={<TbChartLine />}
+                                            onClick={() => setHistoryUser(u)}
                                         >
-                                            {uiText('open-user-a030376')}
+                                            {t('limitsHistory.title')}
                                         </Menu.Item>
                                         <Menu.Divider />
                                         <Menu.Label>{uiText('this-scope-only-698e023')}</Menu.Label>
@@ -925,6 +855,14 @@ function ScopeUsers({ scope: initial, back }: { scope: Scope; back: () => void }
                             </>
                         )
                     }}
+                />
+            )}
+            {historyUser && (
+                <LimitsUsageHistory
+                    key={historyUser.id}
+                    scope={scope}
+                    user={historyUser}
+                    onClose={() => setHistoryUser(null)}
                 />
             )}
             <Modal

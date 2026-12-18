@@ -1367,7 +1367,7 @@ Select an individual host or a tag grouping hosts under a shared quota. The page
 
 ### Columns
 
-Compare usage, effective quota, remaining traffic, one-time bonus and access status in the table. A 100 GiB base quota plus a 20 GiB bonus provides 120 GiB; after 80 GiB of accounted usage, 40 GiB remains. Unlimited removes the personal quota in the selected scope, but usage is still counted. It does not override a traffic pause, subscription expiration or other user restrictions.
+Compare usage, effective quota, remaining traffic, one-time bonus and access status in the table. Select a user name to view raw recorded traffic by UTC day over a period of up to 366 days. Tag history follows current host membership and includes retained legacy tag records. Hosts participating in a configured tag quota are represented by the tag card. A 100 GiB base quota plus a 20 GiB bonus provides 120 GiB; after 80 GiB of accounted usage, 40 GiB remains. Unlimited removes the personal quota in the selected scope, but usage is still counted. It does not override a traffic pause, subscription expiration or other user restrictions.
 
 ### Search and state
 

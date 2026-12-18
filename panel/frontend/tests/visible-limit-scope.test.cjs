@@ -8,6 +8,13 @@ const scope = (extra = {}) => ({
     trafficMultiplier: 1, ...extra,
 });
 
+test('host cards using an active tag quota are represented by their tag', () => {
+    const shared = { kind: 'HOST', usesTagQuota: true, limitBytes: '1000', paused: true };
+    assert.equal(hasVisibleLimit(scope(shared)), false);
+    assert.equal(hasVisibleLimit(scope({ ...shared, usesTagQuota: false })), true);
+    assert.equal(hasVisibleLimit(scope({ ...shared, kind: 'TAG' })), true);
+});
+
 test('limits page hides unbounded scopes but keeps quota, speed and blocked scopes actionable', () => {
     assert.equal(hasVisibleLimit(scope()), false);
     assert.equal(hasVisibleLimit(scope({ usedBytes: '999999999', trafficMultiplier: 2 })), false);

@@ -2633,6 +2633,15 @@
             "coreBlocked": "标准 Xray 不支持部分已启用的功能。切换前请检查不兼容的设置。"
         }
     },
+    "limitsHistory": {
+        "title": "流量历史",
+        "range": "日期范围（UTC）",
+        "invalidRange": "请选择不超过 366 天的范围。",
+        "description": "已记录的流量，不受配额调整和倍率影响。",
+        "tagDescription": "当前使用该标签配额的主机流量，包含保留的历史记录，不受配额调整和倍率影响。",
+        "total": "该时段总流量",
+        "day": "日期"
+    },
     "limitsTrafficAction": {
         "blockHost": "阻止此主机的流量",
         "unblockHost": "解除此主机的流量阻止",

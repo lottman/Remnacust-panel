@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-17T21:09:16.783Z",
-  "backendVersion": "1.1.7.170",
+  "generatedAt": "2026-12-18T09:01:49.709Z",
+  "backendVersion": "1.1.7.171",
   "coreVersion": "1.1.25",
   "nodeVersion": "1.1.45",
   "upstreamPanelVersion": "3.4.11",
@@ -75,9 +75,9 @@
   "upstreamCoreCommit": "676eaf66f8f05d4d558ee7a74b4736623d3feeb9",
   "upstreamCorePrerelease": false,
   "articles": 58,
-  "endpoints": 249,
-  "apiTokenEndpoints": 221,
+  "endpoints": 250,
+  "apiTokenEndpoints": 222,
   "controls": 246,
-  "sourceFiles": 3985,
-  "specSha256": "2029997465978903f439bbc31beeeda04c61cd5e995cef5c8f8b211c290177c4"
+  "sourceFiles": 3986,
+  "specSha256": "17a7375b31b9ec93e3dee1a2751d6f5a69e89a6fdebb98f4793740298d1ca62a"
 }

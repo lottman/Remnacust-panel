@@ -123,11 +123,15 @@ async function fixture(t, prefix = 'public') {
             res.writeHead(404);
             return res.end();
         }
-        downloads.push({ url: req.url, origin: req.headers['x-remnacust-geofile-origin'] });
+        downloads.push({
+            url: req.url,
+            method: req.method,
+            origin: req.headers['x-remnacust-geofile-origin'],
+        });
         const checksum = url.pathname.endsWith('.sha256');
         const data = checksum ? Buffer.from(digest) : bytes;
         res.writeHead(200, { 'Content-Length': data.length, ETag: '"' + digest + '"' });
-        res.end(data);
+        res.end(req.method === 'HEAD' ? undefined : data);
     });
     await new Promise((resolve) => upstream.listen(0, '127.0.0.1', resolve));
     t.after(() => new Promise((resolve) => upstream.close(resolve)));
@@ -223,6 +227,7 @@ test('actual Page routes serve root and existing prefixed geofiles with a custom
             for (const method of ['GET', 'HEAD']) {
                 const response = await request(`${base}/geofiles/${id}/${filename}`, method);
                 assert.equal(response.status, 200, base + '/' + filename + ' ' + method);
+                assert.equal(downloads.at(-1).method, method);
                 assert.equal(response.body, method === 'HEAD' ? '' : bytes.toString());
                 assert.equal(response.headers['content-length'], String(bytes.length));
                 assert.equal(response.headers.etag, '"' + digest + '"');
@@ -245,6 +250,7 @@ test('path and revision-query checksum sidecars and both bundle forms retain GET
             for (const method of ['GET', 'HEAD']) {
                 const response = await request(`${base}/geofiles/${id}/${tail}`, method);
                 assert.equal(response.status, 200, tail + ' ' + method);
+                assert.equal(downloads.at(-1).method, method);
                 assert.equal(response.body, method === 'HEAD' ? '' : digest);
                 assert.match(response.headers['content-type'], /text\/plain/);
             }
@@ -253,6 +259,7 @@ test('path and revision-query checksum sidecars and both bundle forms retain GET
             for (const method of ['GET', 'HEAD']) {
                 const response = await request(`${base}/geofiles/${id}/${tail}`, method);
                 assert.equal(response.status, 200);
+                assert.equal(downloads.at(-1).method, method);
                 assert.equal(response.body, method === 'HEAD' ? '' : bytes.toString());
             }
         }

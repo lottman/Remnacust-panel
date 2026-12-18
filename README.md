@@ -34,7 +34,7 @@ docker compose up -d --no-build --pull never
 
 | Компонент | Версия комплекта |
 | --- | --- |
-| Панель и сайт подписки | [1.1.7.175](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.175) |
+| Панель и сайт подписки | [1.1.7.176](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.176) |
 | Установщик / Docker-комплект | [1.2.225](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.225) |
 | Агент ноды | [1.1.45](https://github.com/lottman/Remnacust-node/releases/tag/v1.1.45) |
 | Core / валидатор редактора | [1.1.25](https://github.com/lottman/Remnacust-core/releases/tag/v1.1.25), Xray v26.11.9 |

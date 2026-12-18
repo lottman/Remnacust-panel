@@ -81,6 +81,7 @@ export class GeofilesController {
             (typeof selection !== 'string' || !/^[A-Za-z0-9_-]{1,2732}$/.test(selection))
         )
             throw new NotFoundException();
+        const head = request.method === 'HEAD';
         const abort = new AbortController();
         const requestedTag = request.headers['if-none-match'];
         const conditionalTag =
@@ -97,26 +98,25 @@ export class GeofilesController {
         let upstream: AxiosResponse<Readable> | undefined;
         try {
             // Fixed trusted upstream; neither target URL nor headers come from the client.
-            upstream = await this.axios.geofileAxiosInstance.get<Readable>(
-                `/api/sub/geofiles/${id}/${filename}`,
-                {
-                    responseType: 'stream',
-                    // Axios also enforces maxContentLength on streams. The
-                    // subscription JSON cap is smaller than a valid DAT bundle.
-                    maxContentLength: 64 * 1024 * 1024,
-                    params: filename.startsWith('bundle-') ? { selection } : undefined,
-                    maxRedirects: 0,
-                    signal: abort.signal,
-                    timeout: 30_000,
-                    headers: {
-                        ...subscriptionDomainRequestHeaders(),
-                        'Accept-Encoding': 'identity',
-                        'If-None-Match': conditionalTag,
-                    },
-                    decompress: false,
-                    validateStatus: (status) => status === 200 || status === 304,
+            upstream = await this.axios.geofileAxiosInstance.request<Readable>({
+                method: head ? 'HEAD' : 'GET',
+                url: `/api/sub/geofiles/${id}/${filename}`,
+                responseType: 'stream',
+                // Axios also enforces maxContentLength on streams. The
+                // subscription JSON cap is smaller than a valid DAT bundle.
+                maxContentLength: 64 * 1024 * 1024,
+                params: filename.startsWith('bundle-') ? { selection } : undefined,
+                maxRedirects: 0,
+                signal: abort.signal,
+                timeout: 30_000,
+                headers: {
+                    ...subscriptionDomainRequestHeaders(),
+                    'Accept-Encoding': 'identity',
+                    'If-None-Match': conditionalTag,
                 },
-            );
+                decompress: false,
+                validateStatus: (status) => status === 200 || status === 304,
+            });
             const upstreamTag = upstream.headers.etag;
             const etag =
                 typeof upstreamTag === 'string' && /^"[a-f0-9]{64}"$/.test(upstreamTag)

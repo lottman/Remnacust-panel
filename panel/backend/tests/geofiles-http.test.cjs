@@ -163,13 +163,22 @@ test('real HTTP binary upload, admin-only roles, public byte stream and in-use d
             [proxyBase, proxied],
         ]) {
             const etag = original.headers.get('etag');
-            const unchanged = await fetch(`${prefix}/geofiles/${item.id}/${item.filename}`, {
-                headers: { 'If-None-Match': etag },
-            });
-            assert.equal(unchanged.status, 304);
-            assert.equal(unchanged.headers.get('etag'), etag);
-            assert.match(unchanged.headers.get('cache-control'), /immutable/);
-            assert.equal((await unchanged.arrayBuffer()).byteLength, 0);
+            const url = `${prefix}/geofiles/${item.id}/${item.filename}`;
+            const metadata = await fetch(url, { method: 'HEAD' });
+            assert.equal(metadata.status, 200);
+            assert.equal(metadata.headers.get('etag'), etag);
+            assert.equal(metadata.headers.get('content-length'), String(fixture.geoip.length));
+            assert.equal((await metadata.arrayBuffer()).byteLength, 0);
+            for (const method of ['GET', 'HEAD']) {
+                const unchanged = await fetch(url, {
+                    method,
+                    headers: { 'If-None-Match': etag },
+                });
+                assert.equal(unchanged.status, 304);
+                assert.equal(unchanged.headers.get('etag'), etag);
+                assert.match(unchanged.headers.get('cache-control'), /immutable/);
+                assert.equal((await unchanged.arrayBuffer()).byteLength, 0);
+            }
         }
         const latest = await fetch(`${proxyBase}/geofiles/${item.id}/latest.dat`);
         assert.equal(latest.status, 200);

@@ -53,8 +53,9 @@ test('every token-accessible administrative HTTP method has a selectable enforce
             `ScopesGuard missing: ${endpoint.url}`,
         );
     }
-    assert.equal(available.length, 221);
-    assert.equal(catalog.getCatalog().length, 221);
+    assert.equal(available.length, 222);
+    assert.equal(catalog.getCatalog().length, 222);
+    assert.equal(catalog.getCatalog().filter((row) => row.key === 'limits:usage-history').length, 1);
     assert.equal(catalog.getCatalog().filter((row) => row.key === 'nodes:rescan-ips').length, 1);
     assert.deepEqual(
         catalog.findInvalidScopes(blocked.map((row) => row[2])),
@@ -215,7 +216,7 @@ test('checkbox selections never become broader wildcard grants', () => {
     const resources = catalog.getGroupedCatalog().resources;
     const all = new Set(resources.flatMap((r) => r.endpoints.map((e) => e.key)));
     const built = buildScopes(resources, all);
-    assert.equal(built.length, 221);
+    assert.equal(built.length, 222);
     assert.ok(!built.includes('*'));
     assert.ok(
         built.every(
@@ -224,7 +225,7 @@ test('checkbox selections never become broader wildcard grants', () => {
         ),
     );
     const fullKeys = expandScopesToKeys(resources, ['*']);
-    assert.equal(fullKeys.length, 221);
+    assert.equal(fullKeys.length, 222);
     const one = buildScopes(resources, new Set(['hwid-user-devices:block']));
     assert.deepEqual(one, ['hwid-user-devices:block']);
     assert.deepEqual(buildScopes(resources, new Set()), []);

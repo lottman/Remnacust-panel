@@ -1,6 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const { Prisma, PrismaClient } = require('@prisma/client');
+const { DriverAdapterError } = require('@prisma/driver-adapter-utils');
 const { z } = require('zod');
 const load = require('./load-typescript.cjs');
 const root = path.join(__dirname, '..');
@@ -127,6 +129,76 @@ const record = {
     email: null,
     telegramId: null,
 };
+
+test('create returns the localized username conflict for errors from the Prisma PostgreSQL adapter', async () => {
+    const errors = load(path.join(root, 'libs/contract/constants/errors/errors.ts')).ERRORS;
+    const conflict = load(path.join(root, 'src/modules/users/user-create-conflict.ts'), {
+        '@libs/contracts/constants': { ERRORS: errors },
+    });
+    const { UsersService: Service } = load(path.join(root, 'src/modules/users/users.service.ts'), {
+        ...mocks,
+        '@libs/contracts/constants': { ...constants, ERRORS: errors },
+        './user-create-conflict': conflict,
+    });
+    const service = Object.create(Service.prototype);
+    service.logger = { error() {} };
+    const dto = {
+        username: record.username,
+        shortUuid: record.shortUuid,
+        vlessUuid: record.vlessUuid,
+        trojanPassword: record.trojanPassword,
+        ssPassword: record.ssPassword,
+        expireAt: record.expireAt,
+    };
+    for (const [table, constraint, expected] of [
+        ['users', { fields: ['username'] }, errors.USER_USERNAME_ALREADY_EXISTS],
+        ['users', { index: 'users_username_key' }, errors.USER_USERNAME_ALREADY_EXISTS],
+        ['users', { fields: ['short_uuid'] }, errors.USER_SHORT_UUID_ALREADY_EXISTS],
+        ['users', { index: 'users_short_uuid_key' }, errors.USER_SHORT_UUID_ALREADY_EXISTS],
+        ['other', { fields: ['username'] }, errors.CREATE_USER_ERROR],
+        ['users', { fields: ['username', 'short_uuid'] }, errors.CREATE_USER_ERROR],
+    ]) {
+        const driver = {
+            provider: 'postgres',
+            adapterName: 'user-create-conflict-fixture',
+            queryRaw: async () => {
+                throw new DriverAdapterError({
+                    kind: 'UniqueConstraintViolation',
+                    constraint,
+                    table,
+                    originalCode: '23505',
+                    originalMessage: 'PRIVATE_DETAIL',
+                });
+            },
+            executeRaw: async () => 0,
+            dispose: async () => {},
+            getConnectionInfo: () => ({ supportsRelationJoins: true }),
+        };
+        const db = new PrismaClient({ adapter: { ...driver, connect: async () => driver } });
+        service.userRepository = {
+            create: () => db.users.create({ data: dto }),
+        };
+        try {
+            assert.deepEqual(await service.createUser(dto), { isOk: false, error: expected });
+        } finally {
+            await db.$disconnect();
+        }
+    }
+
+    service.userRepository = {
+        create: async () => {
+            throw new Prisma.PrismaClientKnownRequestError('PRIVATE_DETAIL', {
+                code: 'P2002',
+                clientVersion: 'test',
+                meta: { modelName: 'Users', target: ['username'] },
+            });
+        },
+    };
+    assert.deepEqual(await service.createUser(dto), {
+        isOk: false,
+        error: errors.USER_USERNAME_ALREADY_EXISTS,
+    });
+});
 
 test('revocation returns the committed keys and schedules delivery without waiting for any node', async () => {
     const service = makeService();

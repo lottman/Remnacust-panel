@@ -54,6 +54,7 @@ import {
     ResolveUserResponseModel,
 } from './models';
 import { UsersRepository } from './repositories/users.repository';
+import { userCreateConflict } from './user-create-conflict';
 
 @Injectable()
 export class UsersService {
@@ -277,24 +278,9 @@ export class UsersService {
 
             return ok(user);
         } catch (error) {
+            const conflict = userCreateConflict(error);
+            if (conflict) return fail(conflict);
             this.logger.error(error);
-            if (
-                error instanceof Prisma.PrismaClientKnownRequestError &&
-                error.code === 'P2002' &&
-                error.meta?.modelName === 'Users' &&
-                Array.isArray(error.meta.target)
-            ) {
-                const fields = error.meta.target as string[];
-                if (fields.includes('username')) {
-                    return fail(ERRORS.USER_USERNAME_ALREADY_EXISTS);
-                }
-                if (fields.includes('shortUuid') || fields.includes('short_uuid')) {
-                    return fail(ERRORS.USER_SHORT_UUID_ALREADY_EXISTS);
-                }
-                if (fields.includes('subscriptionUuid') || fields.includes('subscription_uuid')) {
-                    return fail(ERRORS.USER_SUBSCRIPTION_UUID_ALREADY_EXISTS);
-                }
-            }
 
             if (
                 error instanceof Prisma.PrismaClientKnownRequestError &&

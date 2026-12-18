@@ -46,14 +46,22 @@ export class GeofilesController {
                 typeof downloadName !== 'string' ||
                 downloadName.length > 128 ||
                 !/^[\p{L}\p{M}\p{N}\p{So}_-]+-geo(?:ip|site)\.dat(?:\.sha256)?$/u.test(downloadName)
-            ) throw new NotFoundException();
+            )
+                throw new NotFoundException();
             if (downloadName.endsWith('.sha256')) filename += '.sha256';
-            const suffix = filename.endsWith('.sha256') ||
-                (typeof revision === 'string' && revision.endsWith('.sha256')) ? '.sha256' : '';
+            const suffix =
+                filename.endsWith('.sha256') ||
+                (typeof revision === 'string' && revision.endsWith('.sha256'))
+                    ? '.sha256'
+                    : '';
             const name = downloadName.replace(/\.sha256$/, '') + suffix;
             const ascii = name.replace(/[^A-Za-z0-9_.-]+/g, '_');
-            disposition = "attachment; filename*=UTF-8''" + encodeURIComponent(name) +
-                '; filename="' + ascii + '"';
+            disposition =
+                "attachment; filename*=UTF-8''" +
+                encodeURIComponent(name) +
+                '; filename="' +
+                ascii +
+                '"';
         }
         if (
             typeof revision === 'string' &&
@@ -76,9 +84,12 @@ export class GeofilesController {
         const abort = new AbortController();
         const requestedTag = request.headers['if-none-match'];
         const conditionalTag =
-            typeof requestedTag === 'string' && /^"[a-f0-9]{64}"$/.test(requestedTag)
+            typeof requestedTag === 'string' && requestedTag.length <= 8192
                 ? requestedTag
                 : undefined;
+        const cacheControl = /^[a-f0-9]{64}\./.test(filename)
+            ? 'public, max-age=31536000, immutable'
+            : 'public, max-age=0, must-revalidate';
         const disconnected = () => {
             if (!response.writableFinished) abort.abort();
         };
@@ -112,9 +123,12 @@ export class GeofilesController {
                     ? upstreamTag
                     : undefined;
             if (etag) response.set('ETag', etag);
-            if (upstream.status === 304 || (conditionalTag && conditionalTag === etag)) {
+            if (
+                upstream.status === 304 ||
+                (conditionalTag && conditionalTag.replace(/^W\//, '') === etag)
+            ) {
                 upstream.data.destroy();
-                response.set('Cache-Control', 'public, max-age=0, must-revalidate');
+                response.set('Cache-Control', cacheControl);
                 return response.status(304).end();
             }
             const size = Number(upstream.headers['content-length']);
@@ -128,9 +142,7 @@ export class GeofilesController {
                     : 'application/octet-stream',
                 'Content-Length': String(size),
                 'Content-Disposition': disposition ?? `attachment; filename="${filename}"`,
-                'Cache-Control': /^[a-f0-9]{64}\./.test(filename)
-                    ? 'public, max-age=31536000, immutable'
-                    : 'public, max-age=0, must-revalidate',
+                'Cache-Control': cacheControl,
                 'X-Content-Type-Options': 'nosniff',
                 'Content-Security-Policy': "default-src 'none'; sandbox",
             });

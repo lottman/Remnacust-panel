@@ -2,6 +2,7 @@ import type { GeofileEdit } from './geofile-editor';
 import type { Request, Response } from 'express';
 
 import { createHash } from 'node:crypto';
+import { pipeline } from 'node:stream/promises';
 
 import {
     Body,
@@ -17,7 +18,6 @@ import {
     Query,
     Req,
     Res,
-    StreamableFile,
     UseGuards,
 } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
@@ -214,7 +214,7 @@ export class PublicGeofilesController {
         @Param('id') id: string,
         @Param('filename') filename: string,
         @Param('selection') selection: string,
-        @Res({ passthrough: true }) response: Response,
+        @Res() response: Response,
         @Query('revision') revision?: string,
         @Param('downloadName') downloadName?: string,
     ) {
@@ -227,7 +227,7 @@ export class PublicGeofilesController {
         @Param('id') id: string,
         @Param('filename') filename: string,
         @Query('selection') selection: unknown,
-        @Res({ passthrough: true }) response: Response,
+        @Res() response: Response,
         @Query('revision') revision?: string,
         @Param('downloadName') downloadName?: string,
     ) {
@@ -238,14 +238,22 @@ export class PublicGeofilesController {
                 typeof downloadName !== 'string' ||
                 downloadName.length > 128 ||
                 !/^[\p{L}\p{M}\p{N}\p{So}_-]+-geo(?:ip|site)\.dat(?:\.sha256)?$/u.test(downloadName)
-            ) throw new NotFoundException();
+            )
+                throw new NotFoundException();
             if (downloadName.endsWith('.sha256')) filename += '.sha256';
-            const suffix = filename.endsWith('.sha256') ||
-                (typeof revision === 'string' && revision.endsWith('.sha256')) ? '.sha256' : '';
+            const suffix =
+                filename.endsWith('.sha256') ||
+                (typeof revision === 'string' && revision.endsWith('.sha256'))
+                    ? '.sha256'
+                    : '';
             const name = downloadName.replace(/\.sha256$/, '') + suffix;
             const ascii = name.replace(/[^A-Za-z0-9_.-]+/g, '_');
-            disposition = "attachment; filename*=UTF-8''" + encodeURIComponent(name) +
-                '; filename="' + ascii + '"';
+            disposition =
+                "attachment; filename*=UTF-8''" +
+                encodeURIComponent(name) +
+                '; filename="' +
+                ascii +
+                '"';
         }
         if (
             typeof revision === 'string' &&
@@ -253,66 +261,101 @@ export class PublicGeofilesController {
             !filename.endsWith('.sha256')
         )
             filename += '.sha256';
-        const mutable =
-            filename.startsWith('latest.') ||
-            filename.startsWith('rules-') ||
-            filename.startsWith('bundle-');
+        const mutable = /^(latest\.|rules-|bundle-)/.test(filename);
+        const cacheControl = mutable
+            ? 'public, max-age=0, must-revalidate'
+            : 'public, max-age=31536000, immutable';
+        const checksum = filename.endsWith('.sha256');
         const derived = filename.startsWith('bundle-')
             ? await this.files.bundle(id, filename, selection)
             : filename.startsWith('rules-')
               ? await this.files.derived(id, filename)
               : undefined;
         if (derived) {
+            if (this.revalidate(response, cacheControl, this.digest(derived))) return;
             response.set({
-                'Cache-Control': 'public, max-age=0, must-revalidate',
-                'X-Content-Type-Options': 'nosniff',
-                'Content-Security-Policy': "default-src 'none'; sandbox",
-                'Cross-Origin-Resource-Policy': 'cross-origin',
-                ETag: `"${createHash('sha256').update(derived).digest('hex')}"`,
-            });
-            return new StreamableFile(derived, {
-                type: filename.endsWith('.sha256') ? 'text/plain' : 'application/octet-stream',
-                length: derived.length,
-                disposition: disposition ??
+                'Content-Type': checksum ? 'text/plain' : 'application/octet-stream',
+                'Content-Length': String(derived.length),
+                'Content-Disposition':
+                    disposition ??
                     'attachment; filename="ruleset.' +
-                    (filename.endsWith('.sha256')
-                        ? 'dat.sha256'
-                        : filename.endsWith('.dat')
-                          ? 'dat'
-                          : filename.endsWith('.json')
-                            ? 'json'
-                            : 'yaml') +
-                    '"',
+                        (checksum
+                            ? 'dat.sha256'
+                            : filename.endsWith('.dat')
+                              ? 'dat'
+                              : filename.endsWith('.json')
+                                ? 'json'
+                                : 'yaml') +
+                        '"',
             });
+            response.end(response.req.method === 'HEAD' ? undefined : derived);
+            return;
         }
-        const checksum =
-            filename.endsWith('.sha256') ||
-            (typeof revision === 'string' && revision.endsWith('.sha256'));
         const { item, stream } = await this.files.download(
             id,
-            filename.endsWith('.sha256') ? filename.slice(0, -7) : filename,
+            checksum ? filename.slice(0, -7) : filename,
         );
+        const checksumBody = checksum ? Buffer.from(item.sha256) : undefined;
+        if (
+            this.revalidate(
+                response,
+                cacheControl,
+                checksumBody ? this.digest(checksumBody) : item.sha256,
+            )
+        ) {
+            stream.destroy();
+            return;
+        }
         response.set({
-            'Cache-Control': mutable
-                ? 'public, max-age=0, must-revalidate'
-                : 'public, max-age=31536000, immutable',
+            'Content-Type': checksum ? 'text/plain' : 'application/octet-stream',
+            'Content-Length': String(checksumBody?.length ?? item.size),
+            'Content-Disposition':
+                disposition ??
+                (checksum
+                    ? 'attachment; filename="geofile.dat.sha256"'
+                    : `attachment; filename="${item.filename}"`),
+        });
+        if (checksumBody || response.req.method === 'HEAD') {
+            stream.destroy();
+            response.end(response.req.method === 'HEAD' ? undefined : checksumBody);
+            return;
+        }
+        try {
+            await pipeline(stream, response);
+        } catch (error) {
+            if (
+                !response.destroyed ||
+                !(error instanceof Error) ||
+                !('code' in error) ||
+                error.code !== 'ERR_STREAM_PREMATURE_CLOSE'
+            )
+                throw error;
+        }
+    }
+
+    private digest(data: Buffer) {
+        return createHash('sha256').update(data).digest('hex');
+    }
+
+    private revalidate(response: Response, cacheControl: string, digest: string): boolean {
+        const etag = `"${digest}"`;
+        response.set({
+            'Cache-Control': cacheControl,
             'X-Content-Type-Options': 'nosniff',
             'Content-Security-Policy': "default-src 'none'; sandbox",
             'Cross-Origin-Resource-Policy': 'cross-origin',
-            ETag: `"${item.sha256}"`,
+            ETag: etag,
         });
-        if (checksum) {
-            stream.destroy();
-            return new StreamableFile(Buffer.from(item.sha256), {
-                type: 'text/plain',
-                length: 64,
-                disposition: disposition ?? 'attachment; filename="geofile.dat.sha256"',
-            });
-        }
-        return new StreamableFile(stream, {
-            type: 'application/octet-stream',
-            length: item.size,
-            disposition: disposition ?? `attachment; filename="${item.filename}"`,
-        });
+        const value = response.req.headers['if-none-match'];
+        if (typeof value !== 'string' || value.length > 8192) return false;
+        const validators = value.trim();
+        const matches =
+            validators === '*' ||
+            (/^(?:W\/)?"[^"]*"(?:[ \t]*,[ \t]*(?:W\/)?"[^"]*")*$/.test(validators) &&
+                Array.from(validators.matchAll(/(?:W\/)?("[^"]*")/g)).some(
+                    ([, tag]) => tag === etag,
+                ));
+        if (matches) response.status(304).end();
+        return matches;
     }
 }

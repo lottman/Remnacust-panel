@@ -2,7 +2,7 @@
 
 # Remnacust Backend
 
-Source version **1.1.7.174**. The panel API, background workers and scheduler. Use [prebuilt images](../README.en.md) for a normal deployment; this directory is for development.
+Source version **1.1.7.175**. The panel API, background workers and scheduler. Use [prebuilt images](../README.en.md) for a normal deployment; this directory is for development.
 
 ## Install ready components
 

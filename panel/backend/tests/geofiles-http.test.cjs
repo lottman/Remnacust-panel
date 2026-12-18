@@ -158,6 +158,19 @@ test('real HTTP binary upload, admin-only roles, public byte stream and in-use d
         assert.equal(proxied.status, 200);
         assert.equal(proxied.headers.get('x-content-type-options'), 'nosniff');
         assert.deepEqual(Buffer.from(await proxied.arrayBuffer()), fixture.geoip);
+        for (const [prefix, original] of [
+            [base + '/api/sub', downloaded],
+            [proxyBase, proxied],
+        ]) {
+            const etag = original.headers.get('etag');
+            const unchanged = await fetch(`${prefix}/geofiles/${item.id}/${item.filename}`, {
+                headers: { 'If-None-Match': etag },
+            });
+            assert.equal(unchanged.status, 304);
+            assert.equal(unchanged.headers.get('etag'), etag);
+            assert.match(unchanged.headers.get('cache-control'), /immutable/);
+            assert.equal((await unchanged.arrayBuffer()).byteLength, 0);
+        }
         const latest = await fetch(`${proxyBase}/geofiles/${item.id}/latest.dat`);
         assert.equal(latest.status, 200);
         assert.doesNotMatch(latest.headers.get('cache-control'), /immutable/);
@@ -221,6 +234,26 @@ test('real HTTP binary upload, admin-only roles, public byte stream and in-use d
         });
         assert.equal(copied.status, 201);
         const copy = (await copied.json()).response;
+        const copyBundlePath = new URL(await files.bundleUrl('geoip', [copy.id])).pathname;
+        const copyResponses = await Promise.all(
+            [base + '/api/sub', proxyBase].map(async (prefix) => {
+                const url = prefix + copyBundlePath;
+                const response = await fetch(url);
+                assert.equal(response.status, 200);
+                await response.arrayBuffer();
+                const etag = response.headers.get('etag');
+                const cached = await fetch(url, {
+                    headers: { 'If-None-Match': `"old,tag", W/${etag}` },
+                });
+                assert.equal(cached.status, 304);
+                assert.equal(cached.headers.get('etag'), etag);
+                assert.match(cached.headers.get('cache-control'), /must-revalidate/);
+                assert.equal((await cached.arrayBuffer()).byteLength, 0);
+                const checksum = await fetch(url + '.sha256');
+                assert.equal(await checksum.text(), etag.slice(1, -1));
+                return { url, etag };
+            }),
+        );
         const edited = await fetch(`${base}/api/geofiles/${copy.id}/content`, {
             method: 'PATCH',
             headers: editorHeaders,
@@ -232,6 +265,17 @@ test('real HTTP binary upload, admin-only roles, public byte stream and in-use d
         });
         assert.equal(edited.status, 200);
         const changed = (await edited.json()).response;
+        for (const { url, etag } of copyResponses) {
+            const updated = await fetch(url, { headers: { 'If-None-Match': etag } });
+            assert.equal(updated.status, 200, 'the same URL exposes the updated DAT');
+            const digest = require('node:crypto')
+                .createHash('sha256')
+                .update(Buffer.from(await updated.arrayBuffer()))
+                .digest('hex');
+            assert.notEqual(updated.headers.get('etag'), etag);
+            assert.equal(updated.headers.get('etag'), `"${digest}"`);
+            assert.equal(await (await fetch(url + '.sha256')).text(), digest);
+        }
         const stale = await fetch(`${base}/api/geofiles/${copy.id}/data`, {
             method: 'PUT',
             headers: { ...headers, 'If-Match': `"${copy.sha256}"` },
@@ -422,7 +466,9 @@ test('real HTTP binary upload, admin-only roles, public byte stream and in-use d
         );
         assert.equal((await fetch(proxyBase + checksumUrl.pathname)).status, 200);
         assert.equal(
-            (await fetch(checksumUrl.href.replace('/bundles/', '/bundles/A'))).status,
+            (await fetch(checksumUrl.href.replace('/bundles/', '/bundles/A'), {
+                headers: { 'If-None-Match': '*' },
+            })).status,
             404,
         );
         assert.deepEqual(compileDat(bytes, 'geoip', [datCategory(item.id, 'ru')]).ips, [

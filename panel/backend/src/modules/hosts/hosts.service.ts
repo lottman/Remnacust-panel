@@ -706,7 +706,7 @@ export class HostsService {
             return ok(result);
         } catch (error) {
             if (error instanceof HttpException) throw error;
-            this.logger.error(error);
+            this.logger.error(`SNI rotation failed for host ${uuid}`);
             return fail(ERRORS.HOST_SNI_REGENERATION_ERROR);
         }
     }
@@ -719,25 +719,33 @@ export class HostsService {
             settings.pool[
                 Math.floor(Date.now() / (settings.intervalHours * 3_600_000)) % settings.pool.length
             ];
+        let changedInbound = false;
         if (settings.rotateShortIds && host.configProfileInboundUuid) {
             const count = settings.shortIdCount ?? 1;
             const freshIds = Array.from({ length: count }, () =>
-                randomBytes(Math.ceil(settings.shortIdLength / 2))
-                    .toString('hex')
-                    .slice(0, settings.shortIdLength),
+                randomBytes(Math.ceil(settings.shortIdLength / 2)).toString('hex'),
             );
-            await this.hostsRepository.regenerateInboundShortIds(
+            changedInbound = await this.hostsRepository.regenerateInboundShortIds(
+                host.uuid,
                 host.configProfileInboundUuid,
                 freshIds,
             );
-            await this.rawCache.delMany([CACHE_KEYS.RAW_INBOUND(host.configProfileInboundUuid)]);
+            if (changedInbound) {
+                await this.rawCache.delMany([
+                    CACHE_KEYS.RAW_INBOUND(host.configProfileInboundUuid),
+                ]);
+            } else {
+                this.logger.warn(
+                    `Host ${host.uuid}: shortId rotation skipped for shared or unsupported inbound`,
+                );
+            }
         }
         const updated = await this.hostsRepository.update({
             uuid: host.uuid,
             sni,
             sniRegeneration: { ...settings, lastRotatedAt: new Date().toISOString() },
         });
-        await this.restartProfileNodes(host.configProfileUuid);
+        if (changedInbound) await this.restartProfileNodes(host.configProfileUuid);
         return updated;
     }
 

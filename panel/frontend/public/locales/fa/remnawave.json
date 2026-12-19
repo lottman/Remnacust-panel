@@ -3114,7 +3114,7 @@
         "allow-only-43c63e5": "فقط اجازه به",
         "deny-05a2d73": "رد کردن",
         "automatic-sni-and-shortid-regeneration-fa50b0e": "تولید مجدد خودکار SNI و shortId",
-        "sni-rotates-through-the-pool-shortid-is-regenerated-nodes-rest-aa632da": "SNI از میان مجموعه انتخاب می‌شود، shortId دوباره تولید می‌شود و نودها خودکار راه‌اندازی مجدد می‌شوند",
+        "sni-rotates-through-the-pool-shortid-is-regenerated-nodes-rest-aa632da": "تغییر SNI بدون راه‌اندازی مجدد نودها انجام می‌شود. در ورودی مشترک یا پروفایل دارای streamSettings.realitySettings شناسه‌های shortId را در پروفایل تغییر دهید.",
         "interval-hours-e456194": "فاصله، ساعت",
         "backup-retention-days-20260929": "نگهداری نسخه‌های پشتیبان، روز (۱ تا ۷)",
         "shortid-count-724ec96": "تعداد shortId",

@@ -39,12 +39,12 @@ export class SniRegenerationTask {
                 try {
                     await this.hostsService.rotateHostSni(host, settings);
                     this.logger.log(`Rotated SNI for host ${host.uuid}`);
-                } catch (error) {
-                    this.logger.error(`SNI rotation failed for host ${host.uuid}: ${error}`);
+                } catch {
+                    this.logger.error(`SNI rotation failed for host ${host.uuid}`);
                 }
             }
-        } catch (error) {
-            this.logger.error(error);
+        } catch {
+            this.logger.error('Could not load hosts for scheduled SNI rotation');
         }
     }
 }

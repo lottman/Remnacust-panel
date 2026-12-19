@@ -40,3 +40,14 @@ test('a selected wildcard in a list is expanded once for addresses and SNI', () 
     assert.equal(resolver.resolveFinalServerName({ sni: list }, undefined, address), address);
     assert.equal(resolver.resolveFinalServerName({ address: list }, undefined, address), address);
 });
+
+test('empty pool entries cannot produce a blank address or erase the inbound SNI', (t) => {
+    const random = t.mock.method(Math, 'random', () => 0);
+    for (const value of [0, 0.4, 0.999]) {
+        random.mock.mockImplementation(() => value);
+        assert.equal(resolver.resolveRandomizedValue(' , a.example.test, , '), 'a.example.test');
+        assert.equal(resolver.resolveFinalServerName({ sni: ' , ' }, 'in.example.test', 'edge.example.test'), 'in.example.test');
+        assert.equal(resolver.resolveFinalServerName({ sni: '   ' }, '', 'edge.example.test'), 'edge.example.test');
+        assert.equal(resolver.resolveFinalServerName({ sni: '  foo.example.test ' }, '', 'edge.example.test'), 'foo.example.test');
+    }
+});

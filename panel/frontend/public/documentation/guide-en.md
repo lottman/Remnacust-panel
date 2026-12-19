@@ -797,7 +797,7 @@ After enabling, disabling or deleting, check the saved host state. An unavailabl
 - **Host traffic multiplier**: Usage multiplier: with a value of 2, transferring 1 GiB counts as 2 GiB. An empty host value inherits from tags.
 - **Reset traffic every**: Number of days or months between usage resets for this quota. Select the unit beside the value. Zero disables automatic resets.
 - **Send other traffic directly**: In standard Xray JSON profiles, selected destinations go through VPN. Other traffic uses the device’s own Internet connection.
-- **Automatic SNI and shortId regeneration**: SNI rotates through the pool, shortId is regenerated, nodes restart automatically
+- **Automatic SNI and shortId regeneration**: SNI rotates without restarting nodes. Shared inbounds and profiles using streamSettings.realitySettings retain their shortIds. Edit them in the profile.
 - **Available while subscription access is inactive**: Allows this host for expired, disabled or frozen subscriptions and exhausted overall quotas. Squad permissions, device blocks and the host’s own limits still apply.
 - **Unavailable during an active subscription**: Delivers the host only for inactive subscriptions. Enable “Always available” first; active subscriptions will not show this host.
 - **Tags**: Object label array. Host tags also connect enabled policies; saving an empty array clears labels.
@@ -836,7 +836,7 @@ Rotation uses the configured SNI pool and hourly interval; shortIds rotate when 
 - **Host traffic multiplier**: Usage multiplier: with a value of 2, transferring 1 GiB counts as 2 GiB. An empty host value inherits from tags.
 - **Reset traffic every**: Number of days or months between usage resets for this quota. Select the unit beside the value. Zero disables automatic resets.
 - **Send other traffic directly**: In standard Xray JSON profiles, selected destinations go through VPN. Other traffic uses the device’s own Internet connection.
-- **Automatic SNI and shortId regeneration**: SNI rotates through the pool, shortId is regenerated, nodes restart automatically
+- **Automatic SNI and shortId regeneration**: SNI rotates without restarting nodes. Shared inbounds and profiles using streamSettings.realitySettings retain their shortIds. Edit them in the profile.
 - **Tags**: Object label array. Host tags also connect enabled policies; saving an empty array clears labels.
 - **Internal Squads**: Squads granting user inbound access. On a host this is a separate squad include/exclude restriction.
 - **Override SNI from address**: Uses the host address as SNI in client configuration. The address must suit the connection’s TLS/REALITY settings.
@@ -890,7 +890,7 @@ A tag’s user speed sets the same cap separately on each participating host. Sh
 - **Host traffic multiplier**: Usage multiplier: with a value of 2, transferring 1 GiB counts as 2 GiB. An empty host value inherits from tags.
 - **Reset traffic every**: Number of days or months between usage resets for this quota. Select the unit beside the value. Zero disables automatic resets.
 - **Send other traffic directly**: In standard Xray JSON profiles, selected destinations go through VPN. Other traffic uses the device’s own Internet connection.
-- **Automatic SNI and shortId regeneration**: SNI rotates through the pool, shortId is regenerated, nodes restart automatically
+- **Automatic SNI and shortId regeneration**: SNI rotates without restarting nodes. Shared inbounds and profiles using streamSettings.realitySettings retain their shortIds. Edit them in the profile.
 
 ## Subscription templates and editors
 
@@ -1428,7 +1428,7 @@ Host/tag reset intervals use days or months; 0 means no automatic reset. The quo
 - **Host traffic multiplier**: Usage multiplier: with a value of 2, transferring 1 GiB counts as 2 GiB. An empty host value inherits from tags.
 - **Reset traffic every**: Number of days or months between usage resets for this quota. Select the unit beside the value. Zero disables automatic resets.
 - **Send other traffic directly**: In standard Xray JSON profiles, selected destinations go through VPN. Other traffic uses the device’s own Internet connection.
-- **Automatic SNI and shortId regeneration**: SNI rotates through the pool, shortId is regenerated, nodes restart automatically
+- **Automatic SNI and shortId regeneration**: SNI rotates without restarting nodes. Shared inbounds and profiles using streamSettings.realitySettings retain their shortIds. Edit them in the profile.
 
 ## HWID inspector
 

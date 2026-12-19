@@ -782,8 +782,10 @@ export class ResolveProxyConfigService {
             return resolvedAddress;
         }
 
-        const baseSni = inputHost.sni || serverName;
-        if (baseSni) return this.resolveRandomizedValue(baseSni);
+        const baseSni =
+            this.resolveRandomizedValue(inputHost.sni ?? '') ||
+            this.resolveRandomizedValue(serverName ?? '');
+        if (baseSni) return baseSni;
 
         return this.isDomain(resolvedAddress) ? resolvedAddress : '';
     }
@@ -953,10 +955,15 @@ export class ResolveProxyConfigService {
 
     private resolveRandomizedValue(value: string): string {
         if (!value) return value;
+        value = value.trim();
 
         if (value.includes(',')) {
-            const parts = value.split(',');
-            value = parts[Math.floor(Math.random() * parts.length)].trim();
+            const parts = value
+                .split(',')
+                .map((part) => part.trim())
+                .filter(Boolean);
+            if (!parts.length) return '';
+            value = parts[Math.floor(Math.random() * parts.length)];
         }
 
         if (value.includes('*')) {

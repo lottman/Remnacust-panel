@@ -3114,7 +3114,7 @@
         "allow-only-43c63e5": "仅允许",
         "deny-05a2d73": "拒绝",
         "automatic-sni-and-shortid-regeneration-fa50b0e": "自动重新生成 SNI 和 shortId",
-        "sni-rotates-through-the-pool-shortid-is-regenerated-nodes-rest-aa632da": "轮换池中的 SNI，重新生成 shortId，并自动重启节点",
+        "sni-rotates-through-the-pool-shortid-is-regenerated-nodes-rest-aa632da": "轮换 SNI 无需重启节点。共享入站和使用 streamSettings.realitySettings 的配置会保留原有 shortId，请在配置中修改。",
         "interval-hours-e456194": "间隔，小时",
         "backup-retention-days-20260929": "备份保留天数（1–7）",
         "shortid-count-724ec96": "shortId 数量",

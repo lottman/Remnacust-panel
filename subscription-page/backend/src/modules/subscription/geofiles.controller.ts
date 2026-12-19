@@ -157,18 +157,10 @@ export class GeofilesController {
             }
             const transient =
                 isAxiosError(error) &&
-                ((error.response?.status ?? 0) >= 500 ||
-                    error.response?.status === 429 ||
-                    [
-                        'ECONNABORTED',
-                        'ETIMEDOUT',
-                        'ECONNRESET',
-                        'ECONNREFUSED',
-                        'EHOSTUNREACH',
-                        'ENETUNREACH',
-                        'ENOTFOUND',
-                        'EAI_AGAIN',
-                    ].includes(error.code ?? ''));
+                (!error.response ||
+                    error.response.status >= 500 ||
+                    error.response.status === 408 ||
+                    error.response.status === 429);
             if (!response.headersSent && !response.destroyed) {
                 response.set('Cache-Control', 'no-store');
                 if (transient) response.set('Retry-After', '2');

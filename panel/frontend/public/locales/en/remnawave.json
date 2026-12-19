@@ -3136,7 +3136,7 @@
     "allow-only-43c63e5": "Allow only",
     "deny-05a2d73": "Deny",
     "automatic-sni-and-shortid-regeneration-fa50b0e": "Automatic SNI and shortId regeneration",
-    "sni-rotates-through-the-pool-shortid-is-regenerated-nodes-rest-aa632da": "SNI rotates through the pool, shortId is regenerated, nodes restart automatically",
+    "sni-rotates-through-the-pool-shortid-is-regenerated-nodes-rest-aa632da": "SNI rotates without restarting nodes. Shared inbounds and profiles using streamSettings.realitySettings retain their shortIds. Edit them in the profile.",
     "interval-hours-e456194": "Interval, hours",
     "backup-retention-days-20260929": "Keep backups, days (1–7)",
     "shortid-count-724ec96": "shortId count",

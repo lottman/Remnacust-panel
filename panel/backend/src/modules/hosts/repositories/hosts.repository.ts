@@ -282,28 +282,30 @@ export class HostsRepository implements ICrud<HostsEntity> {
             .execute();
     }
 
-    public async regenerateInboundShortIds(inboundUuid: string, shortIds: string[]): Promise<void> {
+    public async regenerateInboundShortIds(
+        hostUuid: string,
+        inboundUuid: string,
+        shortIds: string[],
+    ): Promise<boolean> {
         const inbound = await this.prisma.tx.configProfileInbounds.findUnique({
             where: { uuid: inboundUuid },
         });
         if (!inbound?.rawInbound) {
-            return;
+            return false;
         }
-        const raw = inbound.rawInbound as Record<string, unknown>;
+        const raw = structuredClone(inbound.rawInbound) as Record<string, unknown>;
         const reality = (raw.realitySettings ?? raw.reality) as Record<string, unknown> | undefined;
-        if (!reality) {
-            return;
-        }
-        const existing = Array.isArray(reality.shortIds) ? reality.shortIds : [];
-        const next = [...shortIds, ...existing.slice(shortIds.length)].slice(
-            0,
-            Math.max(shortIds.length, 1),
-        );
-        reality.shortIds = next;
-        await this.prisma.tx.configProfileInbounds.update({
-            where: { uuid: inboundUuid },
+        if (!reality || !shortIds.length) return false;
+        reality.shortIds = shortIds;
+        const result = await this.prisma.tx.configProfileInbounds.updateMany({
+            where: {
+                uuid: inboundUuid,
+                rawInbound: { equals: inbound.rawInbound },
+                hosts: { some: { uuid: hostUuid }, every: { uuid: hostUuid } },
+            },
             data: { rawInbound: raw as Prisma.InputJsonValue },
         });
+        return result.count === 1;
     }
 
     public async getInboundsByUuids(uuids: string[]) {

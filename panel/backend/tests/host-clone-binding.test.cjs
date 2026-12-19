@@ -33,6 +33,56 @@ mocks['@modules/config-profiles/queries/get-config-profile-by-uuid'] = load(
 );
 const { HostsService } = load(filename, mocks);
 
+test('SNI-only rotation does not invalidate inbounds or restart profile nodes', async () => {
+    for (const rotateShortIds of [false, true]) {
+        const calls = [];
+        const service = new HostsService(
+            {
+                regenerateInboundShortIds: async () => false,
+                update: async (data) => data,
+            },
+            {}, {},
+            { findByCriteria: async () => [{ uuid: 'node', activeConfigProfileUuid: 'profile' }] },
+            { startNode: async () => calls.push('restart') },
+            { delMany: async () => calls.push('invalidate') },
+        );
+        const result = await service.rotateHostSni(
+            { uuid: 'host', configProfileUuid: 'profile', configProfileInboundUuid: 'inbound' },
+            { pool: ['example.test'], intervalHours: 24, rotateShortIds, shortIdLength: 8 },
+        );
+        assert.equal(result.sni, 'example.test');
+        assert.deepEqual(calls, []);
+    }
+});
+
+test('confirmed inbound change uses whole bytes and refreshes only the affected profile', async () => {
+    const calls = [];
+    const service = new HostsService(
+        {
+            regenerateInboundShortIds: async (host, inbound, ids) => {
+                assert.equal(host, 'host');
+                assert.equal(inbound, 'inbound');
+                assert.equal(ids.length, 2);
+                for (const id of ids) assert.match(id, /^[0-9a-f]{6}$/);
+                return true;
+            },
+            update: async (data) => data,
+        },
+        {}, {},
+        { findByCriteria: async () => [
+            { uuid: 'first', activeConfigProfileUuid: 'profile' },
+            { uuid: 'second', activeConfigProfileUuid: 'other' },
+        ] },
+        { startNode: async ({ nodeUuid }) => calls.push(nodeUuid) },
+        { delMany: async () => calls.push('invalidate') },
+    );
+    await service.rotateHostSni(
+        { uuid: 'host', configProfileUuid: 'profile', configProfileInboundUuid: 'inbound' },
+        { pool: ['example.test'], intervalHours: 24, rotateShortIds: true, shortIdLength: 5, shortIdCount: 2 },
+    );
+    assert.deepEqual(calls, ['invalidate', 'first']);
+});
+
 function fixture() {
     const original = {
         uuid: 'host',

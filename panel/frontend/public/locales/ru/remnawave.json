@@ -3136,7 +3136,7 @@
         "allow-only-43c63e5": "Только разрешённые",
         "deny-05a2d73": "Запрещённые",
         "automatic-sni-and-shortid-regeneration-fa50b0e": "Автоперегенерация SNI и shortId",
-        "sni-rotates-through-the-pool-shortid-is-regenerated-nodes-rest-aa632da": "SNI берётся по очереди из пула, shortId генерируется заново, узлы перезапускаются автоматически",
+        "sni-rotates-through-the-pool-shortid-is-regenerated-nodes-rest-aa632da": "SNI выбирается из пула без перезапуска нод. На общем входе и в профилях с streamSettings.realitySettings список shortId сохраняется. Меняйте его в профиле.",
         "interval-hours-e456194": "Период, часов",
         "backup-retention-days-20260929": "Хранить копии, дней (1–7)",
         "shortid-count-724ec96": "Кол-во shortId",

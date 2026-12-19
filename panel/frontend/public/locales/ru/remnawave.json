@@ -769,6 +769,7 @@
             "job-failed-description": "Не удалось собрать активные сессии.",
             "active-ips-across-nodes": "Активные IP-адреса",
             "distinct-ips": "Уникальных IP",
+            "no-confirmed-sessions": "На ответивших нодах сессии не найдены.",
             "partial-results": "Неполные результаты. Не удалось опросить ноды: {{nodes}}. Повторите обход."
         }
     },

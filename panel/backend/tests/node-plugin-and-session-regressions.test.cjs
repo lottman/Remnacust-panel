@@ -11,23 +11,34 @@ function mocked(file, overrides) {
     return load(file, { ...mocks, ...overrides });
 }
 
+const identity = load(path.join(root, 'common/utils/device-identity.ts'));
+const observations = load(path.join(root, 'common/utils/session-observations.ts'), { './device-identity': identity });
 const { QueryNodesQueueProcessor } = mocked(path.join(root, 'queue/_nodes/processors/query-nodes.processor.ts'), {
+    '@common/utils/device-identity': identity,
+    '@common/utils/session-observations': observations,
     '@modules/nodes/queries/find-nodes-by-criteria': { FindNodesByCriteriaQuery: class {} },
     '../../queue.enum': { QUEUES_NAMES: { NODES: { QUERY_NODES: 'test' } } },
     '../constants': { NODES_JOB_NAMES: { CONNECTIONS_BY_USER: 'scan' } },
 });
 const nodes = ['A', 'B'].map((name, i) => ({ uuid: `00000000-0000-4000-8000-00000000000${i}`, name, address: name, port: 443, countryCode: 'US' }));
-async function scan(responses, selected = nodes) {
+async function scan(responses, selected = nodes, snapshots = {}) {
     const progress = [];
     const targets = [];
-    const worker = new QueryNodesQueueProcessor({ getIpsList: async (_data, opts) => {
-        targets.push(opts);
-        const result = responses[opts.address];
-        if (result instanceof Error) throw result;
-        return result;
-    } }, { execute: async () => ({ isOk: true, response: selected }) }, {}, { getOrThrow: () => false });
+    const snapshotTargets = [];
+    const worker = new QueryNodesQueueProcessor({
+        getIpsList: async (_data, opts) => {
+            targets.push(opts);
+            const result = responses[opts.address];
+            if (result instanceof Error) throw result;
+            return result;
+        },
+        getUsersIpsList: async (opts) => {
+            snapshotTargets.push(opts);
+            return snapshots[opts.address] ?? { isOk: false };
+        },
+    }, { execute: async () => ({ isOk: true, response: selected }) }, {}, { getOrThrow: () => false });
     const result = await worker.process({ name: 'scan', data: { userId: 42 }, updateProgress: async p => progress.push(p) });
-    return { result, progress, targets };
+    return { result, progress, targets, snapshotTargets };
 }
 
 test('session polls retain each selected UUID even when endpoint addresses coincide', async () => {
@@ -93,6 +104,41 @@ test('successful empty session polls remain empty, malformed responses count as 
     assert.deepEqual(result.nodes, []);
     assert.equal(result.failedNodes.length, 1);
     assert.equal((await scan({}, [])).result.success, true);
+});
+
+test('a failed user lookup can recover sessions from the node list without returning other owners', async () => {
+    const older = new Date('2026-12-19T10:00:00Z');
+    const newer = new Date('2026-12-19T10:01:00Z');
+    const { result, snapshotTargets } = await scan(
+        { A: { isOk: false, code: 'NODE_HTTP_503' }, B: { isOk: true, response: { ips: [] } } },
+        nodes,
+        { A: { isOk: true, response: { users: [
+            { userId: '42', ips: [{ ip: '203.0.113.1', lastSeen: older }] },
+            { userId: `42~${'a'.repeat(24)}~h${'b'.repeat(32)}`, ips: [
+                { ip: '203.0.113.1', lastSeen: newer }, { ip: '203.0.113.2', lastSeen: older },
+            ] },
+            { userId: '420', ips: [{ ip: '203.0.113.3', lastSeen: newer }] },
+        ] } } },
+    );
+    assert.deepEqual(snapshotTargets.map(node => node.uuid), [nodes[0].uuid]);
+    assert.equal(result.success, true);
+    assert.deepEqual(result.failedNodes, []);
+    assert.deepEqual(result.nodes[0].ips, [
+        { ip: '203.0.113.1', lastSeen: newer }, { ip: '203.0.113.2', lastSeen: older },
+    ]);
+});
+
+test('node fallback retains an empty result and respects authorization and node-route failures', async () => {
+    const { result, snapshotTargets } = await scan(
+        { A: { isOk: false, code: 'NODE_HTTP_404' }, B: { isOk: false, code: 'NODE_HTTP_403' } },
+        nodes,
+        { A: { isOk: true, response: { users: [] } }, B: { isOk: true, response: { users: [] } } },
+    );
+    assert.deepEqual(snapshotTargets.map(node => node.uuid), [nodes[0].uuid]);
+    assert.equal(result.success, true);
+    assert.deepEqual(result.nodes, []);
+    assert.deepEqual(result.failedNodes, [{ nodeUuid: nodes[1].uuid, nodeName: 'B' }]);
+    assert.deepEqual((await scan({ A: { isOk: false, code: 'NODE_ROUTE_DISABLED' } }, [nodes[0]])).snapshotTargets, []);
 });
 
 class NodeQuery {} class PluginQuery {} class ManagedQuery {}

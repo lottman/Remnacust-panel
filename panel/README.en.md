@@ -2,13 +2,13 @@
 
 # Remnacust Panel
 
-Release **Panel/Page 1.1.7.176** belongs to Installer bundle **1.2.225**, with Node **1.1.45** and Core/WASM **1.1.25**. [Release changes](../docs/releases/1.1.7.158.md). Installed servers require a separate update.
+Release **Panel/Page 1.1.7.177** belongs to Installer bundle **1.2.225**, with Node **1.1.45** and Core/WASM **1.1.25**. [Release changes](../docs/releases/1.1.7.158.md). Installed servers require a separate update.
 
 Manage users, nodes and subscriptions. Use the installer and prebuilt images on a VPS; the server does not need Node.js or Go build tools.
 
 | Stable component | Version |
 | --- | --- |
-| [Panel and subscription page](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.176) | 1.1.7.176 |
+| [Panel and subscription page](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.177) | 1.1.7.177 |
 | [Installer / bundle](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.225) | 1.2.225 |
 | [Node](https://github.com/lottman/Remnacust-node/releases/tag/v1.1.45) | 1.1.45 |
 | [Core / WASM](https://github.com/lottman/Remnacust-core/releases/tag/v1.1.25) | 1.1.25 |

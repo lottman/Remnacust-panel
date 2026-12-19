@@ -52,7 +52,16 @@ export const ResultsWidget = ({
                 totalIps={totalIps}
             />
 
-            {!hasNodes && <EmptyPageLayout icon={<TbRadar size="3rem" />} />}
+            {!hasNodes && (
+                <EmptyPageLayout
+                    icon={<TbRadar size="3rem" />}
+                    title={
+                        failedNodes.length > 0
+                            ? t('active-sessions-drawer.widget.no-confirmed-sessions')
+                            : undefined
+                    }
+                />
+            )}
 
             {nodes.map((node) => (
                 <NodeSessionsCardWidget

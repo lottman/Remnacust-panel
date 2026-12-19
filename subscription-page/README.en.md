@@ -2,9 +2,9 @@
 
 # Remnacust Subscription Page
 
-Subscription page **1.1.7.176** shows account information and instructions in a browser, and delivers panel-generated configuration to VPN clients. It can be installed separately without reinstalling the panel.
+Subscription page **1.1.7.177** shows account information and instructions in a browser, and delivers panel-generated configuration to VPN clients. It can be installed separately without reinstalling the panel.
 
-Bundle 1.2.225 includes Panel/Page 1.1.7.176, Node 1.1.45 and Core/WASM 1.1.25. [Release changes](../docs/releases/1.1.7.158.md).
+Bundle 1.2.225 includes Panel/Page 1.1.7.177, Node 1.1.45 and Core/WASM 1.1.25. [Release changes](../docs/releases/1.1.7.158.md).
 
 ## Server and installation
 

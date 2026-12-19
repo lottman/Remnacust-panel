@@ -407,6 +407,7 @@ body {
 }
 
 .monaco-menu-container {
+    background-color: #1c2128;
     padding: 4px;
     border: 1px solid var(--mantine-color-dark-4);
     border-radius: var(--mantine-radius-default);

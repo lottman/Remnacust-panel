@@ -43,7 +43,8 @@ export const BASE_MONACO_OPTIONS: editor.IStandaloneEditorConstructionOptions = 
     },
     scrollBeyondLastLine: false,
     smoothScrolling: true,
-    tabSize: 2
+    tabSize: 2,
+    useShadowDOM: false
 }
 
 export const COMPACT_MONACO_OPTIONS: editor.IStandaloneEditorConstructionOptions = {

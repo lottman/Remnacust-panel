@@ -769,6 +769,7 @@
       "job-failed-description": "Failed to fetch active sessions.",
       "active-ips-across-nodes": "Active IP addresses",
       "distinct-ips": "Distinct IPs",
+      "no-confirmed-sessions": "No sessions found on the nodes that responded.",
       "partial-results": "Partial results. Could not query these nodes: {{nodes}}. Try again to complete the scan."
     }
   },

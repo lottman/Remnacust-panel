@@ -8,6 +8,7 @@ import { QueryBus } from '@nestjs/cqrs';
 import { AxiosService } from '@common/axios/axios.service';
 import { TypedConfigService } from '@common/config/app-config';
 import { RawCacheService } from '@common/raw-cache';
+import { usageOwner } from '@common/utils/device-identity';
 import { sessionObservations } from '@common/utils/session-observations';
 import { EXPORT_TO_STREAM_KEYS } from '@libs/contracts/constants';
 import { NODE_CONNECTIONS_STREAM_MESSAGE_VERSION } from '@libs/contracts/models';
@@ -104,42 +105,17 @@ export class QueryNodesQueueProcessor extends WorkerHost implements OnApplicatio
 
             const mapper = async (node: NodesEntity) => {
                 try {
-                    const ipsListResponse = await this.axios.getIpsList(
-                        { userId: job.data.userId.toString() },
-                        {
-                            uuid: node.uuid,
-                            address: node.address,
-                            port: node.port,
-                            proxyUrl: node.proxyUrl,
-                        },
-                    );
-
-                    if (!ipsListResponse.isOk || !Array.isArray(ipsListResponse.response?.ips))
-                        throw new Error('Node did not return a valid IP list');
-                    if (!ipsListResponse.response.ips.length) return;
-
-                    const ips = ipsListResponse.response.ips;
-                    let formattedIps: { ip: string; lastSeen: Date }[] = [];
-
-                    if (ips.length > 0 && typeof ips[0] === 'string') {
-                        formattedIps = (ips as unknown as string[]).map((ip) => ({
-                            ip,
-                            lastSeen: new Date(0),
-                        }));
-                    } else {
-                        formattedIps = ips
-                            .map((ip) => ({ ip: ip.ip, lastSeen: ip.lastSeen }))
-                            .sort(
-                                (a, b) =>
-                                    new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime(),
-                            );
-                    }
+                    const ips = await this.readUserIps(node, job.data.userId.toString());
+                    if (!ips.length) return;
 
                     return {
                         nodeUuid: node.uuid,
                         nodeName: node.name,
                         countryCode: node.countryCode,
-                        ips: formattedIps,
+                        ips: ips.sort(
+                            (a, b) =>
+                                new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime(),
+                        ),
                     };
                 } catch (error) {
                     failedNodes.push({ nodeUuid: node.uuid, nodeName: node.name });
@@ -172,6 +148,35 @@ export class QueryNodesQueueProcessor extends WorkerHost implements OnApplicatio
                 nodes: [],
             };
         }
+    }
+
+    private async readUserIps(node: NodesEntity, userId: string) {
+        const opts = {
+            uuid: node.uuid,
+            address: node.address,
+            port: node.port,
+            proxyUrl: node.proxyUrl,
+        };
+        const direct = await this.axios.getIpsList({ userId }, opts);
+        if (direct.isOk && Array.isArray(direct.response?.ips)) {
+            return direct.response.ips.map((ip) =>
+                typeof ip === 'string'
+                    ? { ip, lastSeen: new Date(0) }
+                    : { ip: ip.ip, lastSeen: ip.lastSeen },
+            );
+        }
+        if (!direct.isOk && /^NODE_(?:HTTP_40[13]$|ROUTE_)/.test(direct.code ?? '')) {
+            throw new Error('Node refused the session lookup');
+        }
+
+        const snapshot = await this.axios.getUsersIpsList(opts);
+        if (!snapshot.isOk || !Array.isArray(snapshot.response?.users)) {
+            throw new Error('Node did not return a valid IP list');
+        }
+        const matchingUsers = snapshot.response.users.filter(
+            (user) => typeof user?.userId === 'string' && usageOwner(user.userId) === userId,
+        );
+        return sessionObservations(matchingUsers).users[0]?.ips ?? [];
     }
 
     private async handleConnectionsByNode(job: Job<{ nodeUuid: string }>) {

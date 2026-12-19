@@ -534,26 +534,32 @@ export class SubscriptionTemplateService {
         geofilesSystemEnabled = false,
         inlineRuleLimit?: number,
     ): Promise<object> {
+        return this.prepareClientTemplate(
+            await this.getCachedRawTemplateByType(type, name),
+            type,
+            happ,
+            geofilesSystemEnabled,
+            inlineRuleLimit,
+        );
+    }
+
+    public async getCachedRawTemplateByType(
+        type: TSubscriptionTemplateType,
+        name: string = DEFAULT_TEMPLATE_NAME,
+    ): Promise<Record<string, unknown>> {
         const cacheKey = CACHE_KEYS.SUBSCRIPTION_TEMPLATE(name, type);
-        let cached: object | null = null;
+        let cached: Record<string, unknown> | null = null;
         let generation: string | undefined;
         try {
-            const snapshot = await this.rawCacheService.templateSnapshot<object>(cacheKey);
+            const snapshot =
+                await this.rawCacheService.templateSnapshot<Record<string, unknown>>(cacheKey);
             cached = snapshot.value;
             generation = snapshot.generation;
         } catch {
             this.logger.warn('Subscription template cache read failed');
         }
 
-        if (cached) {
-            return this.prepareClientTemplate(
-                cached as Record<string, unknown>,
-                type,
-                happ,
-                geofilesSystemEnabled,
-                inlineRuleLimit,
-            );
-        }
+        if (cached) return cached;
 
         const loadRaw = () => this.loadRawTemplate(type, name, cacheKey, generation);
         let pending: Promise<Record<string, unknown>>;
@@ -570,13 +576,7 @@ export class SubscriptionTemplateService {
                 pending = tracked;
             } else pending = loadRaw();
         } else pending = loadRaw();
-        return this.prepareClientTemplate(
-            await pending,
-            type,
-            happ,
-            geofilesSystemEnabled,
-            inlineRuleLimit,
-        );
+        return pending;
     }
 
     private async loadRawTemplate(

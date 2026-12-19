@@ -7,6 +7,9 @@ import { configuredRegex } from '@common/utils/bounded-regex';
 import { XrayModeService } from '@common/xray-mode/xray-mode.service';
 import type { TInjectHostsEntry, TRemnawaveInjectorSelectFrom } from '@libs/contracts/models';
 
+import { routeDestinations } from '../../../common/host-policy/autoselect-route-policy';
+import { geofileReferences } from '../geofiles/materialize-geofiles';
+import { templateGeofilesEnabled } from '../geofiles/template-geofile-policy';
 import { applyHostMapper } from '../host-mapper';
 import { ResolvedProxyConfig } from '../resolve-proxy/interfaces';
 import { SubscriptionTemplateService } from '../subscription-template.service';
@@ -236,6 +239,7 @@ export class XrayJsonGeneratorService {
                   )) as unknown as XrayJsonConfig;
 
             const configs: string[] = [];
+            let inactiveDefault: Promise<Record<string, unknown>> | undefined;
             const renderedHostUuids = new Set<string>();
             const invalidHostUuids = new Set<string>();
             let outputBytes = 2;
@@ -273,12 +277,22 @@ export class XrayJsonGeneratorService {
                           }
                         : source;
 
-                    const selectedTemplate =
-                        params.subscriptionInactive || ignoreHostXrayJsonTemplate
-                            ? templateContent
-                            : ((variant?.template as XrayJsonConfig) ??
-                              (host.clientOverrides.xrayJsonTemplate as XrayJsonConfig) ??
-                              templateContent);
+                    const assignedTemplate = ignoreHostXrayJsonTemplate
+                        ? null
+                        : (variant?.template ?? host.clientOverrides.xrayJsonTemplate);
+                    let selectedTemplate = templateContent;
+                    if (!params.subscriptionInactive) {
+                        selectedTemplate = (assignedTemplate as XrayJsonConfig) ?? templateContent;
+                    } else if (params.geofilesEnabled === true && host.metadata.alwaysAvailable) {
+                        const rawTemplate =
+                            (assignedTemplate as Record<string, unknown> | null) ??
+                            (await (inactiveDefault ??=
+                                this.subscriptionTemplateService.getCachedRawTemplateByType(
+                                    'XRAY_JSON',
+                                    overrideTemplateName,
+                                )));
+                        selectedTemplate = this.inactiveGeofileTemplate(host, rawTemplate);
+                    }
                     const render = async (delivery = params.geofileDelivery) => {
                         const baseTemplate = !('remnacust' in selectedTemplate)
                             ? selectedTemplate
@@ -328,6 +342,7 @@ export class XrayJsonGeneratorService {
                                     meta: outboundConfig.meta,
                                 },
                                 { outboundTag: outboundConfig.outbounds[0].tag },
+                                params.subscriptionInactive === true,
                             ),
                         );
                     };
@@ -380,10 +395,24 @@ export class XrayJsonGeneratorService {
         }
     }
 
+    private inactiveGeofileTemplate(host: ResolvedProxyConfig, template: Record<string, unknown>) {
+        const base = { inbounds: [], outbounds: [], remarks: host.finalRemark };
+        if (!templateGeofilesEnabled(template)) return base;
+        const policy = host.metadata.domainRules;
+        const geofiles = geofileReferences(template).filter(({ target }) => {
+            if (target === 'REJECT') return true;
+            if (target === 'DIRECT')
+                return policy?.mode !== 'ALLOW_ONLY' || policy.directFallback === true;
+            return policy?.mode !== 'ALLOW_ONLY' && target === 'proxy';
+        });
+        return geofiles.length ? { ...base, remnacust: { geofilesEnabled: true, geofiles } } : base;
+    }
+
     private applyHostDestinationRules(
         host: ResolvedProxyConfig,
         config: XrayJsonConfig,
         proxyTarget: ProxyTarget | undefined,
+        isolatedGeofiles = false,
     ): XrayJsonConfig {
         const rules = host.metadata.domainRules;
         const directFallback = rules?.mode === 'ALLOW_ONLY' && rules.directFallback === true;
@@ -391,14 +420,14 @@ export class XrayJsonGeneratorService {
             !rules ||
             rules.mode === 'OFF' ||
             !Array.isArray(rules.domains) ||
-            (rules.domains.length === 0 && !directFallback)
+            (rules.domains.length === 0 && rules.mode === 'DENY')
         ) {
             return config;
         }
         const destinations = rules.domains.filter(
             (domain): domain is string => typeof domain === 'string' && domain.trim().length > 0,
         );
-        if (destinations.length === 0 && !directFallback) return config;
+        if (destinations.length === 0 && rules.mode === 'DENY') return config;
         const isIp = (value: string) => isIP(value.split('/')[0]) !== 0;
         const domains = destinations
             .filter((value) => !isIp(value))
@@ -501,7 +530,10 @@ export class XrayJsonGeneratorService {
                         : []),
                     ...(deny
                         ? (templateRouting.rules ?? [])
-                        : [...dnsRules, { network, outboundTag: terminalTag }]),
+                        : [
+                              ...(isolatedGeofiles ? (templateRouting.rules ?? []) : dnsRules),
+                              { network, outboundTag: terminalTag },
+                          ]),
                 ],
             },
         };
@@ -816,6 +848,7 @@ export class XrayJsonGeneratorService {
         const injectedOutbounds = injector.addVirtualHostAsOutbound
             ? [this.buildOutbound(host, 'proxy')]
             : [];
+        let firstSource: ResolvedProxyConfig | undefined;
         const priorityPrefixes = (template.routing?.balancers ?? [])
             .filter(
                 ({ strategy }: { strategy?: { type?: string } }) => strategy?.type === 'priority',
@@ -855,6 +888,7 @@ export class XrayJsonGeneratorService {
                 selected.length === 0
             )
                 return null;
+            firstSource ??= selected[0];
             injectedOutbounds.push(
                 ...this.buildTaggedOutbounds(selected, {
                     tagPrefix: entry.tagPrefix,
@@ -879,6 +913,37 @@ export class XrayJsonGeneratorService {
                     'base64',
                 ).toString(),
             };
+        }
+
+        const selectedPolicy = firstSource?.metadata.domainRules;
+        if (injectedOutbounds.length === 1 && selectedPolicy?.mode === 'ALLOW_ONLY') {
+            const ownerPolicy = host.metadata.domainRules;
+            const domainRules = {
+                ...routeDestinations(ownerPolicy, selectedPolicy),
+                directFallback:
+                    !ownerPolicy || ownerPolicy.mode === 'OFF'
+                        ? selectedPolicy.directFallback
+                        : ownerPolicy.directFallback,
+            };
+            const {
+                observatory: _observatory,
+                burstObservatory: _burstObservatory,
+                ...single
+            } = config as XrayJsonConfig & { observatory?: unknown; burstObservatory?: unknown };
+            const { balancers: _balancers, ...routing } = config.routing ?? {};
+            const outbound = injectedOutbounds[0];
+            return this.applyHostDestinationRules(
+                { ...host, metadata: { ...host.metadata, domainRules } },
+                {
+                    ...single,
+                    routing,
+                    outbounds: [
+                        outbound,
+                        ...template.outbounds.filter(({ protocol }) => protocol === 'dns'),
+                    ],
+                },
+                { outboundTag: outbound.tag },
+            );
         }
 
         const defaultPoolRule = template.routing?.rules?.find(

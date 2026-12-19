@@ -1,7 +1,11 @@
 import { PrismaClient } from '@prisma/client';
 import consola from 'consola';
 
-import { CustomRemarksSchema, DEFAULT_SUBSCRIPTION_REMARKS, TCustomRemarks } from '@libs/contracts/models';
+import {
+    CustomRemarksSchema,
+    DEFAULT_SUBSCRIPTION_REMARKS,
+    TCustomRemarks,
+} from '@libs/contracts/models';
 
 import { getDefaultHwidSettings } from '../default';
 
@@ -11,7 +15,13 @@ export async function seedSubscriptionSettings(prisma: PrismaClient) {
     const customRemarks = {
         ...DEFAULT_SUBSCRIPTION_REMARKS,
         combineSubscriptionAndHwidRemarks: true,
-        subscriptionAndHwidRemarkOrder: ['EXPIRED', 'HWID_REGISTRATION_BLOCKED', 'HWID_BLOCKED', 'DISABLED', 'FROZEN'],
+        subscriptionAndHwidRemarkOrder: [
+            'HWID_BLOCKED',
+            'DISABLED',
+            'HWID_REGISTRATION_BLOCKED',
+            'FROZEN',
+            'EXPIRED',
+        ],
     } satisfies TCustomRemarks;
 
     const existingConfig = await prisma.subscriptionSettings.findFirst();

@@ -10,23 +10,30 @@ export function registrationBlockedRemarks(
         user.status === 'FROZEN'
             ? 'FROZEN'
             : user.status === 'DISABLED'
-            ? 'DISABLED'
-            : user.status === 'EXPIRED' || user.expireAt <= new Date()
-              ? 'EXPIRED'
-              : null;
+              ? 'DISABLED'
+              : user.status === 'EXPIRED' || user.expireAt <= new Date()
+                ? 'EXPIRED'
+                : null;
     const order = [
-        ...(remarks.subscriptionAndHwidRemarkOrder ?? ['EXPIRED', 'HWID_REGISTRATION_BLOCKED', 'HWID_BLOCKED', 'DISABLED', 'FROZEN']),
+        ...(remarks.subscriptionAndHwidRemarkOrder ?? [
+            'HWID_BLOCKED',
+            'DISABLED',
+            'HWID_REGISTRATION_BLOCKED',
+            'FROZEN',
+            'EXPIRED',
+        ]),
     ];
     if (!order.includes('HWID_REGISTRATION_BLOCKED'))
         order.splice(2, 0, 'HWID_REGISTRATION_BLOCKED');
-    if (!order.includes('FROZEN')) order.splice(Math.max(0, order.indexOf('HWID_REGISTRATION_BLOCKED')), 0, 'FROZEN');
+    if (!order.includes('FROZEN'))
+        order.splice(Math.max(0, order.indexOf('HWID_REGISTRATION_BLOCKED')), 0, 'FROZEN');
     const showStatus = status && order.indexOf(status) < order.indexOf('HWID_REGISTRATION_BLOCKED');
     const selected = showStatus
         ? status === 'FROZEN'
-            ? remarks.frozenUsers ?? ['Subscription frozen']
+            ? (remarks.frozenUsers ?? ['Subscription frozen'])
             : status === 'DISABLED'
-            ? remarks.disabledUsers
-            : remarks.expiredUsers
+              ? remarks.disabledUsers
+              : remarks.expiredUsers
         : remarks.HWIDRegistrationBlocked;
     const safe = (selected ?? []).filter(isTextRemark);
     return safe.length
@@ -36,8 +43,8 @@ export function registrationBlockedRemarks(
                   ? status === 'FROZEN'
                       ? 'Subscription frozen'
                       : status === 'DISABLED'
-                      ? 'User is disabled'
-                      : 'Subscription expired'
+                        ? 'User is disabled'
+                        : 'Subscription expired'
                   : 'New device registration is disabled',
           ];
 }

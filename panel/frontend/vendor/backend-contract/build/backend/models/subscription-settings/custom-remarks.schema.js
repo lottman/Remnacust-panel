@@ -102,7 +102,7 @@ exports.CustomRemarksSchema = zod_1.default.object({
         .max(5)
         .refine((order) => new Set(order).size === order.length &&
         ['EXPIRED', 'DISABLED', 'HWID_BLOCKED'].every((x) => order.includes(x)), 'Remark order values must be unique and complete')
-        .default(['EXPIRED', 'HWID_REGISTRATION_BLOCKED', 'HWID_BLOCKED', 'DISABLED', 'FROZEN']),
+        .default(['HWID_BLOCKED', 'DISABLED', 'HWID_REGISTRATION_BLOCKED', 'FROZEN', 'EXPIRED']),
     action: exports.SubscriptionActionSchema.nullable().optional(),
     expiredUsers: zod_1.default.array(zod_1.default.string()).min(1),
     limitedUsers: zod_1.default.array(zod_1.default.string()).min(1),

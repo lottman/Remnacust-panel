@@ -26,11 +26,11 @@ export function SubscriptionExtraRemarks({
 
     const { t } = useTranslation()
     const defaultOrder: NonNullable<ExtraRemarks['subscriptionAndHwidRemarkOrder']> = [
-        'EXPIRED',
-        'HWID_REGISTRATION_BLOCKED',
         'HWID_BLOCKED',
         'DISABLED',
-        'FROZEN'
+        'HWID_REGISTRATION_BLOCKED',
+        'FROZEN',
+        'EXPIRED'
     ]
     const order = value.subscriptionAndHwidRemarkOrder?.length
         ? [...value.subscriptionAndHwidRemarkOrder]

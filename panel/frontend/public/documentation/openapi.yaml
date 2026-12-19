@@ -12261,9 +12261,9 @@ paths:
       x-remnacust-resource: metadata
       x-remnacust-kind: write
 info:
-  title: Remnacust API v1.1.7.177
+  title: Remnacust API v1.1.7.178
   description: "\nRemnacust manages Xray users, nodes, configuration profiles and subscriptions.\n\n## Resources\n* https://t.me/lottman\n* https://github.com/lottman/Remnacust-panel\n"
-  version: 1.1.7.177
+  version: 1.1.7.178
   contact: {}
   license:
     name: AGPL-3.0
@@ -21924,11 +21924,11 @@ components:
                         type: boolean
                       subscriptionAndHwidRemarkOrder:
                         default:
-                          - EXPIRED
-                          - HWID_REGISTRATION_BLOCKED
                           - HWID_BLOCKED
                           - DISABLED
+                          - HWID_REGISTRATION_BLOCKED
                           - FROZEN
+                          - EXPIRED
                         minItems: 3
                         maxItems: 5
                         type: array
@@ -22230,11 +22230,11 @@ components:
                   type: boolean
                 subscriptionAndHwidRemarkOrder:
                   default:
-                    - EXPIRED
-                    - HWID_REGISTRATION_BLOCKED
                     - HWID_BLOCKED
                     - DISABLED
+                    - HWID_REGISTRATION_BLOCKED
                     - FROZEN
+                    - EXPIRED
                   minItems: 3
                   maxItems: 5
                   type: array
@@ -22543,11 +22543,11 @@ components:
                   type: boolean
                 subscriptionAndHwidRemarkOrder:
                   default:
-                    - EXPIRED
-                    - HWID_REGISTRATION_BLOCKED
                     - HWID_BLOCKED
                     - DISABLED
+                    - HWID_REGISTRATION_BLOCKED
                     - FROZEN
+                    - EXPIRED
                   minItems: 3
                   maxItems: 5
                   type: array
@@ -22827,11 +22827,11 @@ components:
               type: boolean
             subscriptionAndHwidRemarkOrder:
               default:
-                - EXPIRED
-                - HWID_REGISTRATION_BLOCKED
                 - HWID_BLOCKED
                 - DISABLED
+                - HWID_REGISTRATION_BLOCKED
                 - FROZEN
+                - EXPIRED
               minItems: 3
               maxItems: 5
               type: array
@@ -23108,11 +23108,11 @@ components:
                   type: boolean
                 subscriptionAndHwidRemarkOrder:
                   default:
-                    - EXPIRED
-                    - HWID_REGISTRATION_BLOCKED
                     - HWID_BLOCKED
                     - DISABLED
+                    - HWID_REGISTRATION_BLOCKED
                     - FROZEN
+                    - EXPIRED
                   minItems: 3
                   maxItems: 5
                   type: array
@@ -23439,11 +23439,11 @@ components:
                         type: boolean
                       subscriptionAndHwidRemarkOrder:
                         default:
-                          - EXPIRED
-                          - HWID_REGISTRATION_BLOCKED
                           - HWID_BLOCKED
                           - DISABLED
+                          - HWID_REGISTRATION_BLOCKED
                           - FROZEN
+                          - EXPIRED
                         minItems: 3
                         maxItems: 5
                         type: array
@@ -32050,11 +32050,11 @@ components:
                   type: boolean
                 subscriptionAndHwidRemarkOrder:
                   default:
-                    - EXPIRED
-                    - HWID_REGISTRATION_BLOCKED
                     - HWID_BLOCKED
                     - DISABLED
+                    - HWID_REGISTRATION_BLOCKED
                     - FROZEN
+                    - EXPIRED
                   minItems: 3
                   maxItems: 5
                   type: array
@@ -32580,11 +32580,11 @@ components:
               type: boolean
             subscriptionAndHwidRemarkOrder:
               default:
-                - EXPIRED
-                - HWID_REGISTRATION_BLOCKED
                 - HWID_BLOCKED
                 - DISABLED
+                - HWID_REGISTRATION_BLOCKED
                 - FROZEN
+                - EXPIRED
               minItems: 3
               maxItems: 5
               type: array
@@ -33090,11 +33090,11 @@ components:
                   type: boolean
                 subscriptionAndHwidRemarkOrder:
                   default:
-                    - EXPIRED
-                    - HWID_REGISTRATION_BLOCKED
                     - HWID_BLOCKED
                     - DISABLED
+                    - HWID_REGISTRATION_BLOCKED
                     - FROZEN
+                    - EXPIRED
                   minItems: 3
                   maxItems: 5
                   type: array

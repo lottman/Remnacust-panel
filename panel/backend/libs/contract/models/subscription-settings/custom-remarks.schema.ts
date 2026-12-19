@@ -133,7 +133,7 @@ export const CustomRemarksSchema = z.object({
                 ),
             'Remark order values must be unique and complete',
         )
-        .default(['EXPIRED', 'HWID_REGISTRATION_BLOCKED', 'HWID_BLOCKED', 'DISABLED', 'FROZEN']),
+        .default(['HWID_BLOCKED', 'DISABLED', 'HWID_REGISTRATION_BLOCKED', 'FROZEN', 'EXPIRED']),
     action: SubscriptionActionSchema.nullable().optional(),
     expiredUsers: z.array(z.string()).min(1),
     limitedUsers: z.array(z.string()).min(1),

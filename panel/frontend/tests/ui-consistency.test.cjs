@@ -45,8 +45,10 @@ test('remarks default to requested order while saved order stays untouched', () 
     })
     const order = value => elements(SubscriptionExtraRemarks({ value, onChange() {} }))
         .filter(el => el.type === 'Group' && el.key !== null).map(el => el.key)
-    const expected = ['EXPIRED', 'HWID_REGISTRATION_BLOCKED', 'HWID_BLOCKED', 'DISABLED', 'FROZEN']
+    const previous = ['EXPIRED', 'HWID_REGISTRATION_BLOCKED', 'HWID_BLOCKED', 'DISABLED', 'FROZEN']
+    const expected = ['HWID_BLOCKED', 'DISABLED', 'HWID_REGISTRATION_BLOCKED', 'FROZEN', 'EXPIRED']
     assert.deepEqual(order({}), expected)
+    assert.deepEqual(order({ subscriptionAndHwidRemarkOrder: previous }), previous)
     assert.deepEqual(order({ subscriptionAndHwidRemarkOrder: [...expected].reverse() }), [...expected].reverse())
 })
 

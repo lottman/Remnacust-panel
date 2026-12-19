@@ -2,14 +2,14 @@
 
 # Remnacust Panel
 
-Выпуск **Panel/Page 1.1.7.178** входит в комплект Installer **1.2.225** с Node **1.1.45** и Core/WASM **1.1.25**. [Изменения выпуска](../docs/releases/1.1.7.158.md). Обновление установленного сервера выполняется отдельно.
+Выпуск **Panel/Page 1.1.7.179** входит в комплект Installer **1.2.233** с Node **1.1.45** и Core/WASM **1.1.25**. [Изменения выпуска](../docs/releases/1.1.7.158.md). Обновление установленного сервера выполняется отдельно.
 
 Панель управления пользователями, нодами и подписками. Для установки на VPS используйте готовые образы через установщик; Node.js и Go на сервере не нужны.
 
 | Стабильный компонент | Версия |
 | --- | --- |
-| [Panel и страница подписки](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.178) | 1.1.7.178 |
-| [Installer / комплект](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.225) | 1.2.225 |
+| [Panel и страница подписки](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.179) | 1.1.7.179 |
+| [Installer / комплект](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.233) | 1.2.233 |
 | [Node](https://github.com/lottman/Remnacust-node/releases/tag/v1.1.45) | 1.1.45 |
 | [Core / WASM](https://github.com/lottman/Remnacust-core/releases/tag/v1.1.25) | 1.1.25 |
 
@@ -19,7 +19,7 @@ IP-адреса управления показаны компактным сп�
 
 ## Сервер и порты
 
-Установщик 1.2.225 поддерживает **Ubuntu 22.04/24.04/26.04 LTS и Debian 12/13**, Linux amd64/arm64.
+Установщик 1.2.233 поддерживает **Ubuntu 22.04/24.04/26.04 LTS и Debian 12/13**, Linux amd64/arm64.
 
 Для небольшой панели ориентируйтесь на 2 CPU, 2 GiB RAM и 20 GiB диска; рекомендуются 4 CPU и 4 GiB RAM. Под базу, журналы и копии нужен дополнительный запас по мере роста нагрузки. Нужны root, домен, доступ к пакетным репозиториям и скачиванию образов.
 

@@ -782,17 +782,10 @@ export class ResolveProxyConfigService {
             return resolvedAddress;
         }
 
-        let baseSni = serverName ?? '';
+        const baseSni = inputHost.sni || serverName;
+        if (baseSni) return this.resolveRandomizedValue(baseSni);
 
-        if (inputHost.sni) {
-            baseSni = inputHost.sni;
-        }
-
-        if (!baseSni && this.isDomain(inputHost.address)) {
-            baseSni = inputHost.address;
-        }
-
-        return this.resolveRandomizedValue(baseSni);
+        return this.isDomain(resolvedAddress) ? resolvedAddress : '';
     }
 
     private resolveProtocolOptions(
@@ -963,7 +956,7 @@ export class ResolveProxyConfigService {
 
         if (value.includes(',')) {
             const parts = value.split(',');
-            return parts[Math.floor(Math.random() * parts.length)].trim();
+            value = parts[Math.floor(Math.random() * parts.length)].trim();
         }
 
         if (value.includes('*')) {

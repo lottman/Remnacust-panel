@@ -21,7 +21,7 @@ const { QueryNodesQueueProcessor } = mocked(path.join(root, 'queue/_nodes/proces
     '../constants': { NODES_JOB_NAMES: { CONNECTIONS_BY_USER: 'scan' } },
 });
 const nodes = ['A', 'B'].map((name, i) => ({ uuid: `00000000-0000-4000-8000-00000000000${i}`, name, address: name, port: 443, countryCode: 'US' }));
-async function scan(responses, selected = nodes, snapshots = {}) {
+async function scan(responses, selected = nodes, snapshots = {}, lastConnectedNodeUuid) {
     const progress = [];
     const targets = [];
     const snapshotTargets = [];
@@ -37,7 +37,7 @@ async function scan(responses, selected = nodes, snapshots = {}) {
             return snapshots[opts.address] ?? { isOk: false };
         },
     }, { execute: async () => ({ isOk: true, response: selected }) }, {}, { getOrThrow: () => false });
-    const result = await worker.process({ name: 'scan', data: { userId: 42 }, updateProgress: async p => progress.push(p) });
+    const result = await worker.process({ name: 'scan', data: { userId: 42, lastConnectedNodeUuid }, updateProgress: async p => progress.push(p) });
     return { result, progress, targets, snapshotTargets };
 }
 
@@ -229,4 +229,17 @@ test('torrent reports map device credentials to their owner while preserving raw
     for (const id of ['42~bad', 'custom', '42suffix']) await worker.process({ name: 'torrent', data: { id, event: 'report' } });
     assert.equal(queries.length, before);
     assert.equal(commands.length, 3);
+});
+
+test('only the last node verifies an empty direct result against device sessions', async () => {
+    const empty = { isOk: true, response: { ips: [] } };
+    const ip = { ip: '203.0.113.8', lastSeen: new Date() };
+    const { result, snapshotTargets } = await scan({ A: empty, B: empty }, nodes, {
+        A: { isOk: true, response: { users: [
+            { userId: '42~' + 'a'.repeat(24), ips: [ip] },
+            { userId: '420', ips: [{ ...ip, ip: '203.0.113.9' }] },
+        ] } },
+    }, nodes[0].uuid);
+    assert.deepEqual(snapshotTargets.map(node => node.uuid), [nodes[0].uuid]);
+    assert.deepEqual(result.nodes[0].ips, [ip]);
 });

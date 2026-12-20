@@ -356,3 +356,15 @@ A saved deadline cannot be changed during the same freeze. Activation clears it;
 The scheduler checks due freezes every five seconds while running. After downtime it catches up, calculating expiry from the scheduled resume time plus the saved lifetime, without gifting the downtime. Zero lifetime resumes as EXPIRED; exhausted quota resumes as LIMITED. Existing frozen rows without a deadline remain frozen until an administrator assigns a future deadline once. They are not silently activated during migration.
 
 Новая заморозка требует `frozenUntil` с датой, временем и часовым поясом. Сохранённый срок нельзя изменить; после активации можно создать новую заморозку. При массовой заморозке уже назначенные сроки сохраняются. A263 означает, что нужен срок в будущем; A264 — что срок уже сохранён и недоступен для изменения. Старые заморозки без срока не активируются самовольно: администратор может назначить дату один раз. Для доставки нового состояния нодам нужна работающая панель и доступное управляющее соединение.
+
+## Subscription content negotiation
+
+With the default response rules, request the browser page with `Accept: text/html`. The wildcard `Accept: */*` also permits configuration responses. A generic curl request can therefore receive Base64. Check the first matching response rule on the panel before changing the subscription page. Keep subscription URLs out of shared logs.
+
+При стандартных правилах для открытия страницы подписки передайте `Accept: text/html`. Заголовок `Accept: */*` допускает выдачу конфигурации, поэтому curl может получить Base64. Формат задаёт первое подходящее правило ответа в панели. Обновление страницы подписки само по себе эти правила не меняет.
+
+## Node activity
+
+The online counter reflects distinct traffic owners in the latest successful usage sample. The panel retains the sample for up to 50 seconds during missed polls. A successful empty sample immediately replaces the count with zero. Session details are queried separately.
+
+Счётчик онлайна показывает число уникальных пользователей с трафиком за последний успешный замер. При пропуске опросов значение хранится до 50 секунд. Успешный пустой замер сразу обнуляет счётчик. Активные IP в карточке запрашиваются отдельно.

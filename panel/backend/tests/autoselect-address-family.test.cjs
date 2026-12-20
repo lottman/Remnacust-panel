@@ -333,3 +333,25 @@ for (const [file, name] of [
         assert.equal(candidate.server, '2001:db8::1');
     });
 }
+
+test('automatic outbounds keep each candidate stream mask separate', async () => {
+    const config = {
+        outbounds: [{ tag: 'direct', protocol: 'freedom' }],
+        remnawave: { injectHosts: [entry('ipv4')] },
+    };
+    const mask = { tcp: [{ type: 'fragment', settings: { packets: 'tlshello', length: '10-20', delay: '0' } }] };
+    const candidates = [hosts[0], hosts[4]].map((item, index) => ({
+        ...item,
+        metadata: { ...item.metadata, isHidden: true },
+        streamOverrides: { ...item.streamOverrides, finalMask: index ? mask : null },
+    }));
+    const [rendered] = JSON.parse(await generator(config).generateConfig({
+        hosts: [host(0), ...candidates], isExtendedClient: false,
+    }));
+    const out = rendered.outbounds.filter(item => item.protocol === 'vless');
+    for (const [i, candidate] of candidates.entries()) {
+        const match = out.find(item => item.settings.vnext[0].address === candidate.address);
+        assert.ok(match);
+        assert.deepEqual(match.streamSettings.finalmask, i ? mask : undefined);
+    }
+});

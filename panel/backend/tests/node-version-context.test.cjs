@@ -640,7 +640,7 @@ test('a configuration prepared for an older revision never reaches the replaceme
     assert.equal(f.members.flatMap((member) => member.calls).length, 0);
 });
 
-for (const operation of ['add', 'remove', 'start', 'stop', 'plugins', 'policy']) {
+for (const operation of ['add', 'remove', 'start', 'stop', 'plugins', 'policy', 'stats', 'session', 'sessions']) {
     test(`retry only a confirmed pre-dispatch Core lock rejection for ${operation}`, async (t) => {
         const f = await fixture(t);
         const node = f.members[0];
@@ -648,6 +648,9 @@ for (const operation of ['add', 'remove', 'start', 'stop', 'plugins', 'policy'])
         const hashData = { vlessUuid: randomUUID() };
         const data = [{ tag: 'test', type: 'vless', username: 'test', uuid: hashData.vlessUuid }];
         const send = () => {
+            if (operation === 'session') return f.service.getIpsList({ userId: '42' }, f.opts);
+            if (operation === 'sessions') return f.service.getUsersIpsList(f.opts);
+            if (operation === 'stats') return f.service.getUsersStats({ reset: true }, f.opts);
             if (operation === 'add') return f.service.addUser({ hashData, data }, f.opts);
             if (operation === 'remove')
                 return f.service.deleteUser({ hashData, username: 'test' }, f.opts);
@@ -666,6 +669,7 @@ for (const operation of ['add', 'remove', 'start', 'stop', 'plugins', 'policy'])
         const exact = 'Core configuration is changing; retry after synchronization';
         for (const [mode, reason, expected] of [
             ['short contention', exact, 2],
+            ['readiness', 'Xray Core is not ready; retry after synchronization', operation.startsWith('session') ? 3 : 1],
             [
                 'unknown 503',
                 'Node user state is not synchronized; retry after panel reconciliation',

@@ -44,6 +44,8 @@ export class ConnectionsService {
 
             const result = await this.nodesQueuesService.connectionsByUser({
                 userId: Number(user.response.id),
+                lastConnectedNodeUuid:
+                    user.response.userTraffic?.lastConnectedNodeUuid ?? undefined,
             });
 
             if (!result) {

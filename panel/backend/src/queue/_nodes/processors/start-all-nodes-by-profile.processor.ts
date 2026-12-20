@@ -354,6 +354,17 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                             });
                         const health = xrayStatusResponse.response;
                         if (
+                            payload.startup &&
+                            !payload.force &&
+                            node.isConnected &&
+                            !node.isConnecting &&
+                            node.lastStatusMessage !== '[NODE_UPDATE_PENDING]' &&
+                            health.isAlive === true &&
+                            health.xrayInternalStatusCached === true &&
+                            health.nativePortPlansSupported !== true
+                        )
+                            return;
+                        if (
                             health.isAlive === true &&
                             health.coreManagementBusy === true &&
                             health.coreLifecycleQueueSupported !== true
@@ -516,7 +527,11 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                             await retry();
                             return;
                         }
-                        if (!liveOnly || !startXrayResponse.isOk || !startXrayResponse.response.isStarted)
+                        if (
+                            !liveOnly ||
+                            !startXrayResponse.isOk ||
+                            !startXrayResponse.response.isStarted
+                        )
                             await invalidateTelemetry(node.uuid);
 
                         switch (startXrayResponse.isOk) {

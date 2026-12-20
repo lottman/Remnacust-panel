@@ -72,7 +72,9 @@ export class QueryNodesQueueProcessor extends WorkerHost implements OnApplicatio
         }
     }
 
-    private async handleConnectionsByUser(job: Job<{ userId: number }>) {
+    private async handleConnectionsByUser(
+        job: Job<{ userId: number; lastConnectedNodeUuid?: string }>,
+    ) {
         try {
             const findNodesByCriteriaResult = await this.queryBus.execute(
                 new FindNodesByCriteriaQuery({
@@ -105,7 +107,11 @@ export class QueryNodesQueueProcessor extends WorkerHost implements OnApplicatio
 
             const mapper = async (node: NodesEntity) => {
                 try {
-                    const ips = await this.readUserIps(node, job.data.userId.toString());
+                    const ips = await this.readUserIps(
+                        node,
+                        job.data.userId.toString(),
+                        node.uuid === job.data.lastConnectedNodeUuid,
+                    );
                     if (!ips.length) return;
 
                     return {
@@ -150,7 +156,7 @@ export class QueryNodesQueueProcessor extends WorkerHost implements OnApplicatio
         }
     }
 
-    private async readUserIps(node: NodesEntity, userId: string) {
+    private async readUserIps(node: NodesEntity, userId: string, verifyEmpty: boolean) {
         const opts = {
             uuid: node.uuid,
             address: node.address,
@@ -158,7 +164,11 @@ export class QueryNodesQueueProcessor extends WorkerHost implements OnApplicatio
             proxyUrl: node.proxyUrl,
         };
         const direct = await this.axios.getIpsList({ userId }, opts);
-        if (direct.isOk && Array.isArray(direct.response?.ips)) {
+        if (
+            direct.isOk &&
+            Array.isArray(direct.response?.ips) &&
+            (!verifyEmpty || direct.response.ips.length > 0)
+        ) {
             return direct.response.ips.map((ip) =>
                 typeof ip === 'string'
                     ? { ip, lastSeen: new Date(0) }

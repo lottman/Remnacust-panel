@@ -213,6 +213,18 @@ export class NodeConfigurationService {
                     xrayStatusResponse.response.isAlive === true &&
                     xrayStatusResponse.response.xrayInternalStatusCached === true;
 
+                if (
+                    payload.startup &&
+                    !force &&
+                    !lease &&
+                    node.isConnected &&
+                    !node.isConnecting &&
+                    node.lastStatusMessage !== '[NODE_UPDATE_PENDING]' &&
+                    confirmedRunning &&
+                    xrayStatusResponse.response.nativePortPlansSupported !== true
+                )
+                    return;
+
                 if (lease) {
                     if (
                         !xrayStatusResponse.response.isAlive ||

@@ -2455,3 +2455,24 @@ test('startup sync applies live on running native nodes and refreshes metrics wi
     assert(!f.values.has(key));
     assert.equal(f.refreshed.length, 4);
 });
+
+test('panel startup preserves connected running legacy cores, stopped cores still recover', async () => {
+    const f = pendingFixture();
+    f.failures.clear();
+    const startup = () => f.bulk.process({ name: 'start-profile', data: { profileUuid: 'profile', startup: true } });
+    await startup();
+    await f.single.process({ data: { nodeUuid: 'ordinary', startup: true } });
+    assert.equal(f.starts.length, 0);
+    f.setRunning(false);
+    await startup();
+    assert.equal(f.starts.length, 2);
+});
+
+test('startup still delivers pending updates to a connected legacy core', async () => {
+    const f = pendingFixture();
+    f.failures.clear();
+    f.nodes[1].lastStatusMessage = '[NODE_UPDATE_PENDING]';
+    await f.bulk.process({ name: 'start-profile', data: { profileUuid: 'profile', startup: true } });
+    assert.equal(f.starts.length, 1);
+    assert.equal(f.starts[0].node.uuid, 'ordinary');
+});

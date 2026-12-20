@@ -24,7 +24,7 @@ export declare const CACHE_KEYS_TTL: {
     readonly EXTERNAL_SQUAD_SETTINGS: 3600;
     readonly SUBSCRIPTION_SETTINGS: 3600;
     readonly NODE_SYSTEM_STATS: 30;
-    readonly NODE_USERS_ONLINE: 16;
+    readonly NODE_USERS_ONLINE: 50;
     readonly NODE_XRAY_UPTIME: 30;
     readonly RAW_INBOUND: 3600;
     readonly XRAY_JSON_TEMPLATE: 3600;

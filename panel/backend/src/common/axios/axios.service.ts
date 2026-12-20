@@ -124,14 +124,17 @@ type NodeCallResult<T> = TResult<T> & { nodeControlRevision?: string };
 type NodeVersionResult = NodeCallResult<string> & { strictPluginAck?: boolean };
 type NodeRequestOpts = INodeRequestOpts & { nodeControlRevision?: string };
 
-function isCoreManagementBusy(error: unknown): boolean {
+function isCoreManagementBusy(error: unknown, sessionRead = false): boolean {
     return (
         error instanceof AxiosError &&
         error.response?.status === 503 &&
         error.response.data?.statusCode === 503 &&
         error.response.data?.error === 'Service Unavailable' &&
-        error.response.data?.message ===
-            'Core configuration is changing; retry after synchronization'
+        (error.response.data?.message ===
+            'Core configuration is changing; retry after synchronization' ||
+            (sessionRead &&
+                error.response.data?.message ===
+                    'Xray Core is not ready; retry after synchronization'))
     );
 }
 
@@ -842,10 +845,19 @@ export class AxiosService {
                     ((label === 'START XRAY' && path === StartXrayCommand.url) ||
                         (label === 'SYNC-NODE-PLUGINS' && path === SyncCommand.url) ||
                         (label === 'HOST POLICY' && path === HOST_POLICY_PATH)));
+            const sessionRead =
+                (method === 'post' &&
+                    label === 'GET IPS LIST' &&
+                    path === GetUserIpListCommand.url) ||
+                (method === 'get' &&
+                    label === 'GET USERS IPS LIST' &&
+                    path === GetUsersIpListCommand.url);
             const retryCoreLock =
+                sessionRead ||
                 retryConfiguration ||
                 (method === 'post' &&
-                    ((label === 'ADD USER' && path === AddUserCommand.url) ||
+                    ((label === 'GET USERS STATS' && path === GetUsersStatsCommand.url) ||
+                        (label === 'ADD USER' && path === AddUserCommand.url) ||
                         (label === 'DELETE USER' && path === RemoveUserCommand.url) ||
                         (label === 'DELETE LEGACY USER' && path === RemoveUserCommand.url)));
             let response: AxiosResponse<TResponse>;
@@ -862,7 +874,7 @@ export class AxiosService {
                         !retryCoreLock ||
                         attempt >= (retryConfiguration ? 4 : 2) ||
                         deadline - Date.now() <= retryDelay ||
-                        !isCoreManagementBusy(error)
+                        !isCoreManagementBusy(error, sessionRead)
                     )
                         throw error;
                     await delay(retryDelay);

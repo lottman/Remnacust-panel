@@ -14,7 +14,7 @@ mocks['@nestjs/bullmq'] = { Processor: () => (value) => value, WorkerHost: class
 mocks['@queue/queue.enum'] = { QUEUES_NAMES: { NODES: { RECORD_USER_USAGE: 'usage' } } };
 mocks['../constants/nodes-job-name.constant'] = { NODES_JOB_NAMES: { RECORD_USER_USAGE: 'usage' } };
 mocks['@libs/contracts/constants'] = {
-    CACHE_KEYS: { NODE_USERS_ONLINE: (id) => `online:${id}` }, CACHE_KEYS_TTL: { NODE_USERS_ONLINE: 30 },
+    CACHE_KEYS: { NODE_USERS_ONLINE: (id) => `online:${id}` }, CACHE_KEYS_TTL: load(path.join(root, 'libs/contract/constants/cache-keys/cache-keys.constants.ts')).CACHE_KEYS_TTL,
     EVENTS: { USER: { FIRST_CONNECTED: 'FIRST_CONNECTED' } }, EXPORT_TO_STREAM_KEYS: { USER_USAGE: 'export' },
 };
 const Processor = load(filename, mocks).RecordUserUsageQueueProcessor;
@@ -88,4 +88,13 @@ test('legacy parser rejects rounding, negative, duplicate and malformed counters
     const row={username:'42',uplink:1,downlink:2};assert.throws(()=>Legacy.legacySnapshot({users:[row,row]}),/duplicate/);
     assert.throws(()=>Legacy.legacySnapshot({users:[{...row,username:'42>>>traffic>>>uplink'}]}),/identity/);
     assert.deepEqual(Legacy.legacySnapshot({users:[]}).stats,[]);
+});
+
+test('online count survives two missed 15s polls but an explicit zero replaces it immediately', async () => {
+    const { processor, calls } = fixture();
+    await processor.process(job);
+    const ttl = calls.online[0][2];
+    assert.ok(ttl > 45 && ttl <= 60);
+    await processor.usageEffects.apply('node', 1n, receipt, { ...sample, owners: [], firstConnected: [] });
+    assert.deepEqual(calls.online[1], ['online:node', 0, ttl]);
 });

@@ -325,7 +325,10 @@ export class NodesQueuesService implements OnApplicationBootstrap {
         );
     }
 
-    public async connectionsByUser(payload: { userId: number }): Promise<{ jobId: string } | null> {
+    public async connectionsByUser(payload: {
+        userId: number;
+        lastConnectedNodeUuid?: string;
+    }): Promise<{ jobId: string } | null> {
         const result = await this.queryNodesQueue.add(
             NODES_JOB_NAMES.CONNECTIONS_BY_USER,
             payload,

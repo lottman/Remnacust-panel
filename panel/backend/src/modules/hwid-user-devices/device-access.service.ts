@@ -319,8 +319,11 @@ export class DeviceAccessService {
             inactive || devices.some((device) => device.blocked)
                 ? await this.retireSharedCredential(user.id, user.vlessUuid)
                 : true;
-        const results = await settleConcurrent(devices, 4, (device) =>
-            this.syncDevice(user.id, device.hwid, device.blocked),
+        const ordered = [...devices].sort((a, b) => Number(b.blocked) - Number(a.blocked));
+        const results = await settleConcurrent(ordered, 1, (device) =>
+            device.blocked
+                ? this.syncDevice(user.id, device.hwid, true)
+                : this.syncDeviceCredential(user.id, device.hwid, false, {}),
         );
         return (
             hostSynced &&

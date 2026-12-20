@@ -15,7 +15,7 @@ const { DeviceAccessService } = load(
         '@common/utils/settle-concurrent': load(
             path.join(__dirname, '../src/common/utils/settle-concurrent.ts'),
         ),
-        '@libs/contracts/constants': {},
+        '@libs/contracts/constants': { USERS_STATUS: { ACTIVE: 'ACTIVE' } },
         '@modules/nodes/repositories/nodes.repository': {},
         '@modules/nodes/events/add-user-to-node/add-user-to-node.handler': {},
         '@modules/nodes/events/add-user-to-node/add-user-to-node.event': {},
@@ -250,4 +250,47 @@ test('failure to enqueue base access leaves the durable task pending', async () 
     await service.reconcilePendingDevices();
     assert.equal(acknowledged, 0);
     assert.equal(done[0][1], false);
+});
+
+test('account reconciliation covers host keys once and sends device credentials sequentially', async () => {
+    const { service, repo } = fixture([]);
+    const devices = Array.from({ length: 48 }, (_, i) => ({ hwid: String(i), blocked: false }));
+    repo.findByCriteria = async () => devices;
+    const hosts = [],
+        sent = [];
+    service.hostAccess = { synchronizeUser: async (...args) => hosts.push(args) > 0 };
+    let active = 0;
+    service.syncDeviceCredential = async (id, hwid, blocked) => {
+        assert.equal(id, 1n);
+        assert.equal(blocked, false);
+        assert.equal(++active, 1);
+        await Promise.resolve();
+        sent.push(hwid);
+        active--;
+        return true;
+    };
+    const user = { id: 1n, status: 'ACTIVE', expireAt: new Date(Date.now() + 60000) };
+    assert.equal(await service.synchronizeUserStatus(user), true);
+    assert.deepEqual(hosts, [[1n]]);
+    assert.deepEqual(
+        sent,
+        devices.map((device) => device.hwid),
+    );
+});
+
+test('blocked devices still revoke explicitly and incomplete synchronization stays pending', async () => {
+    const { service, repo, calls } = fixture([]);
+    repo.findByCriteria = async () => [
+        { hwid: 'ok', blocked: false },
+        { hwid: 'blocked', blocked: true },
+    ];
+    service.retireSharedCredential = async () => true;
+    service.hostAccess = { synchronizeUser: async () => true };
+    service.syncDeviceCredential = async () => true;
+    const user = { id: 1n, status: 'ACTIVE', expireAt: new Date(Date.now() + 60000) };
+    assert.equal(await service.synchronizeUserStatus(user), false);
+    assert.deepEqual(calls, [[1n, 'blocked', true]]);
+    service.hostAccess.synchronizeUser = async () => false;
+    service.syncDevice = async () => true;
+    assert.equal(await service.synchronizeUserStatus(user), false);
 });

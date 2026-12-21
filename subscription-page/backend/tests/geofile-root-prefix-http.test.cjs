@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
+const { gzipSync } = require('node:zlib');
 const ts = require('typescript');
 require('reflect-metadata');
 const { Controller, Get, Inject, Module } = require('@nestjs/common');
@@ -76,7 +77,7 @@ const domainUuid = '11111111-1111-4111-8111-111111111111';
 const selection = 'Y2F0ZWdvcnktcnU';
 const bundle = 'bundle-' + digest + '.dat';
 
-async function fixture(t, prefix = 'public') {
+async function fixture(t, prefix = 'public', overrideDownload) {
     const domains = [],
         downloads = [];
     const upstream = http.createServer(async (req, res) => {
@@ -130,6 +131,7 @@ async function fixture(t, prefix = 'public') {
         });
         const checksum = url.pathname.endsWith('.sha256');
         const data = checksum ? Buffer.from(digest) : bytes;
+        if (overrideDownload?.(req, res, data)) return;
         res.writeHead(200, { 'Content-Length': data.length, ETag: '"' + digest + '"' });
         res.end(req.method === 'HEAD' ? undefined : data);
     });
@@ -212,6 +214,44 @@ async function fixture(t, prefix = 'public') {
         });
     return { request, domains, downloads };
 }
+
+test('a primary domain rejects upstream HTML or compressed geofiles and allows a healthy retry', async (t) => {
+    let invalidResponse = true;
+    const { request } = await fixture(t, 'public', (req, res, data) => {
+        if (!invalidResponse) return false;
+        const compressed = req.url.includes('bundle-');
+        const body = compressed ? gzipSync(data) : Buffer.from('<html>upstream unavailable</html>');
+        res.writeHead(200, {
+            'Content-Length': body.length,
+            'Content-Type': compressed ? 'application/octet-stream' : 'text/html; charset=utf-8',
+            ...(compressed && { 'Content-Encoding': 'gzip' }),
+            ETag: '"' + digest + '"',
+        });
+        res.end(req.method === 'HEAD' ? undefined : body);
+        return true;
+    });
+
+    for (const url of [
+        `/geofiles/${id}/latest.dat`,
+        `/public/geofiles/${id}/bundles/${selection}/${bundle}`,
+    ]) {
+        for (const method of ['GET', 'HEAD']) {
+            for (const headers of [{}, { 'If-None-Match': '"' + digest + '"' }]) {
+                const response = await request(url, method, undefined, headers);
+                assert.equal(response.status, 503, `${method} ${url}`);
+                assert.equal(response.headers['cache-control'], 'no-store');
+                assert.equal(response.headers['retry-after'], '2');
+                assert.equal(response.headers.etag, undefined);
+                assert.equal(response.body, '');
+            }
+        }
+    }
+
+    invalidResponse = false;
+    const retry = await request(`/geofiles/${id}/latest.dat`);
+    assert.equal(retry.status, 200);
+    assert.equal(retry.body, bytes.toString());
+});
 
 test('actual Page routes serve root and existing prefixed geofiles with a custom prefix', async (t) => {
     const { request, downloads } = await fixture(t);

@@ -5,7 +5,16 @@ import type { Readable } from 'node:stream';
 import { isAxiosError } from 'axios';
 import { pipeline } from 'node:stream/promises';
 
-import { Controller, Get, NotFoundException, Param, Query, Req, Res } from '@nestjs/common';
+import {
+    BadGatewayException,
+    Controller,
+    Get,
+    NotFoundException,
+    Param,
+    Query,
+    Req,
+    Res,
+} from '@nestjs/common';
 
 import { AxiosService } from '@common/axios/axios.service';
 
@@ -117,6 +126,21 @@ export class GeofilesController {
                 decompress: false,
                 validateStatus: (status) => status === 200 || status === 304,
             });
+            if (upstream.status === 200) {
+                const encoding = String(upstream.headers['content-encoding'] ?? '')
+                    .trim()
+                    .toLowerCase();
+                const mediaType = String(upstream.headers['content-type'] ?? '')
+                    .split(';', 1)[0]
+                    .trim()
+                    .toLowerCase();
+                if (
+                    (encoding && encoding !== 'identity') ||
+                    mediaType === 'text/html' ||
+                    mediaType === 'application/xhtml+xml'
+                )
+                    throw new BadGatewayException();
+            }
             const upstreamTag = upstream.headers.etag;
             const etag =
                 typeof upstreamTag === 'string' && /^"[a-f0-9]{64}"$/.test(upstreamTag)
@@ -156,11 +180,12 @@ export class GeofilesController {
                 error.request?.destroy?.();
             }
             const transient =
-                isAxiosError(error) &&
-                (!error.response ||
-                    error.response.status >= 500 ||
-                    error.response.status === 408 ||
-                    error.response.status === 429);
+                error instanceof BadGatewayException ||
+                (isAxiosError(error) &&
+                    (!error.response ||
+                        error.response.status >= 500 ||
+                        error.response.status === 408 ||
+                        error.response.status === 429));
             if (!response.headersSent && !response.destroyed) {
                 response.set('Cache-Control', 'no-store');
                 if (transient) response.set('Retry-After', '2');

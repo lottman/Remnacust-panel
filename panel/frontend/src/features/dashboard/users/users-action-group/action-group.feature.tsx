@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { TbDownload, TbFilterOff, TbPlus, TbRefresh, TbRestore, TbUpload } from 'react-icons/tb'
 
 import { showModal } from '@shared/_modals/show-modal'
-import { instance } from '@shared/api/axios'
+import { exportUsers } from '@shared/api/export-users'
 import { useUiText } from '@shared/i18n/interface-text'
 import { RefreshActionIcon } from '@shared/ui/refresh-control'
 
@@ -50,15 +50,7 @@ export const UserActionGroupFeature = (props: IProps) => {
     const handleExportUsers = async () => {
         try {
             setIsExporting(true)
-            const response = await instance.get('/users/export')
-            const payload = response.data?.response ?? response.data
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
-            const url = URL.createObjectURL(blob)
-            const link = document.createElement('a')
-            link.href = url
-            link.download = `users-export-${new Date().toISOString().slice(0, 10)}.json`
-            link.click()
-            URL.revokeObjectURL(url)
+            await exportUsers()
         } finally {
             setIsExporting(false)
         }

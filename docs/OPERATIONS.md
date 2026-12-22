@@ -28,6 +28,22 @@ Node-image updates can preserve a previously selected managed core. Check the ru
 
 ## Connection selection
 
+The Xray injector identifies candidates by host UUID. Hosts that share an IP and port can remain separate candidates when they carry different VLESS Route IDs. Random and group selection try another eligible selection when the first one cannot obtain recipient credentials. If the pool remains empty, check the device subscription preview for the pool number.
+
+## Local SOCKS and mixed listeners
+
+Select the local-only profile in the node's profile drawer and save the selection. Its listeners run directly on the node. They do not appear in the host or internal squad picker. Set static credentials in the profile's inbound settings. For a private Docker bridge address such as `172.18.0.1`, set `auth: "password"` and configure `accounts` with `user` and `pass`. Passwordless access is limited to loopback addresses.
+
+## Export and traffic overview
+
+The internal squad menu exports a JSON file for the selected squad to the browser's download location. The export contains subscriber credentials. Keep it private. Usage statistics show usernames and open the correct subscriber record when selected. The limits page can show host and tag settings while traffic totals are calculated.
+
+## Telegram login
+
+In the authentication settings, enter the panel's hostname and copy the displayed Telegram callback URL into **Login Widget → Redirect URIs** in BotFather. The exact URL has the form `https://panel.example.com/oauth2/callback/telegram`. Use the default `RS256` or `ES256` signing option. [Telegram login setup](https://core.telegram.org/bots/telegram-login)
+
+## Pool strategies
+
 Recipients receive a template; pool members are possible destinations. Neither selection grants access to another host. Pool membership refreshes with the subscription, while the client selects a server for new connections.
 
 | Strategy | Behavior |

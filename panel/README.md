@@ -2,13 +2,13 @@
 
 # Remnacust Panel
 
-Выпуск **Panel/Page 1.1.7.185** входит в комплект Installer **1.2.237** с Node **1.1.45** и Core/WASM **1.1.25**. [Изменения выпуска](../docs/releases/1.1.7.158.md). Обновление установленного сервера выполняется отдельно.
+Выпуск **Panel/Page 1.1.7.186** входит в комплект Installer **1.2.237** с Node **1.1.45** и Core/WASM **1.1.25**. [Изменения выпуска](../docs/releases/1.1.7.158.md). Обновление установленного сервера выполняется отдельно.
 
 Панель управления пользователями, нодами и подписками. Для установки на VPS используйте готовые образы через установщик; Node.js и Go на сервере не нужны.
 
 | Стабильный компонент | Версия |
 | --- | --- |
-| [Panel и страница подписки](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.185) | 1.1.7.185 |
+| [Panel и страница подписки](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.186) | 1.1.7.186 |
 | [Installer / комплект](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.237) | 1.2.237 |
 | [Node](https://github.com/lottman/Remnacust-node/releases/tag/v1.1.45) | 1.1.45 |
 | [Core / WASM](https://github.com/lottman/Remnacust-core/releases/tag/v1.1.25) | 1.1.25 |

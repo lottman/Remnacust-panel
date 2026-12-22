@@ -29,33 +29,32 @@ function fixture() {
     return { task, queues, starts, checks, nodes };
 }
 
-test('the initial start-all enqueue does not postpone health discovery for another poll interval', async () => {
+test('startup checks node health without reapplying every running profile', async () => {
     const f = fixture();
     await f.task.handleCron();
-    assert.deepEqual(f.starts, [{ emitter: 'nodeHealthCheck' }]);
+    assert.deepEqual(f.starts, []);
     assert.deepEqual(f.checks, [f.nodes]);
     await f.task.handleCron();
-    assert.equal(f.starts.length, 1);
+    assert.equal(f.starts.length, 0);
     assert.deepEqual(f.checks, [f.nodes, f.nodes]);
 });
 
-test('failed startup queue acceptance is retried on the next poll', async () => {
+test('disabled-node stop recovery failure does not postpone health discovery', async () => {
     const f = fixture();
     let calls = 0;
-    f.queues.startAllNodes = async (payload) => {
+    f.queues.recoverDisabledStops = async () => {
         if (++calls === 1) throw new Error('Redis unavailable');
-        f.starts.push(payload);
     };
     await f.task.handleCron();
     assert.deepEqual(f.starts, []);
     assert.deepEqual(f.checks, [f.nodes]);
     await f.task.handleCron();
     assert.equal(calls, 2);
-    assert.equal(f.starts.length, 1);
+    assert.equal(f.starts.length, 0);
     assert.deepEqual(f.checks, [f.nodes, f.nodes]);
 });
 
-test('health queue failure does not repeat an already accepted initial start-all', async () => {
+test('health queue failure retries health discovery without restarting the fleet', async () => {
     const f = fixture();
     let checks = 0;
     f.queues.checkNodeHealthBulk = async () => {
@@ -64,5 +63,5 @@ test('health queue failure does not repeat an already accepted initial start-all
     await f.task.handleCron();
     await f.task.handleCron();
     assert.equal(checks, 2);
-    assert.equal(f.starts.length, 1);
+    assert.equal(f.starts.length, 0);
 });

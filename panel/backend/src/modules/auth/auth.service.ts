@@ -52,6 +52,7 @@ import {
     OAuth2CallbackResponseModel,
     GetStatusResponseModel,
 } from './model';
+import { exchangeTelegramCode, verifyTelegramIdToken } from './telegram-oidc';
 
 const scryptAsync = promisify(scrypt);
 const REMNAWAVE_CUSTOM_CLAIM_KEY = 'remnawaveAccess';
@@ -416,7 +417,7 @@ export class AuthService {
                         state,
                         arctic.CodeChallengeMethod.S256,
                         pkceVerifier,
-                        ['openid', 'profile', 'telegram:bot_access'],
+                        ['openid', 'profile'],
                     );
 
                     break;
@@ -1187,7 +1188,7 @@ export class AuthService {
         }
     }
 
-    private getTelegramOAuth2Client(settings: RemnawaveSettingsEntity): arctic.OAuth2Client {
+    private telegramOAuthConfig(settings: RemnawaveSettingsEntity) {
         const { clientId, clientSecret, frontendDomain } = settings.oauth2Settings.telegram;
         if (!clientId || !clientSecret || !frontendDomain) {
             throw new Error(
@@ -1195,6 +1196,11 @@ export class AuthService {
             );
         }
         const redirectUrl = `https://${frontendDomain}/${AUTH_ROUTES.OAUTH2.CALLBACK}/${OAUTH2_PROVIDERS.TELEGRAM}`;
+        return { clientId, clientSecret, redirectUrl };
+    }
+
+    private getTelegramOAuth2Client(settings: RemnawaveSettingsEntity): arctic.OAuth2Client {
+        const { clientId, clientSecret, redirectUrl } = this.telegramOAuthConfig(settings);
         return new arctic.OAuth2Client(clientId, clientSecret, redirectUrl);
     }
 
@@ -1203,21 +1209,27 @@ export class AuthService {
         codeVerifier: string,
         settings: RemnawaveSettingsEntity,
     ): Promise<{ email: string | null; hasCustomClaim?: boolean; error?: string }> {
-        const client = this.getTelegramOAuth2Client(settings);
-
-        const tokens = await client.validateAuthorizationCode(
-            'https://oauth.telegram.org/token',
+        const { clientId, clientSecret, redirectUrl } = this.telegramOAuthConfig(settings);
+        const token = await exchangeTelegramCode(
+            this.httpService.axiosRef,
+            clientId,
+            clientSecret,
+            redirectUrl,
             code,
             codeVerifier,
         );
-
+        await verifyTelegramIdToken(this.httpService.axiosRef, token, clientId);
         const tokenData = this.decodeAndValidateIdToken(
-            tokens.idToken(),
-            settings.oauth2Settings.telegram.clientId,
+            token,
+            clientId,
             'https://oauth.telegram.org',
         );
 
-        if (!('id' in tokenData) || typeof tokenData.id !== 'string') {
+        const telegramId =
+            typeof tokenData.id === 'number' && Number.isSafeInteger(tokenData.id)
+                ? String(tokenData.id)
+                : tokenData.id;
+        if (typeof telegramId !== 'string' || telegramId.length === 0) {
             return {
                 email: null,
                 hasCustomClaim: false,
@@ -1225,16 +1237,16 @@ export class AuthService {
             };
         }
 
-        if (!settings.oauth2Settings.telegram.allowedIds.includes(tokenData.id)) {
+        if (!settings.oauth2Settings.telegram.allowedIds.includes(telegramId)) {
             return {
                 email: null,
                 hasCustomClaim: false,
-                error: `Telegram ID ${tokenData.id} is not in the allowed list`,
+                error: 'Telegram ID is not in the allowed list',
             };
         }
 
         return {
-            email: tokenData.id,
+            email: telegramId,
             hasCustomClaim: false,
             error: undefined,
         };

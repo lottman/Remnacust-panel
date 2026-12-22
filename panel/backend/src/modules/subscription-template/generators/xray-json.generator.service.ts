@@ -862,29 +862,47 @@ export class XrayJsonGeneratorService {
 
         for (const [index, entry] of (injector.injectHosts ?? []).entries()) {
             const selectionKey = JSON.stringify([host.metadata.uuid, selectionScope, index]);
-            let selected =
-                selections?.get(selectionKey) ??
-                (await this.resolveHosts(
+            const pool = candidates ?? allHosts;
+            const pick = (available: ResolvedProxyConfig[]) =>
+                this.resolveHosts(
                     entry,
                     entry.selectFrom,
                     host,
-                    candidates ?? allHosts,
+                    available,
                     deadline,
                     priorityPrefixes,
-                ));
-            selections?.set(selectionKey, selected);
-            if (bindAutoselect && selected.length) {
+                );
+            const cached = selections?.get(selectionKey);
+            let picked = cached ?? (await pick(pool));
+            const bind = async (sources: ResolvedProxyConfig[]) => {
+                if (!bindAutoselect || sources.length === 0) return sources;
                 const resolved = await bindAutoselect(
                     host.metadata.uuid,
-                    selected.map((source) => source.metadata.uuid),
+                    sources.map((source) => source.metadata.uuid),
                 );
                 const byId = new Map(resolved.map((source) => [source.metadata.uuid, source]));
-                selected = selected.flatMap((source) =>
-                    byId.has(source.metadata.uuid) ? [byId.get(source.metadata.uuid)!] : [],
+                return filterPoolAddresses(
+                    entry,
+                    sources.flatMap((source) => {
+                        const match = byId.get(source.metadata.uuid);
+                        return match ? [match] : [];
+                    }),
                 );
+            };
+            let selected = await bind(picked);
+            if (
+                !cached &&
+                picked.length &&
+                !selected.length &&
+                (entry.mode === 'random' || entry.mode === 'group')
+            ) {
+                const unavailable = new Set(picked.map((source) => source.metadata.uuid));
+                picked = await pick(
+                    pool.filter((source) => !unavailable.has(source.metadata.uuid)),
+                );
+                selected = await bind(picked);
             }
-            if (entry.addressFamily && entry.addressFamily !== 'any')
-                selected = filterPoolAddresses(entry, selected);
+            selections?.set(selectionKey, picked);
             // A new bounded pool with no eligible member must not emit an invalid balancer
             // or silently fall back to the recipient's placeholder address.
             if (

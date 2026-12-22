@@ -54,7 +54,8 @@ function renderActions({ dirty = false, pending = false, valid = true, value = '
 for (const dirty of [false, true]) {
     test(`saving a valid profile submits the current JSON even when dirty=${dirty}`, () => {
         const result = renderActions({ dirty })
-        assert.equal(result.saveButton.color, 'teal')
+        assert.equal(result.saveButton.color, undefined)
+        assert.equal(result.saveButton.variant, 'soft')
         assert.equal(result.saveButton.disabled, false)
         result.saveButton.onClick()
         assert.deepEqual(JSON.parse(JSON.stringify(result.mutations)), [{ variables: {
@@ -76,6 +77,8 @@ test('unchanged invalid runtime config still requires confirmation', () => {
     result.saveButton.onClick()
     assert.equal(result.mutations.length, 0)
     assert.equal(result.confirmations.length, 1)
+    assert.equal(result.confirmations[0].confirmProps.color, 'red')
+    assert.equal(result.confirmations[0].confirmProps.variant, 'soft')
     result.confirmations[0].onConfirm()
     assert.equal(result.mutations.length, 1)
 })

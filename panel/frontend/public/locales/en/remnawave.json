@@ -1,4 +1,8 @@
 {
+  "users-export": {
+    "failed": "Could not export users. Try again."
+  },
+  "limits-usage-unavailable": "Usage totals are unavailable.",
   "nodesRefresh": {
     "completed": "Node data refreshed."
   },
@@ -1165,6 +1169,7 @@
         "config-profiles": "Config profiles",
         "local-socks": "Local inbounds",
         "local-socks-applied": "Run on the node after the profile is assigned. Set the username and password in the profile configuration.",
+        "local-profile-selected": "Profile selected. Save to apply it.",
         "local-socks-password": "Password",
         "local-socks-noauth": "No password",
         "no-inbounds-selected": "No inbounds selected"
@@ -1347,6 +1352,10 @@
     "review-settings-carefully-line-2": "before applying changes"
   },
   "auth-settings": {
+    "telegram-callback": {
+      "label": "Telegram redirect URI",
+      "description": "Add this exact URL to Redirect URIs in BotFather."
+    },
     "header": {
       "title": "Authentication methods",
       "description": "Manage your authentication methods."

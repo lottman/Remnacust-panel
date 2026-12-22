@@ -69,12 +69,13 @@ export const HostsConfigProfilesDrawer = NiceModal.create((props: IProps) => {
     const filteredProfiles = useMemo(() => {
         if (!configProfiles || !configProfiles.configProfiles) return []
 
-        if (!debouncedSearchQuery.trim()) {
-            return configProfiles.configProfiles
-        }
+        const selectableProfiles = configProfiles.configProfiles.filter(
+            ({ inbounds }) => inbounds.length > 0
+        )
+        if (!debouncedSearchQuery.trim()) return selectableProfiles
 
         const query = debouncedSearchQuery.toLowerCase()
-        return configProfiles.configProfiles
+        return selectableProfiles
             .filter((profile) => {
                 if (profile.name.toLowerCase().includes(query)) return true
                 return profile.inbounds.some(

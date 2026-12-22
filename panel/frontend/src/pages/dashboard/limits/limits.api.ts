@@ -105,13 +105,26 @@ export function useLimitUsageHistory(
             )
     })
 }
-export const useLimitScopes = () =>
-    useQuery({
+export const useLimitScopes = () => {
+    const metadata = useQuery({
+        queryKey: [...key, 'scopes', 'metadata'],
+        queryFn: ({ signal }) => get<Scope[]>('', { usage: false }, signal),
+        staleTime: 10_000
+    })
+    const usage = useQuery({
         queryKey: [...key, 'scopes'],
         queryFn: ({ signal }) => get<Scope[]>('', undefined, signal),
         staleTime: 0,
         refetchOnWindowFocus: true
     })
+    return {
+        data: usage.data ?? metadata.data,
+        isFetching: usage.isFetching || metadata.isFetching,
+        isLoading: !usage.data && metadata.isLoading,
+        isError: !usage.data && metadata.isError,
+        usageError: usage.isError && !usage.data && !!metadata.data
+    }
+}
 export const useLimitTargets = () =>
     useQuery({
         queryKey: [...key, 'targets'],

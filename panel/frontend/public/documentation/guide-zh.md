@@ -1532,6 +1532,7 @@ curl --fail --silent --show-error "https://sub.example.net/${KEY}/json" -H 'User
 
 ### 字段与控件
 
+- **Telegram 回调地址**: 请将此完整地址添加到 BotFather 的 Redirect URIs 中。
 - **认证方式**: 管理您的认证方式。
 - **前端域名**: Passkey 的依赖方域名，不含 https:// 或路径，例如 panel.example.com，与 origin 配套设置。
 - **后端域名**: WebAuthn 使用的面板完整 HTTPS 源，例如 https://panel.example.com，须与浏览器打开的源一致。

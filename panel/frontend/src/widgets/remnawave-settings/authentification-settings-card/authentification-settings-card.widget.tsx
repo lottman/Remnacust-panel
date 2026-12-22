@@ -18,6 +18,7 @@ import {
     UpdateRemnawaveSettingsCommand
 } from '@remnawave/backend-contract'
 import { TFunction } from 'i18next'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BiLogoGithub, BiLogoTelegram } from 'react-icons/bi'
 import { PiGlobe, PiKey } from 'react-icons/pi'
@@ -30,6 +31,7 @@ import { THelpDrawerAvailableScreen } from '@shared/_modals/universal/help-drawe
 import { queryClient } from '@shared/api'
 import { QueryKeys } from '@shared/api/hooks/keys-factory'
 import { useUpdateRemnawaveSettings } from '@shared/api/hooks/remnawave-settings/remnawave-settings.mutation.hooks'
+import { ROUTES } from '@shared/constants'
 import { translateUiText as uiText } from '@shared/i18n/interface-text'
 import { CheckboxCardShared } from '@shared/ui/checkbox-card/checkbox-card.shared'
 import { PocketidLogo, YandexLogo } from '@shared/ui/logos'
@@ -208,9 +210,12 @@ export const AuthentificationSettingsCardWidget = (props: IProps) => {
     const { passkeySettings, passwordSettings, oauth2Settings } = props
     const { t } = useTranslation()
 
+    const [telegramDomain, setTelegramDomain] = useState(oauth2Settings.telegram.frontendDomain)
     const form = useForm<NonNullable<UpdateRemnawaveSettingsCommand.RequestBody>>({
         name: 'auth-settings',
         mode: 'uncontrolled',
+        onValuesChange: (values) =>
+            setTelegramDomain(values.oauth2Settings?.telegram.frontendDomain ?? null),
         validate: schemaResolver(
             UpdateRemnawaveSettingsCommand.RequestBodySchema.pick({
                 passkeySettings: true,
@@ -392,6 +397,14 @@ export const AuthentificationSettingsCardWidget = (props: IProps) => {
                                 />
                             )
                         })}
+                        {config.key === 'telegram' && telegramDomain && (
+                            <TextInput
+                                label={t('auth-settings.telegram-callback.label')}
+                                description={t('auth-settings.telegram-callback.description')}
+                                value={`https://${telegramDomain}${ROUTES.OAUTH2.ROOT.replace(':provider', 'telegram')}`}
+                                readOnly
+                            />
+                        )}
                     </Stack>
                 </Accordion.Panel>
             </Accordion.Item>

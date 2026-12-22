@@ -38,6 +38,7 @@ var GetInternalSquadUsageCommand;
             squadUuid: zod_1.z.uuid(),
             users: zod_1.z.array(zod_1.z.object({
                 id: zod_1.z.number(),
+                username: zod_1.z.string().optional(),
                 totalBytes: zod_1.z.number().describe('Total used bytes over the period (raw bytes)'),
             })),
             nextCursor: zod_1.z

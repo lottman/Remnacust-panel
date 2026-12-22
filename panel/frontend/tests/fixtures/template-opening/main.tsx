@@ -19,11 +19,12 @@ import { PanelAppearanceProvider } from '../../../src/shared/ui/appearance/appea
 import { SubscriptionTemplateEditorWidget } from '../../../src/widgets/dashboard/templates/subscription-template-editor/subscription-template-editor.widget'
 import { queryClient } from './support'
 
+const templateEditor = () => monacoEditor.getEditors().find((candidate) =>
+    candidate.getModel()?.uri.toString().startsWith('subscription-template://')
+)
 Object.assign(window, {
     showRestoredTemplateSuggestions() {
-        const editor = monacoEditor.getEditors().find((candidate) =>
-            candidate.getModel()?.uri.toString().startsWith('subscription-template://')
-        )
+        const editor = templateEditor()
         const model = editor?.getModel()
         if (!editor || !model) return
         const offset = model.getValue().indexOf('"|"')
@@ -31,6 +32,15 @@ Object.assign(window, {
         editor.setPosition(model.getPositionAt(offset + 1))
         editor.focus()
         editor.trigger('fixture', 'editor.action.triggerSuggest', undefined)
+    },
+    getTemplateSelection() {
+        const editor = templateEditor()
+        const selection = editor?.getSelection()
+        const model = editor?.getModel()
+        return {
+            text: model?.getValue(),
+            selected: selection && model?.getValueInRange(selection)
+        }
     }
 })
 

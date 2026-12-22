@@ -47,6 +47,7 @@ export namespace GetInternalSquadUsageCommand {
             users: z.array(
                 z.object({
                     id: z.number(),
+                    username: z.string().optional(),
                     totalBytes: z.number().describe('Total used bytes over the period (raw bytes)'),
                 }),
             ),

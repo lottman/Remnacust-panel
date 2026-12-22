@@ -297,8 +297,14 @@ export const NodesConfigProfilesDrawer = NiceModal.create((props: IProps) => {
                                                                 'config-profiles.drawer.widget.local-socks-applied'
                                                             )}
                                                         </Text>
-                                                        {isStandaloneLocalProxyConfig(profile.config) && (
+                                                        {isStandaloneLocalProxyConfig(
+                                                            profile.config
+                                                        ) && (
                                                             <Button
+                                                                disabled={
+                                                                    selectedProfileUuid ===
+                                                                    profile.uuid
+                                                                }
                                                                 onClick={() =>
                                                                     handleSelectAllInbounds(
                                                                         profile.uuid
@@ -307,7 +313,12 @@ export const NodesConfigProfilesDrawer = NiceModal.create((props: IProps) => {
                                                                 size="xs"
                                                                 variant="light"
                                                             >
-                                                                {t('common.action.select')}
+                                                                {t(
+                                                                    selectedProfileUuid ===
+                                                                        profile.uuid
+                                                                        ? 'config-profiles.drawer.widget.local-profile-selected'
+                                                                        : 'common.action.select'
+                                                                )}
                                                             </Button>
                                                         )}
                                                         {profile.local.map((inbound) => (

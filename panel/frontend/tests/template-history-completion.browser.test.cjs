@@ -34,4 +34,15 @@ test('the restored Xray template opens with Monaco suggestions', {
         document.querySelector('.monaco-editor .view-lines')?.textContent.includes('restored')`, 15000)
     await browser.evaluate('window.showRestoredTemplateSuggestions()')
     await browser.waitFor(`document.querySelector('.suggest-widget.visible')?.textContent.includes('random')`, 15000)
+    const suggestions = await browser.evaluate(`[...document.querySelectorAll('.suggest-widget.visible .monaco-list-row')]
+        .map(row => row.getAttribute('aria-label') ?? row.textContent)`)
+    for (const mode of ['all', 'random', 'group']) {
+        assert.equal(suggestions.filter(label => new RegExp(`^"?${mode}"?(,|$)`).test(label.trim())).length, 1)
+    }
+    const before = await browser.evaluate('window.getTemplateSelection().text')
+    await browser.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+    const selectAll = { key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65, modifiers: 2 }
+    await browser.send('Input.dispatchKeyEvent', { ...selectAll, type: 'rawKeyDown' })
+    await browser.send('Input.dispatchKeyEvent', { ...selectAll, type: 'keyUp' })
+    assert.deepEqual(await browser.evaluate('window.getTemplateSelection()'), { text: before, selected: before })
 })

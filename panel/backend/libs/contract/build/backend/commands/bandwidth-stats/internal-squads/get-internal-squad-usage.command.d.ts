@@ -18,6 +18,7 @@ export declare namespace GetInternalSquadUsageCommand {
             squadUuid: z.ZodUUID;
             users: z.ZodArray<z.ZodObject<{
                 id: z.ZodNumber;
+                username: z.ZodOptional<z.ZodString>;
                 totalBytes: z.ZodNumber;
             }, z.core.$strip>>;
             nextCursor: z.ZodNullable<z.ZodString>;

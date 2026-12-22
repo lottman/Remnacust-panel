@@ -33,7 +33,7 @@ FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe6407
 WORKDIR /opt/app
 
 LABEL org.opencontainers.image.title="Remnacust Subscription Page"
-LABEL org.opencontainers.image.version="1.1.7.185"
+LABEL org.opencontainers.image.version="1.1.7.186"
 LABEL org.opencontainers.image.description="Remnacust Subscription Page"
 LABEL org.opencontainers.image.url="https://github.com/lottman/Remnacust-panel"
 LABEL org.opencontainers.image.source="https://github.com/lottman/Remnacust-panel"

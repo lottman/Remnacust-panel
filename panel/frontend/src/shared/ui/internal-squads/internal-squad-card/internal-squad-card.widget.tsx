@@ -5,7 +5,7 @@ import { PiTag, PiUsers } from 'react-icons/pi'
 import { TbCirclesRelation, TbDownload, TbUpload } from 'react-icons/tb'
 
 import { showModal } from '@shared/_modals/show-modal'
-import { instance } from '@shared/api/axios'
+import { exportUsers } from '@shared/api/export-users'
 import { translateUiText as uiText } from '@shared/i18n/interface-text'
 import { formatInt } from '@shared/utils/misc'
 
@@ -20,20 +20,6 @@ export const InternalSquadCardShared = memo((props: IProps) => {
         showModal('internalSquads_internalSquadsInboundsDrawer', {
             squadUuid
         })
-    }
-
-    const handleExportSquadUsers = async (squadUuid: string, squadName: string) => {
-        const response = await instance.get('/users/export', {
-            params: { squadUuid }
-        })
-        const payload = response.data?.response ?? response.data
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
-        const url = URL.createObjectURL(blob)
-        const link = document.createElement('a')
-        link.href = url
-        link.download = `squad-${squadName}-users-${new Date().toISOString().slice(0, 10)}.json`
-        link.click()
-        URL.revokeObjectURL(url)
     }
 
     if (!internalSquad) {
@@ -81,7 +67,7 @@ export const InternalSquadCardShared = memo((props: IProps) => {
                             color="indigo"
                             onClick={(event) => {
                                 event.stopPropagation()
-                                void handleExportSquadUsers(internalSquad.uuid, internalSquad.name)
+                                void exportUsers(internalSquad)
                             }}
                             size="input-sm"
                             variant="soft"

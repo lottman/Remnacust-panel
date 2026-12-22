@@ -13,7 +13,6 @@ import { configureMonacoYaml, MonacoYaml, MonacoYamlOptions, SchemasSettings } f
 import { app } from 'src/config'
 
 import { loadXrayMode } from '@shared/api/hooks/xray-mode'
-import { hostHoverMarkdown } from '@shared/utils/monaco/host-hover'
 import { registerJsonSchema } from '@shared/utils/monaco/json-schema-registry'
 import { loadEditorSchema } from '@shared/utils/monaco/schema-cache'
 
@@ -84,7 +83,13 @@ export const configureMonaco = async (
 
         if (language === 'json') {
             let completionHosts = hosts
-            let updateSchema: ((schema: IJsonSchemaDocument) => void) | undefined
+            const schemaPath = getTemplateModelPath(templateType)
+            const registerTemplateSchema = (schema: IJsonSchemaDocument) =>
+                registerJsonSchema({
+                    fileMatch: [schemaPath, `${schemaPath}/*`],
+                    schema,
+                    uri: `https://subscription-template-${templateType.toLowerCase()}-schema.json`
+                })
             injectorCompletion?.dispose()
             injectorCompletion = monaco.languages.registerCompletionItemProvider('json', {
                 triggerCharacters: ['"', ':'],
@@ -123,19 +128,9 @@ export const configureMonaco = async (
             })
             const updateHosts = (nextHosts: GetHostsCommand.Response['response']) => {
                 completionHosts = nextHosts
-                const schema = injectorJsonSchema(
-                    nextHosts.map((host) => host.uuid),
-                    nextHosts.map(hostHoverMarkdown),
-                    [...new Set(nextHosts.flatMap((host) => host.tags))]
-                )
-                registerJsonSchema({
-                    fileMatch: ['subscription-template://*', getTemplateModelPath(templateType)],
-                    schema,
-                    uri: 'https://subscription-template-schema.json'
-                })
-                updateSchema?.(schema)
             }
-            updateHosts(hosts)
+            const schema = injectorJsonSchema()
+            registerTemplateSchema(schema)
 
             if (templateType === SUBSCRIPTION_TEMPLATE_TYPE.XRAY_JSON) {
                 const xraySchema = await loadEditorSchema<IJsonSchemaDocument>(
@@ -169,17 +164,8 @@ export const configureMonaco = async (
                         : xraySchema
 
                 if (!root) throw new Error('Xray schema root is unavailable')
-                updateSchema = (schema) => {
-                    root.properties = { ...root.properties, ...schema.properties }
-                    registerJsonSchema({
-                        fileMatch: [
-                            getTemplateModelPath(templateType),
-                            `${getTemplateModelPath(templateType)}/*`
-                        ],
-                        schema: xraySchema,
-                        uri: 'https://subscription-template-xray-schema.json'
-                    })
-                }
+                root.properties = { ...root.properties, ...schema.properties }
+                registerTemplateSchema(xraySchema)
             }
 
             if (templateType === SUBSCRIPTION_TEMPLATE_TYPE.SINGBOX) {
@@ -187,21 +173,11 @@ export const configureMonaco = async (
                     app.templateEditor.singboxJsonSchemaUrl
                 )
 
-                updateSchema = (schema) => {
-                    registerJsonSchema({
-                        fileMatch: [
-                            getTemplateModelPath(templateType),
-                            `${getTemplateModelPath(templateType)}/*`
-                        ],
-                        schema: {
-                            ...singboxSchema,
-                            properties: { ...singboxSchema.properties, ...schema.properties }
-                        },
-                        uri: 'https://singbox-schema.json'
-                    })
-                }
+                registerTemplateSchema({
+                    ...singboxSchema,
+                    properties: { ...singboxSchema.properties, ...schema.properties }
+                })
             }
-            updateHosts(completionHosts)
             return updateHosts
         }
     } catch (error) {

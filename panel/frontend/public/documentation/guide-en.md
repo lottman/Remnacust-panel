@@ -1532,6 +1532,7 @@ Until panel terms are accepted, navigation to other pages returns to Home. Sign-
 
 ### Fields and controls
 
+- **Telegram redirect URI**: Add this exact URL to Redirect URIs in BotFather.
 - **Authentication methods**: Manage your authentication methods.
 - **Frontend domain**: Passkey relying-party domain without https:// or a path, for example panel.example.com. Configure it together with origin.
 - **Backend domain**: Full HTTPS panel origin for WebAuthn, for example https://panel.example.com. It must match the origin opened in the browser.

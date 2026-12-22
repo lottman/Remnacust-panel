@@ -1,4 +1,8 @@
 {
+    "users-export": {
+        "failed": "无法导出用户。请重试。"
+    },
+    "limits-usage-unavailable": "用量汇总暂不可用。",
   "nodesRefresh": {
     "completed": "节点数据已刷新。"
   },
@@ -1165,6 +1169,7 @@
                 "config-profiles": "配置文件",
                 "local-socks": "本地入站",
                 "local-socks-applied": "分配配置后在节点上运行。请在配置中设置用户名和密码。",
+                "local-profile-selected": "已选择配置。保存后应用。",
                 "local-socks-password": "密码认证",
                 "local-socks-noauth": "无密码",
                 "no-inbounds-selected": "未选择入站配置"
@@ -1347,6 +1352,10 @@
         "review-settings-carefully-line-2": "应用更改前"
     },
     "auth-settings": {
+        "telegram-callback": {
+            "label": "Telegram 回调地址",
+            "description": "请将此完整地址添加到 BotFather 的 Redirect URIs 中。"
+        },
         "header": {
             "title": "认证方式",
             "description": "管理您的认证方式。"

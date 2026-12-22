@@ -149,7 +149,7 @@ export function ConfigEditorActionsFeature(props: Props) {
             ),
             centered: true,
             labels: { confirm: t('common.action.save'), cancel: t('common.action.cancel') },
-            confirmProps: { color: 'red' },
+            confirmProps: { color: 'red', variant: 'soft' },
             onConfirm: handleSave
         })
     }

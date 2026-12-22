@@ -35,11 +35,16 @@ async function fixture(claims = {}, githubEmails = []) {
     const providers = ['github', 'pocketid', 'yandex', 'keycloak', 'generic', 'telegram'];
     const settings = { oauth2Settings: Object.fromEntries(providers.map((provider) => [provider, {
         enabled: true, allowedEmails: ['admin@example.test'], allowedIds: ['fixture-telegram-id'], withPkce: true,
-        clientId: 'fixture-client', keycloakDomain: 'id.example.test', realm: 'fixture',
+        clientId: 'fixture-client', clientSecret: 'fixture-secret', frontendDomain: 'panel.example.test', keycloakDomain: 'id.example.test', realm: 'fixture',
         tokenUrl: 'https://id.example.test/token', plainDomain: 'id.example.test',
         expectedIssuer: 'https://id.example.test/tenant/issuer',
     }])) };
     mocks.arctic = { ...arctic, GitHub: class { constructor() { return client; } } };
+    mocks['./telegram-oidc'] = {
+        exchangeTelegramCode: async () => idToken({ ...validClaims(), iss: issuers.telegram, ...claims }),
+        verifyTelegramIdToken: async () => {},
+    };
+    mocks['@libs/contracts/api'] = { AUTH_ROUTES: { OAUTH2: { CALLBACK: 'oauth2/callback' } } };
     mocks['@nestjs/common'] = require('@nestjs/common');
     mocks.rxjs = require('rxjs');
     mocks['@common/types'] = { ok: (response) => ({ isOk: true, response }), fail: (error) => ({ isOk: false, error }) };

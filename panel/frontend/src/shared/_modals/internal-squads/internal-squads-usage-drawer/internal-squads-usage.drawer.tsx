@@ -97,8 +97,8 @@ export const InternalSquadsUsageDrawer = NiceModal.create((props: IProps) => {
 
     const usageUsers = internalSquadUsage?.pages.flatMap((page) => page.users) ?? []
 
-    const handleViewUser = async (user: ITopLeaderboardItem) => {
-        showModal('users_viewUserModal', { userId: Number(user.name) })
+    const handleViewUser = (user: ITopLeaderboardItem & { userId: number }) => {
+        showModal('users_viewUserModal', { userId: user.userId })
     }
 
     return (
@@ -154,7 +154,7 @@ export const InternalSquadsUsageDrawer = NiceModal.create((props: IProps) => {
             }
         >
             <Stack gap="md">
-                <Group gap="xs" justify="flex-end" wrap="nowrap">
+                <Group gap="xs" grow wrap="nowrap">
                     <TrafficLimitInput
                         hideControls
                         size="md"
@@ -167,7 +167,7 @@ export const InternalSquadsUsageDrawer = NiceModal.create((props: IProps) => {
                     />
                 </Group>
 
-                <Group gap="xs" justify="flex-end" wrap="nowrap">
+                <Group gap="xs" grow wrap="nowrap">
                     <DatePickerInput
                         allowSingleDateInRange
                         dropdownType="modal"
@@ -263,7 +263,8 @@ export const InternalSquadsUsageDrawer = NiceModal.create((props: IProps) => {
                     isLoading={isLoading}
                     items={usageUsers.map((user) => ({
                         color: colorFromId(user.id),
-                        name: user.id.toString(),
+                        name: user.username || String(user.id),
+                        userId: user.id,
                         total: user.totalBytes
                     }))}
                     maxHeight={500}

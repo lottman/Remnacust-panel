@@ -1,4 +1,8 @@
 {
+    "users-export": {
+        "failed": "صدور کاربران انجام نشد. دوباره تلاش کنید."
+    },
+    "limits-usage-unavailable": "مجموع مصرف در دسترس نیست.",
   "nodesRefresh": {
     "completed": "داده‌های نودها به‌روزرسانی شد."
   },
@@ -1165,6 +1169,7 @@
                 "config-profiles": "پروفایل‌های پیکربندی",
                 "local-socks": "ورودی‌های محلی",
                 "local-socks-applied": "پس از تخصیص پروفایل روی نود اجرا می‌شوند. نام کاربری و گذرواژه را در پیکربندی پروفایل تنظیم کنید.",
+                "local-profile-selected": "پروفایل انتخاب شد. برای اعمال، ذخیره کنید.",
                 "local-socks-password": "با گذرواژه",
                 "local-socks-noauth": "بدون گذرواژه",
                 "no-inbounds-selected": "اینباندی انتخاب نشده است"
@@ -1347,6 +1352,10 @@
         "review-settings-carefully-line-2": "تنظیمات را به دقت بررسی کنید"
     },
     "auth-settings": {
+        "telegram-callback": {
+            "label": "نشانی بازگشت تلگرام",
+            "description": "این نشانی کامل را در بخش Redirect URIs در BotFather وارد کنید."
+        },
         "header": {
             "title": "روش های احراز هویت",
             "description": "روش های احراز هویت خود را مدیریت کنید"

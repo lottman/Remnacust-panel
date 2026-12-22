@@ -1,7 +1,7 @@
 // JSON Schema conditionals use the literal then keyword; these are not Promise methods.
 /* oxlint-disable unicorn/no-thenable */
 import i18next from 'i18next'
-export function injectorJsonSchema(hostUuids: string[], descriptions: string[], tags: string[]) {
+export function injectorJsonSchema() {
     const host = {
         type: 'string',
         format: 'uuid'
@@ -82,16 +82,12 @@ export function injectorJsonSchema(hostUuids: string[], descriptions: string[], 
                             hosts: {
                                 type: 'array',
                                 maxItems: 10000,
-                                items: {
-                                    ...host,
-                                    examples: hostUuids,
-                                    markdownEnumDescriptions: descriptions
-                                }
+                                items: host
                             },
                             tags: {
                                 type: 'array',
                                 maxItems: 10000,
-                                items: { ...tag, examples: tags }
+                                items: tag
                             }
                         },
                         additionalProperties: false
@@ -109,12 +105,12 @@ export function injectorJsonSchema(hostUuids: string[], descriptions: string[], 
                                 hosts: {
                                     type: 'array',
                                     maxItems: 10000,
-                                    items: { ...host, examples: hostUuids }
+                                    items: host
                                 },
                                 tags: {
                                     type: 'array',
                                     maxItems: 10000,
-                                    items: { ...tag, examples: tags }
+                                    items: tag
                                 }
                             }
                         }

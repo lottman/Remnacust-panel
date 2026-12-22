@@ -1532,6 +1532,7 @@ curl --fail --silent --show-error "https://sub.example.net/${KEY}/json" -H 'User
 
 ### فیلدها و کنترل‌ها
 
+- **نشانی بازگشت تلگرام**: این نشانی کامل را در بخش Redirect URIs در BotFather وارد کنید.
 - **روش های احراز هویت**: روش های احراز هویت خود را مدیریت کنید
 - **دامنه فرانت‌اند**: دامنه passkey بدون https:// و مسیر، مانند panel.example.com؛ همراه origin تنظیم کنید.
 - **دامنه بک‌اند**: آدرس کامل HTTPS پنل برای WebAuthn، مانند https://panel.example.com؛ باید با مبدأ مرورگر یکسان باشد.

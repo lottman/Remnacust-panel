@@ -3,11 +3,12 @@ const { test } = require('node:test');
 const { source } = require('./upstream-filter-fixture.cjs');
 const load = require('./load-typescript.cjs');
 const path = require('node:path');
-const { selectInjectHosts } = source('modules/subscription-template/generators/inject-host-selection.ts');
+const selection = source('modules/subscription-template/generators/inject-host-selection.ts');
+const { selectInjectHosts } = selection;
 const { InjectHostsEntrySchema, RemnawaveInjectorSchema } = load(path.join(__dirname, '../libs/contract/models/xray-json-advanced/remnawave-injector.schema.ts'));
 const { indexXrayTemplateAssignments, assignedXrayTemplate, recipientXrayTemplate, assignedXrayTemplates, recipientXrayTemplates } = source('modules/hosts/utils/xray-template-assignments.ts');
 const { XrayJsonGeneratorService } = source('modules/subscription-template/generators/xray-json.generator.service.ts', {
-    './inject-host-selection': { selectInjectHosts }, '../host-mapper': { applyHostMapper: value => value },
+    './inject-host-selection': selection, '../host-mapper': { applyHostMapper: value => value },
     '@common/utils/bounded-regex': { configuredRegex: { test: async (pattern,value) => new RegExp(pattern).test(value) } },
     '@common/utils': { isNonEmptyObject: value => value && Object.keys(value).length > 0 }
 });

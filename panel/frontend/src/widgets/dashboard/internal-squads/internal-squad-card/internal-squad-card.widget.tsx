@@ -14,7 +14,7 @@ import {
 } from 'react-icons/tb'
 
 import { showModal } from '@shared/_modals/show-modal'
-import { instance } from '@shared/api/axios'
+import { exportUsers } from '@shared/api/export-users'
 import { WithDndSortable } from '@shared/hocs/with-dnd-sortable'
 import { useUiText } from '@shared/i18n/interface-text'
 import { EntityCardShared } from '@shared/ui/entity-card'
@@ -39,22 +39,6 @@ export function InternalSquadCardWidget(props: IProps) {
 
     const { t } = useTranslation()
     const [importOpened, setImportOpened] = useState(false)
-
-    const handleExportSquadUsers = async () => {
-        const response = await instance.get('/users/export', {
-            params: { squadUuid: internalSquad.uuid }
-        })
-        const payload = response.data?.response ?? response.data
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
-        const url = URL.createObjectURL(blob)
-        const link = document.createElement('a')
-        link.href = url
-        link.download = `squad-${internalSquad.name}-users-${new Date()
-            .toISOString()
-            .slice(0, 10)}.json`
-        link.click()
-        URL.revokeObjectURL(url)
-    }
 
     const { membersCount } = internalSquad.info
     const { inboundsCount } = internalSquad.info
@@ -137,7 +121,7 @@ export function InternalSquadCardWidget(props: IProps) {
                             <Menu.Item
                                 color="indigo"
                                 leftSection={<TbDownload size={18} />}
-                                onClick={() => void handleExportSquadUsers()}
+                                onClick={() => void exportUsers(internalSquad)}
                             >
                                 {uiText('export-squad-users-file-0a3a333')}
                             </Menu.Item>

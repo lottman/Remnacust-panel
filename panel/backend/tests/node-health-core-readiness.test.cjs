@@ -273,6 +273,28 @@ test('a live Core that briefly refuses stats gets a second poll in the same job'
     assert.deepEqual(f.starts, []);
 });
 
+test('health refresh rediscovers missing versions without queuing a node restart', async () => {
+    const f = fixture({ connected: true, validStats: true });
+    const revision = '00000000-0000-4000-8000-000000000002';
+    f.state.controlRevision = revision;
+    f.job.data.controlRevision = revision;
+    f.job.data.ipScanAt = Date.now();
+    f.worker.rawCacheService.set = async (key, value) => f.cache.set(key, value);
+    f.worker.axios.getSystemStats = async () => ({
+        isOk: true,
+        response: { xrayInfo: { uptime: 120 }, system: { stats: null } },
+    });
+    f.worker.axios.getNodeHealth = async () => {
+        f.calls.health++;
+        return { isOk: true, response: { nodeVersion: '1.1.46', xrayVersion: '1.1.25' } };
+    };
+    await f.worker.process(f.job);
+    assert.deepEqual(f.cache.get(keys.NODE_VERSIONS(f.nodeUuid)), { node: '1.1.46', xray: '1.1.25' });
+    await f.worker.process({ ...f.job, timestamp: f.job.timestamp + 10000 });
+    assert.equal(f.calls.health, 1);
+    assert.deepEqual(f.starts, []);
+});
+
 test('one missed ten-second poll keeps the last snapshot without extending its expiry', async () => {
     const f = fixture({ code: 'NODE_HTTP_503', connected: true, cachedCore: true });
     const revision = '00000000-0000-4000-8000-000000000002';

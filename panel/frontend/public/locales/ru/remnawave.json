@@ -1,4 +1,8 @@
 {
+    "users-export": {
+        "failed": "Не удалось экспортировать пользователей. Повторите попытку."
+    },
+    "limits-usage-unavailable": "Итоги расхода трафика недоступны.",
   "nodesRefresh": {
     "completed": "Данные нод обновлены."
   },
@@ -1165,6 +1169,7 @@
                 "config-profiles": "Профили",
                 "local-socks": "Локальные входы",
                 "local-socks-applied": "Работают на ноде после назначения профиля. Логин и пароль задаются в конфигурации профиля.",
+                "local-profile-selected": "Профиль выбран. Сохраните, чтобы применить.",
                 "local-socks-password": "С паролем",
                 "local-socks-noauth": "Без пароля",
                 "no-inbounds-selected": "Инбаунды не выбраны"
@@ -1347,6 +1352,10 @@
         "review-settings-carefully-line-2": "прежде чем применять изменения"
     },
     "auth-settings": {
+        "telegram-callback": {
+            "label": "Адрес возврата Telegram",
+            "description": "Добавьте этот адрес целиком в Redirect URIs в BotFather. Укажите путь вместе с доменом."
+        },
         "header": {
             "title": "Способы входа",
             "description": "Управление способами входа."

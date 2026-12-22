@@ -117,7 +117,7 @@ export function documentLimits(document: OpenAPIObject): void {
         unlimited: z.boolean(),
     });
     const responses: Record<string, z.ZodType> = {
-        '/api/limits': z.array(scope),
+        '/api/limits': z.array(scope.partial({ usedBytes: true })),
         '/api/limits/usage-history': z.object({
             totalBytes: z.string(),
             days: z.array(z.object({ date: z.iso.date(), usedBytes: z.string() })),

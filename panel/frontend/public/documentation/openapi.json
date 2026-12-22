@@ -14097,7 +14097,21 @@
     "/api/limits": {
       "get": {
         "operationId": "LimitsController_list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "usage",
+            "required": false,
+            "in": "query",
+            "description": "Set to false to list scope settings without aggregating traffic usage.",
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful operation. Byte counters are decimal strings.",
@@ -14172,7 +14186,6 @@
                           "key",
                           "name",
                           "limitBytes",
-                          "usedBytes",
                           "viewPosition",
                           "speedLimitMbps",
                           "deviceSpeedLimitMbps",
@@ -20391,9 +20404,9 @@
     }
   },
   "info": {
-    "title": "Remnacust API v1.1.7.185",
+    "title": "Remnacust API v1.1.7.186",
     "description": "\nRemnacust manages Xray users, nodes, configuration profiles and subscriptions.\n\n## Resources\n* https://t.me/lottman\n* https://github.com/lottman/Remnacust-panel\n",
-    "version": "1.1.7.185",
+    "version": "1.1.7.186",
     "contact": {},
     "license": {
       "name": "AGPL-3.0",
@@ -32957,6 +32970,9 @@
                   "properties": {
                     "id": {
                       "type": "number"
+                    },
+                    "username": {
+                      "type": "string"
                     },
                     "totalBytes": {
                       "type": "number",

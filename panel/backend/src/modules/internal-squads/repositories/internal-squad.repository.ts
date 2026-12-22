@@ -356,7 +356,7 @@ export class InternalSquadRepository implements ICrud<InternalSquadEntity> {
         limit: number;
         cursor?: number;
     }): Promise<{
-        users: { id: number; totalBytes: number }[];
+        users: { id: number; username: string; totalBytes: number }[];
         nextCursor: string | null;
         hasMore: boolean;
     }> {
@@ -369,6 +369,7 @@ export class InternalSquadRepository implements ICrud<InternalSquadEntity> {
 
         let qb = this.qb.kysely
             .selectFrom('internalSquadMembers as m')
+            .innerJoin('users as u', 'u.id', 'm.userId')
             .innerJoin('nodesUserUsageHistory as h', 'h.userId', 'm.userId')
             .where('m.internalSquadUuid', '=', getKyselyUuid(squadUuid))
             .where('h.createdAt', '>=', start)
@@ -384,9 +385,13 @@ export class InternalSquadRepository implements ICrud<InternalSquadEntity> {
         }
 
         const rows = await qb
-            .groupBy(['m.userId'])
+            .groupBy(['m.userId', 'u.username'])
             .having((eb) => eb(eb.fn.sum('h.totalBytes'), '>=', BigInt(minTotalBytes)))
-            .select((eb) => ['m.userId as id', eb.fn.sum('h.totalBytes').as('totalBytes')])
+            .select((eb) => [
+                'm.userId as id',
+                'u.username',
+                eb.fn.sum('h.totalBytes').as('totalBytes'),
+            ])
             .orderBy('m.userId', 'asc')
             .limit(limit + 1)
             .execute();
@@ -399,6 +404,7 @@ export class InternalSquadRepository implements ICrud<InternalSquadEntity> {
         return {
             users: rows.map((row) => ({
                 id: Number(row.id),
+                username: row.username,
                 totalBytes: Number(row.totalBytes),
             })),
             nextCursor: hasMore ? String(rows[rows.length - 1].id) : null,

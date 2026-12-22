@@ -30,6 +30,32 @@ function host(uuid, isHidden = true) {
     };
 }
 
+test('retry a sampled host that cannot bind without dropping another host at the same IP', async () => {
+    const recipient = host('automatic', false);
+    const first = host('first');
+    const second = host('second');
+    first.address = second.address = '192.0.2.1';
+    const sources = [first, second];
+    const template = {
+        outbounds: [{ tag: 'direct', protocol: 'freedom' }],
+        remnawave: { injectHosts: [{ mode: 'random', tagPrefix: 'pool',
+            selector: { type: 'uuids', values: ['first', 'second'], expected: 1 } }] },
+    };
+    const generator = new XrayJsonGeneratorService({ getCachedTemplateByType: async () => template });
+    const calls = [];
+    const [config] = JSON.parse(await generator.generateConfig({
+        hosts: [recipient, ...sources],
+        isExtendedClient: false,
+        bindAutoselect: async (_, ids) => {
+            calls.push(ids[0]);
+            return calls.length === 1 ? [] : sources.filter(item => ids.includes(item.metadata.uuid));
+        },
+    }));
+    assert.equal(calls.length, 2);
+    assert.notEqual(calls[0], calls[1]);
+    assert.equal(config.outbounds[0].settings.vnext[0].address, '192.0.2.1');
+});
+
 test('reports the empty pool for an omitted profile and keeps another profile', async () => {
     const recipient = host('automatic', false);
     const standalone = host('standalone', false);

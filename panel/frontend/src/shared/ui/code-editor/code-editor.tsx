@@ -113,6 +113,12 @@ export function CodeEditor(props: Props) {
     }
 
     const handleMount: OnMount = (instance, monaco) => {
+        instance.addCommand(
+            monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyA,
+            () => instance.trigger('keyboard', 'editor.action.selectAll', null),
+            'editorTextFocus'
+        )
+
         if (isJson) {
             instance.addAction({
                 id: REPAIR_ACTION_ID,

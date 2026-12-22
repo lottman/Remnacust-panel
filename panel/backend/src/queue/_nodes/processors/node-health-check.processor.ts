@@ -396,8 +396,14 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
             host?.success && host.data.cpus > 0 && host.data.memoryTotal > 0
                 ? host.data
                 : undefined;
+        const versions =
+            stats.system && controlRevision && !metricsOnly
+                ? await this.readMissingVersions(connectionOpts, nodeUuid, controlRevision)
+                : null;
         if (
             !(await this.writeTelemetry(nodeUuid, controlRevision, observedAt, attempt, [
+                ...(info ? [{ key: CACHE_KEYS.NODE_SYSTEM_INFO(nodeUuid), value: info }] : []),
+                ...(versions ? [{ key: CACHE_KEYS.NODE_VERSIONS(nodeUuid), value: versions }] : []),
                 {
                     key: CACHE_KEYS.NODE_TELEMETRY_SNAPSHOT(nodeUuid),
                     value: {
@@ -482,6 +488,26 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
         const retryAt = await this.rawCacheService.get<number>(hostPolicyRetryKey(nodeUuid));
         if (typeof retryAt !== 'number' || !Number.isFinite(retryAt) || retryAt <= Date.now())
             await this.nodesQueuesService.startNode({ nodeUuid });
+    }
+
+    private async readMissingVersions(
+        connectionOpts: INodeConnectionOpts,
+        nodeUuid: string,
+        controlRevision: string,
+    ): Promise<{ node: string; xray: string } | null> {
+        const key = `node-version-refresh:${nodeUuid}:${controlRevision}`;
+        try {
+            if (await this.rawCacheService.get(CACHE_KEYS.NODE_VERSIONS(nodeUuid))) return null;
+            if (await this.rawCacheService.get(key)) return null;
+            await this.rawCacheService.set(key, true, 120);
+            const result = await this.axios.getNodeHealth(connectionOpts, controlRevision, 3000);
+            const versions = result.isOk ? result.response : null;
+            return versions && typeof versions.nodeVersion === 'string' && versions.xrayVersion
+                ? { node: versions.nodeVersion, xray: versions.xrayVersion }
+                : null;
+        } catch {
+            return null;
+        }
     }
 
     private async clearLiveTelemetry(

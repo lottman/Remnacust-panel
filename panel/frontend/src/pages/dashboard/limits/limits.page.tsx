@@ -79,7 +79,8 @@ export function LimitsPage() {
 
     const client = useQueryClient()
     const [refreshing, setRefreshing] = useState(false)
-    const locale = useTranslation().i18n.language
+    const { t, i18n } = useTranslation()
+    const locale = i18n.language
     const scopes = useLimitScopes()
     const [sort, setSort] = useLocalStorage<ScopeSort>({
         key: 'limit-scope-sort',
@@ -225,6 +226,9 @@ export function LimitsPage() {
                                 </Tooltip>
                             </Group>
                         </Group>
+                        {scopes.usageError && (
+                            <Alert color="yellow">{t('limits-usage-unavailable')}</Alert>
+                        )}
                         {scopes.isError ? (
                             <Alert color="red">
                                 {uiText('could-not-load-limits-press-refresh-8e66afe')}

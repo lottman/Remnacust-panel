@@ -10,7 +10,7 @@ import {
     Query,
     UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { Roles } from '@common/decorators/roles/roles';
 import { ApiScopeEndpoint, ApiScopeResource } from '@common/decorators/scopes';
@@ -111,7 +111,20 @@ export class LimitsController {
         }),
     )
     @Header('Cache-Control', 'no-store')
-    async list() {
+    @ApiQuery({
+        name: 'usage',
+        required: false,
+        enum: ['true', 'false'],
+        description: 'Set to false to list scope settings without aggregating traffic usage.',
+    })
+    async list(@Query('usage') usage?: string) {
+        if (usage === 'false') {
+            return {
+                response: (await this.service.list(false)).map(
+                    ({ usedBytes: _usedBytes, ...scope }) => scope,
+                ),
+            };
+        }
         return { response: await this.service.list() };
     }
     @Get('targets')

@@ -90,6 +90,7 @@ export function SubscriptionTemplateEditorWidget(props: Props) {
     const geofilesEnabled = geofiles.canGenerateClientSettings && template.geofilesEnabled === true
     const format = template.templateType as ClientFormat
     const [activeTab, setActiveTab] = useState<string | null>('code')
+    const [restoreCount, setRestoreCount] = useState(0)
     const [autoselectOpened, setAutoselectOpened] = useState(false)
     if (!geofilesEnabled && activeTab === 'geofiles') setActiveTab('code')
 
@@ -301,6 +302,7 @@ export function SubscriptionTemplateEditorWidget(props: Props) {
                         )}
 
                         <CodeEditor
+                            key={restoreCount}
                             beforeMount={handleEditorWillMount}
                             className={styles.monacoEditor}
                             defaultLanguage={editorType}
@@ -395,6 +397,7 @@ export function SubscriptionTemplateEditorWidget(props: Props) {
                                 recovery={recovery}
                                 onRestore={(code) => {
                                     setDraft(code)
+                                    setRestoreCount((count) => count + 1)
                                     setActiveTab('code')
                                 }}
                             />

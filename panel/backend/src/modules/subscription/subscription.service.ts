@@ -120,6 +120,7 @@ export class SubscriptionService {
                 templateUuid: string | null;
                 included: boolean;
                 reason: string;
+                emptyInjectPool?: number;
                 speedLimitMbps: number | null;
                 deviceSpeedLimitMbps: number | null;
             }[];
@@ -464,18 +465,25 @@ export class SubscriptionService {
                         ? presentationHosts
                         : undefined,
                 onResolvedHosts: preview
-                    ? (hostUuids, invalidHostUuids = []) => {
+                    ? (hostUuids, invalidHostUuids = [], emptyInjectPools) => {
                           preview.resolvedHostCount = hostUuids.length;
                           const rendered = new Set(hostUuids);
                           const invalid = new Set(invalidHostUuids);
                           preview.hosts = preview.hosts?.map((host) =>
-                              ['candidate', 'invalidConfiguration'].includes(host.reason)
+                              ['candidate', 'invalidConfiguration', 'emptyInjectPool'].includes(
+                                  host.reason,
+                              )
                                   ? {
                                         ...host,
                                         included: rendered.has(host.uuid),
-                                        reason: invalid.has(host.uuid)
-                                            ? 'invalidConfiguration'
-                                            : 'candidate',
+                                        emptyInjectPool: emptyInjectPools?.get(host.uuid),
+                                        reason:
+                                            !rendered.has(host.uuid) &&
+                                            emptyInjectPools?.has(host.uuid)
+                                                ? 'emptyInjectPool'
+                                                : invalid.has(host.uuid)
+                                                  ? 'invalidConfiguration'
+                                                  : 'candidate',
                                     }
                                   : host,
                           );

@@ -9,7 +9,6 @@ export const PANEL_BUILD_URL_PARAM = '_remnacust_build'
 export const PANEL_UI_CACHE_KEYS = [
     'remnacustUpdatesStore',
     'viewPreferencesStore',
-    'xera-panel-appearance-v1',
     'x-rmnw-users-table',
     'x-rmnw-srh-inspector-table',
     'x-rmnw-hwid-inspector-table',

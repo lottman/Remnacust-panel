@@ -6,8 +6,10 @@ import { Button, DirectionProvider, Group, Stack, Text } from '@mantine/core'
 import { ModalsProvider } from '@mantine/modals'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
 import i18next from 'i18next'
+import { editor as monacoEditor } from 'monaco-editor/editor'
 import { createRoot } from 'react-dom/client'
 import { I18nextProvider } from 'react-i18next'
+import { createMemoryRouter, RouterProvider } from 'react-router'
 
 import en from '../../../public/locales/en/remnawave.json'
 import fa from '../../../public/locales/fa/remnawave.json'
@@ -16,6 +18,21 @@ import zh from '../../../public/locales/zh/remnawave.json'
 import { PanelAppearanceProvider } from '../../../src/shared/ui/appearance/appearance'
 import { SubscriptionTemplateEditorWidget } from '../../../src/widgets/dashboard/templates/subscription-template-editor/subscription-template-editor.widget'
 import { queryClient } from './support'
+
+Object.assign(window, {
+    showRestoredTemplateSuggestions() {
+        const editor = monacoEditor.getEditors().find((candidate) =>
+            candidate.getModel()?.uri.toString().startsWith('subscription-template://')
+        )
+        const model = editor?.getModel()
+        if (!editor || !model) return
+        const offset = model.getValue().indexOf('"|"')
+        if (offset < 0) return
+        editor.setPosition(model.getPositionAt(offset + 1))
+        editor.focus()
+        editor.trigger('fixture', 'editor.action.triggerSuggest', undefined)
+    }
+})
 
 const language = new URLSearchParams(location.search).get('lang') ?? 'en'
 await i18next.init({
@@ -76,7 +93,7 @@ createRoot(document.getElementById('root')!).render(
             <PanelAppearanceProvider>
                 <ModalsProvider>
                     <QueryClientProvider client={queryClient}>
-                        <App />
+                        <RouterProvider router={createMemoryRouter([{ path: '/', element: <App /> }])} />
                     </QueryClientProvider>
                 </ModalsProvider>
             </PanelAppearanceProvider>

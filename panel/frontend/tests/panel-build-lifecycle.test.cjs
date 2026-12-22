@@ -24,7 +24,7 @@ function browser(local = storage(), session = storage(), href = 'https://panel.e
 }
 
 test('first migration resets UI caches while preserving auth, saved templates, licence and recovery intents', async () => {
-    const preserved = { sessionStore: 'token', miscStore: 'accepted', 'x-rmnw-users-table-templates': 'saved', 'quota-recovery-operation': 'pending', 'other-app': 'value' };
+    const preserved = { sessionStore: 'token', miscStore: 'accepted', 'x-rmnw-users-table-templates': 'saved', 'quota-recovery-operation': 'pending', 'other-app': 'value', 'xera-panel-appearance-v1': '{"theme":"Dark","accent":"Coral"}' };
     const local = storage({ ...preserved, ...Object.fromEntries(PANEL_UI_CACHE_KEYS.map(key => [key, 'stale'])) });
     const tab = browser(local);
     assert.equal(await tab.accept(metadata('1.1.7.98')), true);

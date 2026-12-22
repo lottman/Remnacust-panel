@@ -84,7 +84,11 @@ export interface XrayJsonConfig {
 }
 
 export interface IGenerateConfigParams {
-    onProfileReport?: (report: { renderedHostUuids: string[]; invalidHostUuids: string[] }) => void;
+    onProfileReport?: (report: {
+        renderedHostUuids: string[];
+        invalidHostUuids: string[];
+        emptyInjectPools?: ReadonlyMap<string, number>;
+    }) => void;
     hosts: ResolvedProxyConfig[];
     autoselectCandidates?: () => Promise<ResolvedProxyConfig[]>;
     autoselectSelections?: Map<string, ResolvedProxyConfig[]>;

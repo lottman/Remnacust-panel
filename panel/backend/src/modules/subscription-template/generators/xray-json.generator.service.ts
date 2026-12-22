@@ -242,6 +242,7 @@ export class XrayJsonGeneratorService {
             let inactiveDefault: Promise<Record<string, unknown>> | undefined;
             const renderedHostUuids = new Set<string>();
             const invalidHostUuids = new Set<string>();
+            const emptyInjectPools = new Map<string, number>();
             let outputBytes = 2;
             const serialize = (config: XrayJsonConfig) => {
                 const rendered = ensureResponseTimeProbes(
@@ -321,6 +322,7 @@ export class XrayJsonGeneratorService {
                                 params.bindAutoselect,
                                 params.autoselectSelections,
                                 variant?.key ?? 'default',
+                                (pool) => emptyInjectPools.set(source.metadata.uuid, pool),
                             );
                             return injected ? serialize(injected) : undefined;
                         }
@@ -384,6 +386,7 @@ export class XrayJsonGeneratorService {
             params.onProfileReport?.({
                 renderedHostUuids: [...renderedHostUuids],
                 invalidHostUuids: [...invalidHostUuids],
+                ...(emptyInjectPools.size && { emptyInjectPools }),
             });
             if (invalidHostUuids.size && !renderedHostUuids.size)
                 throw new ClientPoolError('xray-route-reference');
@@ -840,6 +843,7 @@ export class XrayJsonGeneratorService {
         bindAutoselect?: IGenerateConfigParams['bindAutoselect'],
         selections?: IGenerateConfigParams['autoselectSelections'],
         selectionScope = 'default',
+        onEmptyPool?: (pool: number) => void,
     ): Promise<XrayJsonConfig | null> {
         const { remnawave: injector, ...template } = baseTemplate;
         if (!injector) return null;
@@ -886,8 +890,10 @@ export class XrayJsonGeneratorService {
             if (
                 (entry.mode || (entry.addressFamily && entry.addressFamily !== 'any')) &&
                 selected.length === 0
-            )
+            ) {
+                onEmptyPool?.(index + 1);
                 return null;
+            }
             firstSource ??= selected[0];
             injectedOutbounds.push(
                 ...this.buildTaggedOutbounds(selected, {

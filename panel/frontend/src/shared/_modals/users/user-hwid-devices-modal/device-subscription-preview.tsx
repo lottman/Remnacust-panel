@@ -52,6 +52,8 @@ type Report = {
             | 'formatExcluded'
             | 'ruleExcluded'
             | 'invalidConfiguration'
+            | 'emptyInjectPool'
+        emptyInjectPool?: number
         speedLimitMbps: number | null
         deviceSpeedLimitMbps: number | null
     }[]
@@ -215,7 +217,9 @@ export function DeviceSubscriptionPreviewContent({
                                     {host.remark}
                                 </Text>
                                 <Text size="xs" c="dimmed">
-                                    {t(`operations.host_${host.reason}`)}
+                                    {t(`operations.host_${host.reason}`, {
+                                        pool: host.emptyInjectPool
+                                    })}
                                 </Text>
                                 {host.templateUuid && (
                                     <Text size="xs">

@@ -38,7 +38,20 @@ export function TemplateEditorActionsFeature({ getValue }: { getValue: () => str
         </Button>
     )
 }
-export const instance = { get: async () => ({ data: { response: [] } }) }
+export const instance = {
+    get: async () => ({
+        data: {
+            response: [{
+                uuid: '00000000-0000-4000-8000-000000000002',
+                name: 'Previous fixture',
+                createdAt: '2026-01-01T00:00:00Z',
+                encodedTemplateYaml: null,
+                templateJson: null,
+                draftContent: '{\n  "outbounds": [],\n  "remarks": "restored",\n  "remnawave": { "injectHosts": [{ "mode": "|" }] }\n}'
+            }]
+        }
+    })
+}
 export const selectedXrayMode = () =>
     new URLSearchParams(location.search).get('mode') === 'default'
         ? ('default' as const)

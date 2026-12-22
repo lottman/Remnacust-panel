@@ -225,6 +225,7 @@ export class RenderTemplatesService {
                             params.onResolvedHosts?.(
                                 report.renderedHostUuids,
                                 report.invalidHostUuids,
+                                report.emptyInjectPools,
                             ),
                         hosts: formattedHosts,
                         autoselectCandidates,

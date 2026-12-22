@@ -30,6 +30,38 @@ function host(uuid, isHidden = true) {
     };
 }
 
+test('reports the empty pool for an omitted profile and keeps another profile', async () => {
+    const recipient = host('automatic', false);
+    const standalone = host('standalone', false);
+    const eu = host('eu');
+    const ru = host('ru');
+    eu.metadata.tags = ['GEMINI'];
+    ru.metadata.tags = ['RU_GEMINI'];
+    const normal = { outbounds: [{ tag: 'direct', protocol: 'freedom' }] };
+    recipient.clientOverrides.xrayJsonTemplate = {
+        ...normal,
+        remnawave: {
+            injectHosts: [
+                { mode: 'random', tagPrefix: 'eu', selector: { type: 'tags', values: ['GEMINI'], expected: 3 } },
+                { mode: 'random', tagPrefix: 'ru', selector: { type: 'tags', values: ['RU_GEMINI'], expected: 1 } },
+            ],
+        },
+    };
+    const generator = new XrayJsonGeneratorService({ getCachedTemplateByType: async () => normal });
+    let report;
+    const params = {
+        hosts: [recipient, standalone, eu],
+        isExtendedClient: false,
+        onProfileReport: (value) => { report = value; },
+    };
+    const missing = JSON.parse(await generator.generateConfig(params));
+    assert.deepEqual(missing.map(({ remarks }) => remarks), ['standalone']);
+    assert.equal(report.emptyInjectPools.get('automatic'), 2);
+    const ready = JSON.parse(await generator.generateConfig({ ...params, hosts: [...params.hosts, ru] }));
+    assert.deepEqual(ready.find(({ remarks }) => remarks === 'automatic').outbounds.map(({ tag }) => tag), ['eu', 'ru', 'direct']);
+    assert.equal(report.emptyInjectPools, undefined);
+});
+
 test('rendered fallback balancers contain their required observer for every injected member', async () => {
     const members = [host('first'), host('second')];
     for (const type of ['roundRobin', 'random', 'leastLoad']) {

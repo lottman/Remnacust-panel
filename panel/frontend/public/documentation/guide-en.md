@@ -236,9 +236,9 @@ The application must send supported HWID headers. Removing a registration is not
 
 ### Fields and controls
 
+- **Description**: An administrator description of the record, such as service terms or a note about its settings.
 - **Show generated configuration**: Contains private keys/links for this device. Do not share it publicly.
 - **Deny new devices**: Existing devices continue working. Allowing registration keeps the device limit.
-- **Description**: An administrator description of the record, such as service terms or a note about its settings.
 
 ## Internal squads
 

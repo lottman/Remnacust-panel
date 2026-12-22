@@ -36,7 +36,7 @@ The bundle for this panel version. Components use separate version numbers; publ
 | --- | --- |
 | Panel and subscription website | [1.1.7.184](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.184) |
 | Installer / Docker bundle | [1.2.237](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.237) |
-| Node agent | [1.1.45](https://github.com/lottman/Remnacust-node/releases/tag/v1.1.45) |
+| Node agent | [1.1.46](https://github.com/lottman/Remnacust-node/tree/85c914a49eafe2c3d029bbafdd1208af5d157fa0) |
 | Core / editor validator | [1.1.25](https://github.com/lottman/Remnacust-core/releases/tag/v1.1.25), Xray v26.11.9 |
 
 Use a matching bundle. Updating the panel does not automatically update remote Node, managed Core or the Linux kernel. Advanced limits depend on confirmed Node/Core capabilities, not just the displayed version. [Compatibility](docs/COMPATIBILITY.md).

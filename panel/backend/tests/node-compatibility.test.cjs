@@ -1383,6 +1383,11 @@ test('bulk startup never starts a node that was just disabled for having no acti
     const f = pendingFixture();
     f.failures.clear();
     f.nodes[0].activeInbounds = [];
+    const execute = f.queryBus.execute.bind(f.queryBus);
+    f.queryBus.execute = (query) =>
+        query.constructor.name === 'GetConfigProfileByUuidQuery'
+            ? Promise.resolve(result.ok({ config: { inbounds: [{ protocol: 'vless' }] }, inbounds: [] }))
+            : execute(query);
     const stopped = [];
     f.bulk.nodesQueuesService.stopNode = async (payload) => stopped.push(payload.nodeUuid);
     await f.bulk.process({ name: 'start-profile', data: { profileUuid: 'profile' } });

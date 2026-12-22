@@ -50,3 +50,12 @@ export function localSocksInbounds(config: unknown): LocalSocksInbound[] {
         ]
     })
 }
+
+export function isStandaloneLocalProxyConfig(config: unknown): boolean {
+    return (
+        isObject(config) &&
+        Array.isArray(config.inbounds) &&
+        config.inbounds.length > 0 &&
+        localSocksInbounds(config).length === config.inbounds.length
+    )
+}

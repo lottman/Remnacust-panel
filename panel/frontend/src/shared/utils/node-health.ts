@@ -44,9 +44,7 @@ export function getNodeHealth(node: Node): NodeHealth {
         }
     }
 
-    const configured = Boolean(
-        node.configProfile.activeConfigProfileUuid && node.configProfile.activeInbounds.length
-    )
+    const configured = Boolean(node.configProfile.activeConfigProfileUuid)
     if (!configured) issues.push('configuration')
     const policyPending = nodePolicyIsPending(node.lastStatusMessage)
     if (policyPending) issues.push('policy')

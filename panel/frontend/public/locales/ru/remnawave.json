@@ -1164,7 +1164,7 @@
             "widget": {
                 "config-profiles": "Профили",
                 "local-socks": "Локальные входы",
-                "local-socks-applied": "Применяются вместе с профилем на ноде.",
+                "local-socks-applied": "Работают на ноде после назначения профиля. Логин и пароль задаются в конфигурации профиля.",
                 "local-socks-password": "С паролем",
                 "local-socks-noauth": "Без пароля",
                 "no-inbounds-selected": "Инбаунды не выбраны"

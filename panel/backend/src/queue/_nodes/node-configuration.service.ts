@@ -26,6 +26,7 @@ import { GetPluginByUuidQuery } from '@modules/node-plugins/queries/get-plugin-b
 import { RecordPortPlanResultCommand } from '@modules/nodes/commands/record-port-plan-result';
 import { UpdateNodeCommand } from '@modules/nodes/commands/update-node';
 import type { NodesEntity } from '@modules/nodes/entities/nodes.entity';
+import { nodeProfileCanStart } from '@modules/nodes/node-profile-activation';
 import { PortPlanPreparationError } from '@modules/nodes/profile-port-plan';
 import { GetDeviceStateRevisionQuery } from '@modules/nodes/queries/get-device-state-revision';
 import { GetNodeByUuidQuery } from '@modules/nodes/queries/get-node-by-uuid';
@@ -143,7 +144,7 @@ export class NodeConfigurationService {
                         CACHE_KEYS.NODE_TELEMETRY_SNAPSHOT(nodeUuid),
                     ]);
 
-                if (!lease && (node.activeInbounds.length === 0 || !node.activeConfigProfileUuid)) {
+                if (!lease && !(await nodeProfileCanStart(node, this.queryBus))) {
                     await invalidateTelemetry();
                     this.logger.warn(
                         `Node ${nodeUuid} has no active config profile or inbounds, disabling and clearing profile from node...`,

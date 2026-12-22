@@ -1164,7 +1164,7 @@
       "widget": {
         "config-profiles": "Config profiles",
         "local-socks": "Local inbounds",
-        "local-socks-applied": "Applied with the profile on the node.",
+        "local-socks-applied": "Run on the node after the profile is assigned. Set the username and password in the profile configuration.",
         "local-socks-password": "Password",
         "local-socks-noauth": "No password",
         "no-inbounds-selected": "No inbounds selected"

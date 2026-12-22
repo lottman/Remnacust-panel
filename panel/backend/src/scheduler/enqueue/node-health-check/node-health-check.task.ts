@@ -12,16 +12,10 @@ import { JOBS_INTERVALS } from '../../intervals';
 export class NodeHealthCheckTask {
     private static readonly CRON_NAME = 'nodeHealthCheck';
     private readonly logger = new Logger(NodeHealthCheckTask.name);
-    private cronName: string;
-
-    private isNodesRestarted: boolean;
     constructor(
         private readonly queryBus: QueryBus,
         private readonly nodesQueuesService: NodesQueuesService,
-    ) {
-        this.cronName = NodeHealthCheckTask.CRON_NAME;
-        this.isNodesRestarted = false;
-    }
+    ) {}
 
     @Cron(JOBS_INTERVALS.NODE_HEALTH_CHECK, {
         name: NodeHealthCheckTask.CRON_NAME,
@@ -29,19 +23,6 @@ export class NodeHealthCheckTask {
     })
     async handleCron() {
         try {
-            if (!this.isNodesRestarted) {
-                this.logger.log('Reconciling node configurations on application start.');
-
-                try {
-                    await this.nodesQueuesService.startAllNodes({
-                        emitter: this.cronName,
-                    });
-                    this.isNodesRestarted = true;
-                } catch {
-                    this.logger.warn('Node reconciliation could not be queued, retrying next poll');
-                }
-            }
-
             try {
                 await this.nodesQueuesService.recoverDisabledStops();
             } catch (error) {

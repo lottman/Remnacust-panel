@@ -16,6 +16,7 @@ const cipher = source('common/helpers/xray-config/ss-cipher.ts');
 const flow = source('common/utils/flow/get-vless-flow.ts');
 const validator = source('common/helpers/xray-config/xray-config.validator.ts', { './ss-cipher': cipher, '@common/utils/flow/get-vless-flow': flow });
 const { XRayConfig, XrayConfigValidationError } = validator;
+const { isStandaloneLocalProxyProfile } = source('modules/config-profiles/local-proxy-profile.ts');
 const config = () => ({ inbounds: [{ tag: 'VLESS', protocol: 'vless', port: 443, settings: { clients: [], decryption: 'none' } }], outbounds: [{ tag: 'direct', protocol: 'freedom' }] });
 const error = message => ({ code: 'A061', httpCode: 422, message });
 const { ConfigProfileService } = source('modules/config-profiles/config-profile.service.ts', {
@@ -42,6 +43,11 @@ function setup(queueFails = false) {
         saveRevision: async () => events.push('revision'),
         markProfileNodesPending: async profileUuid => events.push('pending:' + profileUuid),
         createManyConfigProfileInbounds: async rows => events.push(['inbounds', rows]),
+        create: async (profile, rows) => {
+            events.push(['create', rows]);
+            Object.assign(record, profile, { uuid: 'profile' });
+            return record;
+        },
         update: async changes => { events.push('write'); Object.assign(record, changes); return record; },
     };
     const queues = { startAllNodesByProfile: async payload => { queued.push(payload); events.push('queue'); if (queueFails) throw Error('redis unavailable'); } };
@@ -79,7 +85,6 @@ test('local SOCKS and mixed inbounds preserve authentication and stay out of sub
                 const profile = config();
                 profile.inbounds.push({ ...local, listen });
                 const validated = new XRayConfig(profile);
-                validated.validateNodeProfile();
                 validated.cleanInboundClients(true);
                 validated.leaveInbounds(new Set(['VLESS']));
                 assert.deepEqual(validated.getAllInbounds().map(row => row.tag), ['VLESS']);
@@ -93,20 +98,53 @@ test('local SOCKS and mixed inbounds preserve authentication and stay out of sub
     }
 });
 
-test('SOCKS-only node profiles are rejected before creating or replacing saved configuration', async () => {
+test('SOCKS-only profiles save without creating subscriber inbounds', async () => {
     const { service, record, events } = setup();
-    const before = JSON.stringify(record);
     const localOnly = { ...config(), inbounds: [{ tag: 'LOCAL', protocol: 'socks', port: 2080,
-        listen: '127.0.0.1', settings: { auth: 'noauth' } }] };
+        listen: '127.0.0.1', settings: { auth: 'password',
+            accounts: [{ email: 'fixture-user', password: 'fixture-password' }] } }] };
     for (const outcome of [
         await service.createConfigProfile('Local only', localOnly),
         await service.updateConfigProfile(record.uuid, undefined, localOnly),
     ]) {
-        assert.equal(outcome.httpCode, 422);
-        assert.match(outcome.message, /requires at least one managed inbound/);
+        assert.equal(outcome.isOk, true);
     }
-    assert.equal(JSON.stringify(record), before);
-    assert.deepEqual(events, []);
+    assert.deepEqual(events.find(event => event[0] === 'create'), ['create', []]);
+    assert.equal(isStandaloneLocalProxyProfile(record), true);
+    assert.deepEqual(record.config.inbounds[0].settings.accounts,
+        [{ user: 'fixture-user', pass: 'fixture-password' }]);
+    assert.throws(() => new XRayConfig({ inbounds: [{ ...localOnly.inbounds[0],
+        settings: { auth: 'password', accounts: [{ email: 'fixture-user' }] },
+    }] }), /valid account/);
+});
+
+test('a standalone local profile is delivered with its static accounts and no subscriber query', async () => {
+    class GetConfigProfileByUuidQuery {}
+    class GetSnippetsQuery {}
+    const { GetPreparedConfigWithUsersHandler } = source(
+        'modules/users/queries/get-prepared-config-with-users/get-prepared-config-with-users.handler.ts',
+        {
+            '@common/helpers/xray-config/xray-config.validator': validator,
+            '@common/types': { ok: response => ({ isOk: true, response }) },
+            '@modules/config-profiles/queries/get-config-profile-by-uuid': { GetConfigProfileByUuidQuery },
+            '@modules/config-profiles/queries/get-snippets': { GetSnippetsQuery },
+            './get-prepared-config-with-users.query': { GetPreparedConfigWithUsersQuery: class {} },
+        },
+    );
+    const accounts = [{ user: 'fixture-user', pass: 'fixture-password' }];
+    const inbound = { tag: 'LOCAL', protocol: 'socks', listen: '127.0.0.1',
+        port: 2080, settings: { auth: 'password', accounts } };
+    const handler = new GetPreparedConfigWithUsersHandler({}, {
+        execute: async query => {
+            if (query instanceof GetSnippetsQuery) return { isOk: true, response: [] };
+            assert(query instanceof GetConfigProfileByUuidQuery);
+            return { isOk: true, response: { config: { ...config(), inbounds: [inbound] } } };
+        },
+    }, {}, {});
+    const result = await handler.execute({ configProfileUuid: 'profile', activeInbounds: [] });
+    assert.equal(result.isOk, true);
+    assert.deepEqual(result.response.config.inbounds, [inbound]);
+    assert.deepEqual(result.response.hashesPayload.inbounds, []);
 });
 
 test('private Docker or LAN SOCKS listeners require an effective password account', async () => {

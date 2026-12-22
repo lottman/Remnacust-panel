@@ -12,6 +12,7 @@ import {
     UnauthorizedException,
     UseGuards,
 } from '@nestjs/common';
+import { QueryBus } from '@nestjs/cqrs';
 import { ApiExcludeController } from '@nestjs/swagger';
 
 import { TypedConfigService } from '@common/config/app-config';
@@ -21,12 +22,14 @@ import { verifyNodeReconciliationToken } from '@common/utils/node-reconciliation
 import { NodesQueuesService } from '@queue/_nodes';
 
 import { NodesRepository } from './repositories/nodes.repository';
+import { nodeProfileCanStart } from './node-profile-activation';
 
 @Injectable()
 export class NodeReconciliationGuard implements CanActivate {
     constructor(
         private readonly config: TypedConfigService,
         private readonly nodes: NodesRepository,
+        private readonly queryBus: QueryBus,
     ) {}
 
     assertToken(uuid: unknown, header: string | undefined): asserts uuid is string {
@@ -52,8 +55,7 @@ export class NodeReconciliationGuard implements CanActivate {
         if (
             !node ||
             node.isDisabled ||
-            !node.activeConfigProfileUuid ||
-            !node.activeInbounds.length
+            !(await nodeProfileCanStart(node, this.queryBus))
         )
             throw new UnauthorizedException();
         return true;

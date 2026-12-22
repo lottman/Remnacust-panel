@@ -98,9 +98,7 @@ export const NodeCardWidget = memo((props: IProps) => {
     const connectionStatus = getNodeStatus(node)
     const preferredAddress = getPreferredNodeControlAddress(node)
     const isOnline = connectionStatus === 'connected'
-    const isConfigMissing =
-        node.configProfile.activeConfigProfileUuid === null ||
-        node.configProfile.activeInbounds.length === 0
+    const isConfigMissing = node.configProfile.activeConfigProfileUuid === null
     const progressColor = getProgressColor(percentage, fallbackProgress)
     const nodeStatus =
         node.isConnected &&

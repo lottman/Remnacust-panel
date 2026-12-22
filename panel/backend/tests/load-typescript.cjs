@@ -19,6 +19,15 @@ function loadTypescript(filename, mocks = {}, globals = {}) {
             if (id === '@common/xray-mode/xray-mode-conflict' && (!Object.hasOwn(mocks,id) || Object.keys(mocks[id]).length === 0)) {
                 return loadTypescript(path.join(__dirname, '../src/common/xray-mode/xray-mode-conflict.ts'), mocks, globals);
             }
+            if ((id === '@modules/nodes/node-profile-activation' || id === './node-profile-activation' ||
+                id === '@modules/config-profiles/local-proxy-profile') &&
+                (!Object.hasOwn(mocks, id) || Object.keys(mocks[id]).length === 0)) {
+                const suffix = id === './node-profile-activation' ? 'nodes/node-profile-activation' : id.slice('@modules/'.length);
+                return loadTypescript(path.join(__dirname, '../src/modules', suffix + '.ts'), {
+                    ...mocks,
+                    '@nestjs/cqrs': { ...require('@nestjs/cqrs'), ...mocks['@nestjs/cqrs'] },
+                }, globals);
+            }
             if (Object.hasOwn(mocks,id)) return mocks[id];
             if (id === '@libs/contracts/constants') {
                 return require('../libs/contract/build/backend/constants');

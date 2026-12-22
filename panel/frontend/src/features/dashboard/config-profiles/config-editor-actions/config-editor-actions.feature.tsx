@@ -219,7 +219,6 @@ export function ConfigEditorActionsFeature(props: Props) {
     return (
         <Group grow={isMobile} preventGrowOverflow={false} wrap="wrap">
             <Button
-                color="teal"
                 disabled={isUpdating}
                 leftSection={<PiFloppyDisk size={16} />}
                 loading={isUpdating}

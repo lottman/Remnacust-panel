@@ -86,12 +86,7 @@ export const NodeDetailsCardWidget = memo((props: IProps) => {
     const { mutate: disableNode, isPending: isDisableNodePending } = useDisableNode(mutationParams)
     const { mutate: enableNode, isPending: isEnableNodePending } = useEnableNode(mutationParams)
 
-    const isConfigMissing = useMemo(() => {
-        return (
-            node.configProfile.activeConfigProfileUuid === null ||
-            node.configProfile.activeInbounds.length === 0
-        )
-    }, [node.configProfile])
+    const isConfigMissing = node.configProfile.activeConfigProfileUuid === null
 
     const { IconComponent, themeIconColor } = useMemo(() => {
         let IconComponent: React.ComponentType<{ size: number }>

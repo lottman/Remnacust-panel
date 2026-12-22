@@ -266,7 +266,6 @@ test('the scheduler retries a disabled node after a previous stop exhausted its 
         { execute: async () => ({ isOk: true, response: [] }) },
         service,
     );
-    task.isNodesRestarted = true;
     await task.handleCron();
     assert.equal(queued.length, 1);
     const [, data, options] = queued[0];

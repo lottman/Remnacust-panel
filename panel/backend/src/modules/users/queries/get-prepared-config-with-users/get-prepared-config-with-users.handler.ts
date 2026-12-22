@@ -69,6 +69,11 @@ export class GetPreparedConfigWithUsersHandler implements IQueryHandler<
             const configHash = config.getConfigHash();
 
             config.leaveInbounds(activeInboundsTags);
+            if (activeInbounds.length === 0)
+                return ok({
+                    config: config.getConfig(),
+                    hashesPayload: { emptyConfig: configHash, inbounds: [] },
+                });
 
             stage = 'users';
             const legacyInboundIds = await this.hostAccess.legacyInbounds();

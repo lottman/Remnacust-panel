@@ -29,6 +29,7 @@ import {
 } from './ss-cipher';
 
 const MANAGED_CLIENT_PROTOCOLS = new Set(['hysteria', 'masque', 'shadowsocks', 'trojan', 'vless']);
+
 const hasCaseVariant = (value: object, fields: string[]) =>
     Object.keys(value).some(
         (key) => key !== key.toLowerCase() && fields.includes(key.toLowerCase()),
@@ -144,17 +145,6 @@ export class XRayConfig {
         this.config.inbounds = this.config.inbounds!.filter(
             (inbound) => tags.has(inbound.tag!) || !this.hasManagedClients(inbound),
         );
-    }
-
-    public validateNodeProfile(): void {
-        if (
-            this.inbounds.some((inbound) => ['socks', 'mixed'].includes(inbound.protocol)) &&
-            !this.inbounds.some((inbound) => this.hasManagedClients(inbound))
-        ) {
-            throw new XrayConfigValidationError(
-                'A node profile with a local SOCKS inbound requires at least one managed inbound.',
-            );
-        }
     }
 
     public processCertificates(): XrayConfig {
@@ -528,11 +518,11 @@ export class XRayConfig {
         }
         if (inbound.protocol === 'socks' || inbound.protocol === 'mixed') {
             const settings = inbound.settings as
-                | { auth?: unknown; accounts?: unknown; users?: unknown }
+                | { auth?: unknown; accounts?: unknown; users?: unknown; clients?: unknown }
                 | undefined;
             const auth = settings?.auth;
             if (
-                (settings && hasCaseVariant(settings, ['auth', 'accounts', 'users'])) ||
+                (settings && hasCaseVariant(settings, ['auth', 'accounts', 'users', 'clients'])) ||
                 (auth !== undefined && auth !== 'noauth' && auth !== 'password')
             ) {
                 throw new XrayConfigValidationError(
@@ -540,7 +530,8 @@ export class XRayConfig {
                 );
             }
             const listen = inbound.listen;
-            if (listen !== '127.0.0.1' && listen !== '::1') {
+            const loopback = listen === '127.0.0.1' || listen === '::1';
+            if (!loopback) {
                 if (
                     typeof listen !== 'string' ||
                     !isIPv4(listen) ||
@@ -550,31 +541,61 @@ export class XRayConfig {
                         'SOCKS and mixed inbounds require loopback or a private IPv4 listen address.',
                     );
                 }
-                const accounts = settings?.accounts ?? settings?.users;
-                if (
-                    auth !== 'password' ||
-                    !Array.isArray(accounts) ||
-                    accounts.length === 0 ||
-                    !accounts.every(
-                        (account: { user?: unknown; pass?: unknown } | null) =>
-                            typeof account?.user === 'string' &&
-                            account.user.length > 0 &&
-                            typeof account.pass === 'string' &&
-                            account.pass.length > 0 &&
-                            !hasCaseVariant(account, ['user', 'pass']),
-                    )
-                ) {
-                    throw new XrayConfigValidationError(
-                        'SOCKS and mixed on a private IPv4 address require password authentication and at least one valid account.',
-                    );
-                }
             }
+            if (!loopback && auth !== 'password')
+                throw new XrayConfigValidationError(
+                    'SOCKS and mixed on a private IPv4 address require password authentication and at least one valid account.',
+                );
+            if (settings && auth === 'password') this.validateLocalProxyAccounts(settings);
         }
         if (!ALLOWED_PROTOCOLS.has(inbound.protocol)) {
             throw new XrayConfigValidationError(
                 `Invalid protocol in inbound "${inbound.tag}". ` +
                     `Allowed values are: ${[...ALLOWED_PROTOCOLS].join(', ')}.`,
             );
+        }
+    }
+
+    private validateLocalProxyAccounts(settings: {
+        accounts?: unknown;
+        users?: unknown;
+        clients?: unknown;
+    }): void {
+        const source = settings.accounts ?? settings.users ?? settings.clients;
+        if (!Array.isArray(source) || source.length === 0)
+            throw new XrayConfigValidationError(
+                'SOCKS and mixed password authentication requires at least one valid account with user and pass.',
+            );
+        let converted = settings.accounts == null && settings.users == null;
+        const accounts = source.map((account) => {
+            if (
+                !account ||
+                typeof account !== 'object' ||
+                hasCaseVariant(account, ['user', 'pass', 'email', 'password'])
+            )
+                throw new XrayConfigValidationError('Invalid SOCKS or mixed password account.');
+            const user = account.user ?? account.email;
+            const pass = account.pass ?? account.password;
+            if (
+                typeof user !== 'string' ||
+                user.length === 0 ||
+                typeof pass !== 'string' ||
+                pass.length === 0 ||
+                (account.user != null && account.email != null && account.user !== account.email) ||
+                (account.pass != null &&
+                    account.password != null &&
+                    account.pass !== account.password)
+            )
+                throw new XrayConfigValidationError(
+                    'SOCKS and mixed password authentication requires a valid account with user and pass.',
+                );
+            converted ||= account.user === undefined || account.pass === undefined;
+            return { user, pass };
+        });
+        if (converted) {
+            settings.accounts = accounts;
+            delete settings.users;
+            delete settings.clients;
         }
     }
 

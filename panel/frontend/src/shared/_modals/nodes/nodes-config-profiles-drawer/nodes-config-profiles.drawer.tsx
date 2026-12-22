@@ -3,6 +3,7 @@ import {
     Accordion,
     ActionIcon,
     Box,
+    Button,
     Code,
     Drawer,
     Group,
@@ -23,7 +24,7 @@ import { ConfigProfileCardShared } from '@shared/ui/config-profiles/config-profi
 import { XrayLogo } from '@shared/ui/logos'
 import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 
-import { localSocksInbounds } from './local-socks-inbounds'
+import { isStandaloneLocalProxyConfig, localSocksInbounds } from './local-socks-inbounds'
 import classes from './nodes-config-profiles.module.css'
 
 interface IProps {
@@ -185,7 +186,7 @@ export const NodesConfigProfilesDrawer = NiceModal.create((props: IProps) => {
                 >
                     <Group align="center" justify="space-between" wrap="nowrap">
                         <Box>
-                            {selectedInbounds.size > 0 && selectedProfileUuid ? (
+                            {selectedProfileUuid ? (
                                 <>
                                     <Text fw={700} size="sm">
                                         {configProfiles.configProfiles.find(
@@ -214,7 +215,7 @@ export const NodesConfigProfilesDrawer = NiceModal.create((props: IProps) => {
                             <ActionIcon
                                 aria-label={t('common.action.clear')}
                                 color="red"
-                                disabled={selectedInbounds.size === 0}
+                                disabled={!selectedProfileUuid}
                                 onClick={clearSelection}
                                 size="lg"
                                 variant="soft"
@@ -226,7 +227,7 @@ export const NodesConfigProfilesDrawer = NiceModal.create((props: IProps) => {
                                 <ActionIcon
                                     aria-label={t('common.action.save')}
                                     color="teal"
-                                    disabled={selectedInbounds.size === 0}
+                                    disabled={!selectedProfileUuid}
                                     onClick={handleSaveInbounds}
                                     size="lg"
                                     variant="soft"
@@ -292,14 +293,23 @@ export const NodesConfigProfilesDrawer = NiceModal.create((props: IProps) => {
                                                             )}
                                                         </Text>
                                                         <Text c="dimmed" size="xs">
-                                                            {profile.inbounds.length > 0
-                                                                ? t(
-                                                                      'config-profiles.drawer.widget.local-socks-applied'
-                                                                  )
-                                                                : t(
-                                                                      'requestErrors.validation.localSocksNeedsManaged'
-                                                                  )}
+                                                            {t(
+                                                                'config-profiles.drawer.widget.local-socks-applied'
+                                                            )}
                                                         </Text>
+                                                        {isStandaloneLocalProxyConfig(profile.config) && (
+                                                            <Button
+                                                                onClick={() =>
+                                                                    handleSelectAllInbounds(
+                                                                        profile.uuid
+                                                                    )
+                                                                }
+                                                                size="xs"
+                                                                variant="light"
+                                                            >
+                                                                {t('common.action.select')}
+                                                            </Button>
+                                                        )}
                                                         {profile.local.map((inbound) => (
                                                             <Group key={inbound.tag} gap="xs">
                                                                 <Text ff="monospace" size="sm">

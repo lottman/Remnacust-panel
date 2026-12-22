@@ -14,6 +14,7 @@ import { rethrowXrayModeConflict } from '@common/xray-mode/xray-mode-conflict';
 import { NodeEvent } from '@integration-modules/notifications/interfaces';
 
 import { GetConfigProfileByUuidQuery } from '@modules/config-profiles/queries/get-config-profile-by-uuid';
+import { isStandaloneLocalProxyProfile } from '@modules/config-profiles/local-proxy-profile';
 
 import { NodesQueuesService } from '@queue/_nodes';
 import {
@@ -39,6 +40,7 @@ import {
 } from './node-control-addresses';
 import { NodesSystemCacheService } from './nodes-system-cache.service';
 import { NodesRepository } from './repositories/nodes.repository';
+import { nodeProfileCanStart } from './node-profile-activation';
 
 @Injectable()
 export class NodesService {
@@ -74,6 +76,8 @@ export class NodesService {
             }
             const inbounds = configProfileResponse.response.inbounds;
             if (
+                (!configProfile.activeInbounds.length &&
+                    !isStandaloneLocalProxyProfile(configProfileResponse.response)) ||
                 !configProfile.activeInbounds.every((uuid) =>
                     inbounds.some((inbound) => inbound.uuid === uuid),
                 )
@@ -336,7 +340,11 @@ export class NodesService {
                         inbounds.some((inbound) => inbound.uuid === activeInboundUuid),
                 );
 
-                if (!areAllInboundsFromConfigProfile) {
+                if (
+                    !areAllInboundsFromConfigProfile ||
+                    (!configProfile.activeInbounds.length &&
+                        !isStandaloneLocalProxyProfile(configProfileResponse.response))
+                ) {
                     return fail(ERRORS.CONFIG_PROFILE_INBOUND_NOT_FOUND_IN_SPECIFIED_PROFILE);
                 }
             }
@@ -462,7 +470,7 @@ export class NodesService {
 
             await this.nodesSystemCacheService.delete(node.uuid);
 
-            if (!node.activeConfigProfileUuid || node.activeInbounds.length === 0) {
+            if (!(await nodeProfileCanStart(node, this.queryBus))) {
                 const result = await this.nodesRepository.update({
                     uuid: node.uuid,
                     isDisabled: true,
@@ -524,7 +532,7 @@ export class NodesService {
                 return fail(ERRORS.NODE_NOT_FOUND);
             }
 
-            if (!node.activeConfigProfileUuid || node.activeInbounds.length === 0) {
+            if (!(await nodeProfileCanStart(node, this.queryBus))) {
                 await this.nodesRepository.update({
                     uuid: node.uuid,
                     activeConfigProfileUuid: null,

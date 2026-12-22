@@ -156,7 +156,6 @@ export class ConfigProfileService {
             }
 
             const validatedConfig = new XRayConfig(config);
-            validatedConfig.validateNodeProfile();
             const sortedConfig = validatedConfig.getSortedConfig();
 
             const profileEntity = new ConfigProfileEntity({
@@ -279,7 +278,6 @@ export class ConfigProfileService {
         let previous = existingConfigProfile;
         if (config) {
             const validatedConfig = new XRayConfig(config);
-            validatedConfig.validateNodeProfile();
 
             validatedConfig.cleanInboundClients(false);
             validatedConfig.fixIncorrectServerNames();

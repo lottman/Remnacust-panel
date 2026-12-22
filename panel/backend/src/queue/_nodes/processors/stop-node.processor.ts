@@ -10,6 +10,7 @@ import { ERRORS } from '@libs/contracts/constants';
 import { DeleteNodeByUuidCommand } from '@modules/nodes/commands/delete-node-by-uuid';
 import { UpdateNodeCommand } from '@modules/nodes/commands/update-node';
 import { GetNodeByUuidQuery } from '@modules/nodes/queries/get-node-by-uuid';
+import { nodeProfileCanStart } from '@modules/nodes/node-profile-activation';
 
 import { QUEUES_NAMES } from '@queue/queue.enum';
 
@@ -56,8 +57,7 @@ export class StopNodeProcessor extends WorkerHost {
                 }
                 if (
                     !node.isDisabled &&
-                    node.activeConfigProfileUuid &&
-                    node.activeInbounds.length
+                    (await nodeProfileCanStart(node, this.queryBus))
                 ) {
                     await this.deliveries.clearStopRequest(request);
                     return true;

@@ -2,7 +2,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0 12px;
-    align-items: start;
+    align-items: stretch;
 }
 
 .cardGrid[data-columns='2'] {

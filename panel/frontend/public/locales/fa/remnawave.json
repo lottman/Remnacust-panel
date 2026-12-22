@@ -1164,7 +1164,7 @@
             "widget": {
                 "config-profiles": "پروفایل‌های پیکربندی",
                 "local-socks": "ورودی‌های محلی",
-                "local-socks-applied": "همراه پروفایل روی نود اعمال می‌شوند.",
+                "local-socks-applied": "پس از تخصیص پروفایل روی نود اجرا می‌شوند. نام کاربری و گذرواژه را در پیکربندی پروفایل تنظیم کنید.",
                 "local-socks-password": "با گذرواژه",
                 "local-socks-noauth": "بدون گذرواژه",
                 "no-inbounds-selected": "اینباندی انتخاب نشده است"

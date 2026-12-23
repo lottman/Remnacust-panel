@@ -203,10 +203,10 @@ test('creating a new autoselect never attaches a pool to an unrelated manual sel
  assert.equal(m.autoselectGroups(next).length,2);
  assert.ok(!next.remnawave.injectHosts[0].tagPrefix.startsWith('auto'));
 });
-test('partial JSON supplies live host/tag values and mode completions before the selector is valid',()=>{
+test('partial JSON supplies live host/tag values before the selector is valid',()=>{
  const hosts=[{uuid:'10000000-0000-4000-8000-000000000001',remark:'Netherlands',tags:['NL']},{uuid:'10000000-0000-4000-8000-000000000002',remark:'Germany',tags:['DE','NL']}];
  const suggestions=(fragment)=>{const text='{ "remnawave": {"injectHosts": ['+fragment;return injectorCompletionValues(text,text.length,hosts)};
- assert.deepEqual(suggestions('{"mode":"').map(x=>x.value),['all','random','group']);
+ assert.deepEqual(suggestions('{"mode":"'),[]);
  assert.deepEqual(suggestions('{"mode":"random","selector":{"type":"tags","values":["').map(x=>x.value),['DE','NL']);
  assert.equal(suggestions('{"selector":{"type":"uuids","values":["')[0].detail,'Netherlands');
  assert.deepEqual(injectorCompletionValues('{"unrelated":"',14,hosts),[]);

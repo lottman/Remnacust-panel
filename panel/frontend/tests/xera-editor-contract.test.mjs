@@ -131,7 +131,7 @@ for (const language of ['en', 'zh']) {
         await h.setup.configureMonaco(h.monaco, 'json', [host], 'XRAY_JSON')
         assert.deepEqual(h.errors, [])
         assert.deepEqual(h.requests, [language === 'zh' ? '/zh.json' : '/en.json'])
-        const registration = h.registrations.find((item) => item.uri.includes('xray-schema'))
+        const registration = h.registrations.find((item) => item.uri === 'https://subscription-template-xray_json-schema.json')
         assert.ok(registration)
         assert.deepEqual(registration.fileMatch, [
             'subscription-template://xray_json',
@@ -244,15 +244,16 @@ test('non-Xray JSON editors do not load or register the Xray transport schema', 
     await h.setup.configureMonaco(h.monaco, 'json', [], 'SINGBOX')
     assert.deepEqual(h.errors, [])
     assert.deepEqual(h.requests, ['/singbox.json'])
-    assert.ok(h.registrations.some((item) => item.uri === 'https://singbox-schema.json'))
-    assert.ok(!h.registrations.some((item) => item.uri.includes('xray-schema')))
+    assert.ok(h.registrations.some((item) => item.uri === 'https://subscription-template-singbox-schema.json'))
+    assert.ok(!h.registrations.some((item) => item.uri === 'https://subscription-template-xray_json-schema.json'))
 })
 
 for (const type of ['XRAY_JSON', 'SINGBOX']) {
-    test(`${type}: late hosts refresh completions and the existing schema without a new setup`, async () => {
+    test(`${type}: late hosts refresh completions without reregistering the schema`, async () => {
         const h = harness()
         const updateHosts = await h.setup.configureMonaco(h.monaco, 'json', [], type)
         const requests = [...h.requests]
+        const schemaCount = h.registrations.length
         const host = {
             uuid: '00000000-0000-4000-8000-000000000002',
             remark: 'Late host',
@@ -286,7 +287,8 @@ for (const type of ['XRAY_JSON', 'SINGBOX']) {
         assert.equal(h.providers.length, 1)
         assert.deepEqual(h.requests, requests)
         const registration = h.registrations.at(-1)
-        assert(JSON.stringify(registration.schema).includes(host.uuid))
+        assert.equal(h.registrations.length, schemaCount)
+        assert(!JSON.stringify(registration.schema).includes(host.uuid))
         if (type === 'XRAY_JSON') {
             assert(registration.schema.definitions.RemnacustCoreXeraHTTPConfig)
         }

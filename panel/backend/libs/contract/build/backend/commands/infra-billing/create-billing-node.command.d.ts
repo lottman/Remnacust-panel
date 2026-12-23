@@ -7,6 +7,8 @@ export declare namespace CreateInfraBillingNodeCommand {
         providerUuid: z.ZodUUID;
         nodeUuid: z.ZodNullable<z.ZodUUID>;
         name: z.ZodNullable<z.ZodString>;
+        amountMinor: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+        currency: z.ZodOptional<z.ZodString>;
         nextBillingAt: z.ZodPipe<z.ZodISODateTime, z.ZodTransform<Date, string>>;
     }, z.core.$strip>;
     const ResponseSchema: z.ZodObject<{
@@ -28,6 +30,8 @@ export declare namespace CreateInfraBillingNodeCommand {
                     name: z.ZodString;
                     countryCode: z.ZodString;
                 }, z.core.$strip>>;
+                amountMinor: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+                currency: z.ZodOptional<z.ZodString>;
                 nextBillingAt: z.ZodPipe<z.ZodISODateTime, z.ZodTransform<Date, string>>;
                 createdAt: z.ZodPipe<z.ZodISODateTime, z.ZodTransform<Date, string>>;
                 updatedAt: z.ZodPipe<z.ZodISODateTime, z.ZodTransform<Date, string>>;

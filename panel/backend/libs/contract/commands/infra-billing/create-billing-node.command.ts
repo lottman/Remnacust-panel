@@ -19,6 +19,11 @@ export namespace CreateInfraBillingNodeCommand {
         providerUuid: z.uuid(),
         nodeUuid: z.uuid().nullable(),
         name: z.string().min(1).max(255).nullable(),
+        amountMinor: z.number().int().min(0).max(2147483647).nullable().optional(),
+        currency: z
+            .string()
+            .regex(/^[A-Z]{3}$/)
+            .optional(),
         nextBillingAt: z.iso
             .datetime({ offset: true, local: true })
             .transform((str) => new Date(str))

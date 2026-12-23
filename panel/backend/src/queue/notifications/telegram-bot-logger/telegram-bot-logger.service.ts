@@ -37,8 +37,17 @@ export class TelegramBotLoggerQueueService
         await this.queue.setGlobalConcurrency(200);
     }
 
-    public async addJobToSendTelegramMessage(payload: IMessageEventPayload) {
-        return this.addJob(TelegramBotLoggerJobNames.sendTelegramMessage, payload);
+    public async addJobToSendTelegramMessage(
+        payload: IMessageEventPayload,
+        deduplicationKey?: string,
+    ) {
+        return this.addJob(
+            TelegramBotLoggerJobNames.sendTelegramMessage,
+            payload,
+            deduplicationKey
+                ? { deduplication: { id: deduplicationKey, ttl: 86_400_000 } }
+                : undefined,
+        );
     }
 
     public async rateLimit(seconds: number) {

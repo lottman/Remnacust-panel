@@ -7,13 +7,9 @@ import { Injectable } from '@nestjs/common';
 import { TxKyselyService } from '@common/database';
 import { ICrud } from '@common/types/crud-port';
 
+import { billingReminderDates } from '../billing-reminder';
 import { InfraBillingNodeConverter } from '../converters';
-import {
-    InfraAvailableBillingNodeEntity,
-    InfraBillingNodeEntity,
-    InfraBillingNodeNotificationEntity,
-} from '../entities';
-import { NOTIFICATION_CONFIGS, TBillingNodeNotificationType } from '../interfaces';
+import { InfraAvailableBillingNodeEntity, InfraBillingNodeEntity } from '../entities';
 
 @Injectable()
 export class InfraBillingNodeRepository implements ICrud<InfraBillingNodeEntity> {
@@ -61,15 +57,19 @@ export class InfraBillingNodeRepository implements ICrud<InfraBillingNodeEntity>
     public async updateManyBillingAt({
         uuids,
         nextBillingAt,
+        amountMinor,
+        currency,
     }: {
         uuids: string[];
         nextBillingAt: Date;
+        amountMinor?: number | null;
+        currency?: string;
     }): Promise<boolean> {
         const result = await this.prisma.tx.infraBillingNodes.updateMany({
             where: {
                 uuid: { in: uuids },
             },
-            data: { nextBillingAt },
+            data: { nextBillingAt, amountMinor, currency },
         });
 
         return !!result;
@@ -182,46 +182,22 @@ export class InfraBillingNodeRepository implements ICrud<InfraBillingNodeEntity>
         return result;
     }
 
-    public async getNotificationsByType(
-        notificationType: string,
-    ): Promise<InfraBillingNodeNotificationEntity[]> {
-        if (!NOTIFICATION_CONFIGS[notificationType as TBillingNodeNotificationType]) {
-            throw new Error(`Invalid notification type: ${notificationType}`);
-        }
-
-        const config = NOTIFICATION_CONFIGS[notificationType as TBillingNodeNotificationType];
-        const fromDate = config.from();
-        const toDate = config.to();
-
-        const result = await this.qb.kysely
-            .selectFrom('infraBillingNodes as ibn')
-            .leftJoin('nodes as n', 'n.uuid', 'ibn.nodeUuid')
-            .innerJoin('infraProviders as ip', 'ip.uuid', 'ibn.providerUuid')
-            .select((eb) => [
-                sql<string>`coalesce(${eb.ref('n.name')}, ${eb.ref('ibn.name')})`.as('nodeName'),
-                'ip.loginUrl',
-                'ip.name as providerName',
-                'ibn.nextBillingAt',
-            ])
-            .where('ibn.nextBillingAt', '>=', fromDate)
-            .where('ibn.nextBillingAt', '<', toDate)
-            .orderBy('ibn.nextBillingAt', 'asc')
-            .execute();
-
-        return result.map((node) => new InfraBillingNodeNotificationEntity(node));
-    }
-
-    public async getAllActiveNotifications(): Promise<InfraBillingNodeNotificationEntity[]> {
-        const results = await Promise.all(
-            Object.keys(NOTIFICATION_CONFIGS).map(async (type) => {
-                const notifications = await this.getNotificationsByType(type);
-                return notifications.map((notification) => ({
-                    ...notification,
-                    notificationType: type as TBillingNodeNotificationType,
-                }));
-            }),
-        );
-
-        return results.flat().map((node) => new InfraBillingNodeNotificationEntity(node));
+    public async getAllActiveNotifications(now = new Date()) {
+        const dates = billingReminderDates(now);
+        const nodes = await this.prisma.tx.infraBillingNodes.findMany({
+            where: { OR: dates.map(({ from, to }) => ({ nextBillingAt: { gte: from, lt: to } })) },
+            select: {
+                name: true,
+                node: { select: { name: true } },
+                nextBillingAt: true,
+                amountMinor: true,
+                currency: true,
+            },
+            orderBy: [{ nextBillingAt: 'asc' }, { uuid: 'asc' }],
+        });
+        return nodes.map(({ node, name, ...payment }) => ({
+            ...payment,
+            nodeName: node?.name ?? name ?? '—',
+        }));
     }
 }

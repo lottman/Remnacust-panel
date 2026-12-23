@@ -21,11 +21,13 @@ export const InfraBillingNodeSchema = z.object({
         countryCode: true,
     }).nullable(),
 
-    nextBillingAt: z.iso.datetime()
-        .transform((str) => new Date(str)),
+    amountMinor: z.number().int().nonnegative().nullable().optional(),
+    currency: z
+        .string()
+        .regex(/^[A-Z]{3}$/)
+        .optional(),
+    nextBillingAt: z.iso.datetime().transform((str) => new Date(str)),
 
-    createdAt: z.iso.datetime()
-        .transform((str) => new Date(str)),
-    updatedAt: z.iso.datetime()
-        .transform((str) => new Date(str)),
+    createdAt: z.iso.datetime().transform((str) => new Date(str)),
+    updatedAt: z.iso.datetime().transform((str) => new Date(str)),
 });

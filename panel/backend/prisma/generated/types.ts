@@ -156,6 +156,8 @@ export type InfraBillingNodes = {
     name: string | null;
     providerUuid: string;
     nextBillingAt: Timestamp;
+    amountMinor: number | null;
+    currency: Generated<string>;
     createdAt: Generated<Timestamp>;
     updatedAt: Generated<Timestamp>;
 };
@@ -360,6 +362,7 @@ export type SubscriptionDomains = {
     isDefault: Generated<boolean>;
     accessMode: Generated<string>;
     redirectDomainUuid: string | null;
+    geofilesEnabled: Generated<boolean>;
 };
 export type SubscriptionPageConfig = {
     uuid: Generated<string>;

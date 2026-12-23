@@ -1,5 +1,6 @@
 import { Queue } from 'bullmq';
 import _ from 'lodash';
+import { createHash } from 'node:crypto';
 
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
@@ -35,19 +36,29 @@ export class WebhookLoggerQueueService
         await this.checkConnection();
     }
 
-    public async sendWebhooks(payload: IBaseWebhookLogger, webhookUrls: string[]) {
+    public async sendWebhooks(
+        payload: IBaseWebhookLogger,
+        webhookUrls: string[],
+        deduplicationKey?: string,
+    ) {
         if (webhookUrls.length === 0) {
             return;
         }
 
         return this.addBulk(
-            webhookUrls.map((url) => ({
+            [...new Set(webhookUrls)].map((url) => ({
                 name: WebhookLoggerJobNames.sendWebhook,
                 data: {
                     ...payload,
                     url: url,
                 },
                 opts: {
+                    ...(deduplicationKey && {
+                        deduplication: {
+                            id: `${deduplicationKey}-${createHash('sha256').update(url).digest('hex')}`,
+                            ttl: 86_400_000,
+                        },
+                    }),
                     removeOnComplete: {
                         count: 800,
                     },

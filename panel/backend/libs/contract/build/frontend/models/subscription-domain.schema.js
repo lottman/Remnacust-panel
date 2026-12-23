@@ -57,6 +57,7 @@ exports.SubscriptionDomainInputSchema = zod_1.z
     kind: zod_1.z.enum(['PRIMARY', 'CDN']),
     parentUuid: zod_1.z.uuid().nullable().default(null),
     isDefault: zod_1.z.boolean().default(false),
+    geofilesEnabled: zod_1.z.boolean().optional(),
     accessMode: zod_1.z.enum(['OPEN', 'CDN_ONLY', 'REDIRECT', 'BLOCKED']).optional(),
     redirectDomainUuid: zod_1.z.uuid().nullable().optional(),
 })
@@ -87,6 +88,7 @@ exports.SubscriptionDomainSchema = zod_1.z.object({
     kind: zod_1.z.enum(['PRIMARY', 'CDN']),
     parentUuid: zod_1.z.uuid().nullable(),
     isDefault: zod_1.z.boolean(),
+    geofilesEnabled: zod_1.z.boolean().default(true),
     accessMode: zod_1.z.enum(['OPEN', 'CDN_ONLY', 'REDIRECT', 'BLOCKED']),
     redirectDomainUuid: zod_1.z.uuid().nullable(),
     usersCount: zod_1.z.number().int().nonnegative(),

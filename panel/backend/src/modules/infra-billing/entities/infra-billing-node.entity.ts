@@ -10,6 +10,8 @@ export class InfraBillingNodeEntity implements InfraBillingNodes {
     public providerUuid: string;
     public name: null | string;
     public nextBillingAt: Date;
+    public amountMinor: number | null;
+    public currency: string;
 
     public createdAt: Date;
     public updatedAt: Date;

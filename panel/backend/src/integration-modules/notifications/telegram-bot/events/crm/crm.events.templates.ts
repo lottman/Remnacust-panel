@@ -4,6 +4,8 @@ import { EVENTS, TCRMEvents } from '@libs/contracts/constants';
 
 import { CrmEvent } from '@integration-modules/notifications/interfaces';
 
+import { formatBillingReminder } from '@modules/infra-billing/billing-reminder';
+
 export type CrmEventsTemplate = (event: CrmEvent) => string | null;
 
 const paymentInfo = (e: CrmEvent) => `
@@ -17,6 +19,10 @@ const providerLink = (e: CrmEvent) => `🔗 <a href="${e.data.loginUrl}">Open Pr
 const getDaysPastDue = (e: CrmEvent) => Math.abs(dayjs().diff(dayjs(e.data.nextBillingAt), 'day'));
 
 export const CRM_EVENTS_TEMPLATES: Record<TCRMEvents, CrmEventsTemplate> = {
+    [EVENTS.CRM.INFRA_BILLING_PAYMENT_REMINDER]: (event) =>
+        event.data.billingSummary
+            ? formatBillingReminder(event.data.billingSummary.items, true)
+            : null,
     [EVENTS.CRM.INFRA_BILLING_NODE_PAYMENT_IN_7_DAYS]: (e) => `
 <tg-emoji emoji-id='5431897022456145283'>📆</tg-emoji> <b>Payment Reminder</b>
 

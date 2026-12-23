@@ -17,6 +17,11 @@ export namespace UpdateInfraBillingNodeCommand {
 
     export const RequestBodySchema = z.object({
         uuids: z.array(z.uuid()),
+        amountMinor: z.number().int().min(0).max(2147483647).nullable().optional(),
+        currency: z
+            .string()
+            .regex(/^[A-Z]{3}$/)
+            .optional(),
         nextBillingAt: z.iso
             .datetime({ offset: true, local: true })
             .transform((str) => new Date(str)),

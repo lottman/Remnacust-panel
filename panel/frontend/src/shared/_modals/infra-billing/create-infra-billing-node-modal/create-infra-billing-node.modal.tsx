@@ -1,5 +1,14 @@
 import NiceModal, { useModal } from '@ebay/nice-modal-react'
-import { Button, Center, Modal, SegmentedControl, Stack, TextInput } from '@mantine/core'
+import {
+    Button,
+    Center,
+    Group,
+    Modal,
+    NumberInput,
+    SegmentedControl,
+    Stack,
+    TextInput
+} from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { useForm, schemaResolver } from '@mantine/form'
 import { notifications } from '@mantine/notifications'
@@ -30,6 +39,15 @@ export const CreateInfraBillingNodeModal = NiceModal.create(() => {
     const { modalProps, hide } = useNiceMantineModal({ modal })
 
     const { t, i18n } = useTranslation()
+
+    const [amount, setAmount] = useState<number | string>('')
+    const [currency, setCurrency] = useState('USD')
+    const validPrice =
+        amount === '' ||
+        (typeof amount === 'number' &&
+            amount >= 0 &&
+            amount <= 21474836.47 &&
+            /^[A-Z]{3}$/.test(currency))
 
     const [mode, setMode] = useState<Mode>(Mode.NODE)
 
@@ -81,6 +99,8 @@ export const CreateInfraBillingNodeModal = NiceModal.create(() => {
         })
 
     const handleSubmit = form.onSubmit(async (values) => {
+        if (!validPrice) return
+
         const trimmedName = values.name?.trim() || null
         const hasNode = mode === Mode.NODE && Boolean(values.nodeUuid)
         const hasName = mode === Mode.NAME && Boolean(trimmedName)
@@ -99,6 +119,8 @@ export const CreateInfraBillingNodeModal = NiceModal.create(() => {
         createInfraBillingNode({
             variables: {
                 providerUuid: values.providerUuid,
+                amountMinor: typeof amount === 'number' ? Math.round(amount * 100) : null,
+                currency: amount === '' ? 'USD' : currency,
                 nodeUuid: hasNode ? values.nodeUuid : null,
                 name: hasName ? trimmedName : null,
                 // @ts-expect-error - TODO: fix ZOD schema
@@ -198,6 +220,26 @@ export const CreateInfraBillingNodeModal = NiceModal.create(() => {
                         />
                     </Stack>
 
+                    <Group grow>
+                        <NumberInput
+                            allowNegative={false}
+                            decimalScale={2}
+                            label={t('billing-payment.amount')}
+                            max={21474836.47}
+                            onChange={setAmount}
+                            value={amount}
+                        />
+                        <TextInput
+                            error={!validPrice && amount !== ''}
+                            label={t('billing-payment.currency')}
+                            maxLength={3}
+                            onChange={(event) =>
+                                setCurrency(event.currentTarget.value.toUpperCase())
+                            }
+                            value={currency}
+                        />
+                    </Group>
+
                     <DatePickerInput
                         data-autofocus
                         key={form.key('nextBillingAt')}
@@ -214,7 +256,12 @@ export const CreateInfraBillingNodeModal = NiceModal.create(() => {
                         minDate={dayjs().subtract(1, 'day').toDate()}
                     />
 
-                    <Button loading={isCreateInfraBillingNodePending} type="submit" variant="soft">
+                    <Button
+                        disabled={!validPrice}
+                        loading={isCreateInfraBillingNodePending}
+                        type="submit"
+                        variant="soft"
+                    >
                         {t('common.action.create')}
                     </Button>
                 </Stack>

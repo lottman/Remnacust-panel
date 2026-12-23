@@ -148,8 +148,12 @@ for (const language of ['en', 'zh']) {
             `${prefix}{"network":"xera-http","xeraHttpSettings":{|}}${suffix}`,
             uri
         )
+        const transportSchema = h.registrations.find(
+            ({ schema }) => schema.definitions?.RemnacustCoreXeraHTTPConfig
+        )
+        assert.ok(transportSchema)
         const expected = Object.keys(
-            registration.schema.definitions.RemnacustCoreXeraHTTPConfig.properties
+            transportSchema.schema.definitions.RemnacustCoreXeraHTTPConfig.properties
         )
         for (const field of expected) assert.ok(fields.includes(field), `Missing ${field}`)
         const extra = await labels(

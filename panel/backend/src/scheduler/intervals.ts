@@ -51,6 +51,6 @@ export const JOBS_INTERVALS = {
         VACUUM_TABLES: EVERY_WEEK_AT_MONDAY_00_45,
     },
     CRM: {
-        INFRA_BILLING_NODES_NOTIFICATIONS: CronExpression.EVERY_DAY_AT_5PM,
+        INFRA_BILLING_NODES_NOTIFICATIONS: CronExpression.EVERY_DAY_AT_MIDNIGHT,
     },
 } as const;

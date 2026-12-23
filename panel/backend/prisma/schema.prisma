@@ -635,6 +635,8 @@ model InfraBillingNodes {
   providerUuid String @map("provider_uuid") @db.Uuid
 
   nextBillingAt DateTime @map("next_billing_at")
+  amountMinor Int? @map("amount_minor")
+  currency String @default("USD") @db.VarChar(3)
 
   provider InfraProviders @relation(fields: [providerUuid], references: [uuid], onDelete: Cascade)
   node     Nodes?         @relation(fields: [nodeUuid], references: [uuid], onDelete: Cascade)

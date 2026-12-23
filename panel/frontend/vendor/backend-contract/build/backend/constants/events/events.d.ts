@@ -58,6 +58,7 @@ export declare const EVENTS: {
         readonly BANDWIDTH_USAGE_THRESHOLD_REACHED_MAX_NOTIFICATIONS: 'errors.bandwidth_usage_threshold_reached_max_notifications';
     };
     readonly CRM: {
+        readonly INFRA_BILLING_PAYMENT_REMINDER: 'crm.infra_billing_payment_reminder';
         readonly INFRA_BILLING_NODE_PAYMENT_IN_7_DAYS: 'crm.infra_billing_node_payment_in_7_days';
         readonly INFRA_BILLING_NODE_PAYMENT_IN_48HRS: 'crm.infra_billing_node_payment_in_48hrs';
         readonly INFRA_BILLING_NODE_PAYMENT_IN_24HRS: 'crm.infra_billing_node_payment_in_24hrs';

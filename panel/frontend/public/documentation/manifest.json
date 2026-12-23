@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T22:49:24.270Z",
+  "generatedAt": "2026-12-23T18:46:19.521Z",
   "backendVersion": "1.1.7.187",
   "coreVersion": "1.1.25",
   "nodeVersion": "1.1.46",
@@ -77,7 +77,7 @@
   "articles": 58,
   "endpoints": 250,
   "apiTokenEndpoints": 222,
-  "controls": 247,
-  "sourceFiles": 3991,
-  "specSha256": "e0d54b35cc59c58baabce1cc5e00cf6d014ca95e517b66b27f4fad88198c7797"
+  "controls": 248,
+  "sourceFiles": 3989,
+  "specSha256": "be7118b76183e3de1da39ad0d4551c71fb5c556d31baf36ef13341325c210e4d"
 }

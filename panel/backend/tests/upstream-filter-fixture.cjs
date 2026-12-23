@@ -31,7 +31,7 @@ function source(relative, overrides = {}) {
                 '@libs/contracts/models': require('../libs/contract/build/backend/models'),
                 '@libs/contracts/models/subscription-settings/custom-remarks.schema': require('../libs/contract/build/backend/models/subscription-settings/custom-remarks.schema'),
             });
-        if (name.endsWith('/template-geofile-policy'))
+        if (name.endsWith('/template-geofile-policy') || name.endsWith('/geofile-request-context'))
             mocks[name] = load(path.resolve(path.dirname(filename), name + '.ts'));
     }
     if (Object.hasOwn(mocks, './client-pool'))

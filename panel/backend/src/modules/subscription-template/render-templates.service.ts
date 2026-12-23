@@ -1,9 +1,9 @@
-import { domainGeofilesEnabled } from '@common/utils/geofile-request-context';
 import { Injectable } from '@nestjs/common';
 
 import { RawCacheService } from '@common/raw-cache';
 import { USERS_STATUS } from '@libs/contracts/constants';
 
+import { domainGeofilesEnabled } from '../../common/utils/geofile-request-context';
 import { SUBSCRIPTION_CONFIG_TYPES } from './constants/config-types';
 import { ClashGeneratorService } from './generators/clash.generator.service';
 import { MihomoGeneratorService } from './generators/mihomo.generator.service';
@@ -74,7 +74,8 @@ export class RenderTemplatesService {
         );
         const client = xrayGeofileClient(srrContext.userAgent ?? '');
         const geofilesSystemEnabled =
-            domainGeofilesEnabled() && srrContext.subscriptionSettings?.geofilesSystemEnabled === true;
+            domainGeofilesEnabled() &&
+            srrContext.subscriptionSettings?.geofilesSystemEnabled === true;
         const automaticGeofiles =
             geofilesSystemEnabled &&
             srrContext.subscriptionSettings?.serveJsonAtBaseSubscription === true;

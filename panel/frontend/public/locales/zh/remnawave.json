@@ -1,4 +1,5 @@
 {
+    "billing-payment": {"reminders": "付款提醒", "amount": "付款金额", "currency": "货币代码"},
     "users-export": {
         "failed": "无法导出用户。请重试。"
     },

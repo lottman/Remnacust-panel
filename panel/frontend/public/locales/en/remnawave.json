@@ -1,4 +1,5 @@
 {
+    "billing-payment": {"reminders": "Payment reminders", "amount": "Payment amount", "currency": "Currency code"},
   "users-export": {
     "failed": "Could not export users. Try again."
   },

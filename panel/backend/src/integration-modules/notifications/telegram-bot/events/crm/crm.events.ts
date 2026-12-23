@@ -50,10 +50,22 @@ export class CrmEvents implements OnApplicationBootstrap {
         const message = template(event);
         if (!message) return;
 
-        await this.telegramQueue.addJobToSendTelegramMessage({
-            message,
-            chatId: this.chatId!,
-            threadId: this.threadId,
-        });
+        const textAttachment =
+            event.data.billingSummary && message.length > 4096
+                ? { filename: 'billing-reminder.txt', content: event.data.billingSummary.message }
+                : undefined;
+
+        const reminderDate = event.data.billingSummary?.date;
+        await this.telegramQueue.addJobToSendTelegramMessage(
+            {
+                message: textAttachment ? '<b>🟠 Напоминание об оплате ноды</b>' : message,
+                textAttachment,
+                chatId: this.chatId!,
+                threadId: this.threadId,
+            },
+            reminderDate
+                ? `infra-billing-${reminderDate}-${this.chatId}-${this.threadId ?? ''}`
+                : undefined,
+        );
     }
 }

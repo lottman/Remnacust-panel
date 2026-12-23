@@ -180,12 +180,14 @@ export class WebhookEvents {
 
             const { json } = serialize(payload);
 
+            const reminderDate = event.data.billingSummary?.date;
             await this.webhookLoggerQueueService.sendWebhooks(
                 {
                     payload: JSON.stringify(json),
                     timestamp: payload.timestamp,
                 },
                 [...this.webhookUrls, ...this.notificationsConfig.getWebhookUrls(event.eventName)],
+                reminderDate ? `infra-billing-${reminderDate}` : undefined,
             );
         } catch (error) {
             this.logger.error(`Error sending webhook event: ${error}`);

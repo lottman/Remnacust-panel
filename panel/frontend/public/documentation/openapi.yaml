@@ -13028,6 +13028,9 @@ components:
                 nullable: true
               isDefault:
                 type: boolean
+              geofilesEnabled:
+                default: true
+                type: boolean
               accessMode:
                 type: string
                 enum:
@@ -13106,6 +13109,9 @@ components:
               nullable: true
             isDefault:
               type: boolean
+            geofilesEnabled:
+              default: true
+              type: boolean
             accessMode:
               type: string
               enum:
@@ -13177,6 +13183,8 @@ components:
           nullable: true
         isDefault:
           default: false
+          type: boolean
+        geofilesEnabled:
           type: boolean
         accessMode:
           type: string
@@ -30353,6 +30361,14 @@ components:
                       - name
                       - countryCode
                     nullable: true
+                  amountMinor:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                    nullable: true
+                  currency:
+                    type: string
+                    pattern: ^[A-Z]{3}$
                   nextBillingAt:
                     type: string
                     format: date-time
@@ -30424,6 +30440,14 @@ components:
             type: string
             format: uuid
             pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        amountMinor:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          nullable: true
+        currency:
+          type: string
+          pattern: ^[A-Z]{3}$
         nextBillingAt:
           type: string
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d))|(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?)$
@@ -30495,6 +30519,14 @@ components:
                       - name
                       - countryCode
                     nullable: true
+                  amountMinor:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                    nullable: true
+                  currency:
+                    type: string
+                    pattern: ^[A-Z]{3}$
                   nextBillingAt:
                     type: string
                     format: date-time
@@ -30574,6 +30606,14 @@ components:
           minLength: 1
           maxLength: 255
           nullable: true
+        amountMinor:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          nullable: true
+        currency:
+          type: string
+          pattern: ^[A-Z]{3}$
         nextBillingAt:
           type: string
           description: "Next billing date. Format: 2025-01-17T15:38:45.065Z"
@@ -30648,6 +30688,14 @@ components:
                       - name
                       - countryCode
                     nullable: true
+                  amountMinor:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                    nullable: true
+                  currency:
+                    type: string
+                    pattern: ^[A-Z]{3}$
                   nextBillingAt:
                     type: string
                     format: date-time
@@ -35004,6 +35052,7 @@ components:
         event:
           type: string
           enum:
+            - crm.infra_billing_payment_reminder
             - crm.infra_billing_node_payment_in_7_days
             - crm.infra_billing_node_payment_in_48hrs
             - crm.infra_billing_node_payment_in_24hrs

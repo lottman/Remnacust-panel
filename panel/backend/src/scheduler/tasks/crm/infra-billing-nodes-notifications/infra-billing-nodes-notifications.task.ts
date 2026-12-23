@@ -7,6 +7,10 @@ import { EVENTS } from '@libs/contracts/constants/events/events';
 
 import { CrmEvent } from '@integration-modules/notifications/interfaces';
 
+import {
+    billingReminderTotals,
+    formatBillingReminder,
+} from '@modules/infra-billing/billing-reminder';
 import { GetBillingNodesForNotificationsQuery } from '@modules/infra-billing/queries/get-billing-nodes-for-notifications/get-billing-nodes-for-notifications.query';
 
 import { JOBS_INTERVALS } from '../../../intervals';
@@ -24,6 +28,7 @@ export class InfraBillingNodesNotificationsTask {
     @Cron(JOBS_INTERVALS.CRM.INFRA_BILLING_NODES_NOTIFICATIONS, {
         name: InfraBillingNodesNotificationsTask.CRON_NAME,
         waitForCompletion: true,
+        timeZone: 'UTC',
     })
     async handleCron() {
         try {
@@ -34,27 +39,28 @@ export class InfraBillingNodesNotificationsTask {
                 return;
             }
 
-            const billingNodes = result.response;
-            for (const node of billingNodes) {
-                if (!node.notificationType) {
-                    continue;
-                }
+            const items = result.response;
+            if (items.length === 0) return;
 
-                this.eventEmitter.emit(
-                    EVENTS.CRM[node.notificationType],
-                    new CrmEvent(
-                        {
-                            nodeName: node.nodeName,
-                            providerName: node.providerName,
-                            loginUrl: node.loginUrl ?? 'https://docs.rw',
-                            nextBillingAt: node.nextBillingAt,
+            const event = EVENTS.CRM.INFRA_BILLING_PAYMENT_REMINDER;
+            await this.eventEmitter.emitAsync(
+                event,
+                new CrmEvent(
+                    {
+                        nodeName: items[0].nodeName,
+                        nextBillingAt: items[0].nextBillingAt,
+                        providerName: '',
+                        loginUrl: '',
+                        billingSummary: {
+                            date: new Date().toISOString().slice(0, 10),
+                            items,
+                            totals: billingReminderTotals(items),
+                            message: formatBillingReminder(items),
                         },
-                        EVENTS.CRM[node.notificationType],
-                    ),
-                );
-            }
-
-            this.logger.log(`Sent ${billingNodes.length} notifications`);
+                    },
+                    event,
+                ),
+            );
         } catch (error) {
             this.logger.error(error);
         }

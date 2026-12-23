@@ -12,6 +12,8 @@ var UpdateInfraBillingNodeCommand;
     UpdateInfraBillingNodeCommand.endpointDetails = (0, constants_1.getEndpointDetails)(api_1.INFRA_BILLING_ROUTES.UPDATE_BILLING_NODE, 'patch', 'Update infra billing nodes', { scope: 'update-billing-node', kind: 'write' });
     UpdateInfraBillingNodeCommand.RequestBodySchema = zod_1.z.object({
         uuids: zod_1.z.array(zod_1.z.uuid()),
+        amountMinor: zod_1.z.number().int().min(0).max(2147483647).nullable().optional(),
+        currency: zod_1.z.string().regex(/^[A-Z]{3}$/).optional(),
         nextBillingAt: zod_1.z.iso
             .datetime({ offset: true, local: true })
             .transform((str) => new Date(str)),

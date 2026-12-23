@@ -10,6 +10,7 @@ export declare const SubscriptionDomainInputSchema: z.ZodObject<{
     }>;
     parentUuid: z.ZodDefault<z.ZodNullable<z.ZodUUID>>;
     isDefault: z.ZodDefault<z.ZodBoolean>;
+    geofilesEnabled: z.ZodOptional<z.ZodBoolean>;
     accessMode: z.ZodOptional<z.ZodEnum<{
         BLOCKED: "BLOCKED";
         CDN_ONLY: "CDN_ONLY";
@@ -29,6 +30,7 @@ export declare const SubscriptionDomainSchema: z.ZodObject<{
     }>;
     parentUuid: z.ZodNullable<z.ZodUUID>;
     isDefault: z.ZodBoolean;
+    geofilesEnabled: z.ZodDefault<z.ZodBoolean>;
     accessMode: z.ZodEnum<{
         BLOCKED: "BLOCKED";
         CDN_ONLY: "CDN_ONLY";

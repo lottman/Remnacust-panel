@@ -43,6 +43,7 @@ const { SubscriptionService } = source('modules/subscription/subscription.servic
     '@libs/contracts/constants': constants,
     '@common/types': { ok, fail },
     '../../common/utils/geofile-request-context': {
+        domainGeofilesEnabled: () => true,
         currentGeofileOrigin: () => 'https://fixture.example.test',
     },
     '@common/utils/bytes/pretty-bytes.util': { prettyBytesUtil: String },

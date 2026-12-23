@@ -56,6 +56,30 @@ export class TelegramApiService {
         }
     }
 
+    async sendTextDocument(
+        chatId: string,
+        caption: string,
+        attachment: { filename: string; content: string },
+        threadId?: number,
+    ): Promise<void> {
+        const payload = new FormData();
+        payload.set('chat_id', chatId);
+        payload.set('caption', caption);
+        payload.set('parse_mode', 'HTML');
+        payload.set(
+            'document',
+            new Blob([attachment.content], { type: 'text/plain;charset=utf-8' }),
+            attachment.filename,
+        );
+        if (threadId) payload.set('message_thread_id', String(threadId));
+
+        try {
+            await this.http.post('/sendDocument', payload);
+        } catch (error) {
+            throw this.toError(error);
+        }
+    }
+
     public async healthcheck(): Promise<boolean> {
         try {
             const { data } = await this.http.get('/getMe');

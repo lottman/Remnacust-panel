@@ -14,6 +14,8 @@ var CreateInfraBillingNodeCommand;
         providerUuid: zod_1.z.uuid(),
         nodeUuid: zod_1.z.uuid().nullable(),
         name: zod_1.z.string().min(1).max(255).nullable(),
+        amountMinor: zod_1.z.number().int().min(0).max(2147483647).nullable().optional(),
+        currency: zod_1.z.string().regex(/^[A-Z]{3}$/).optional(),
         nextBillingAt: zod_1.z.iso
             .datetime({ offset: true, local: true })
             .transform((str) => new Date(str))

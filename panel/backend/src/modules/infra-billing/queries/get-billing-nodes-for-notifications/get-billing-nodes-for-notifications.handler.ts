@@ -17,10 +17,6 @@ export class GetBillingNodesForNotificationsHandler implements IQueryHandler<Get
         try {
             const result = await this.infraBillingNodeRepository.getAllActiveNotifications();
 
-            if (!result) {
-                return fail(ERRORS.GET_BILLING_NODES_FOR_NOTIFICATIONS_ERROR);
-            }
-
             return ok(result);
         } catch (error) {
             this.logger.error(error);

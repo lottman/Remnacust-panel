@@ -1,4 +1,5 @@
 {
+    "billing-payment": {"reminders": "یادآوری پرداخت", "amount": "مبلغ پرداخت", "currency": "کد ارز"},
     "users-export": {
         "failed": "صدور کاربران انجام نشد. دوباره تلاش کنید."
     },

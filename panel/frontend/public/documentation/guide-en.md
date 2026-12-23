@@ -503,6 +503,8 @@ Create a provider and assign nodes. Set cost and payment date/period using the a
 
 Payment dates help track renewal. Dates use UTC calendar days: more than 7 days is neutral, 2â€“7 days is yellow, tomorrow is orange, and today or overdue is red. Overdue totals are also red. Text distinguishes due today from overdue and shows the day count. Colors adapt to the theme, and statuses update at day changes and when returning to the tab. On phones, amounts and labels wrap, actions stay separate from long node names, and the last card can scroll clear of the bottom toolbar. Recording payment or editing a date in the panel does not transfer money to the provider. Check linked nodes and accounting history before deleting a provider.
 
+Enter a payment amount and a three-letter currency code when creating the record, or edit them by clicking the date on its card. At 00:00 UTC, records due in 7, 3, 2 or 1 day appear in one digest, with separate totals by currency. Set `IS_TELEGRAM_NOTIFICATIONS_ENABLED`, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_NOTIFY_CRM` (chat or group ID, or `chatId:threadId` for a topic). The bot needs permission to post. For webhooks, set `WEBHOOK_ENABLED`, `WEBHOOK_URL` and `WEBHOOK_SECRET_HEADER`. The channels for `crm.infra_billing_payment_reminder` can be controlled independently in `notifications-config.yml`. The webhook sends the digest date, items, totals in hundredths and full text in `data.billingSummary`. Telegram delivers long digests as a single text attachment.
+
 ### Fields and controls
 
 - **Limit**: Subscription quota in bytes; 0 means unlimited. The form displays units separately. Host/tag limits remain independent.
@@ -1215,6 +1217,7 @@ During page installation or migration, choose the local panel or another panelâ€
 - **Subscription path**: Optional subscription path, such as /api/sub. It must match the page and proxy configuration.
 - **Type**: Primary subscription domain or CDN address. A CDN must belong to a primary domain.
 - **Primary domain**: UUID of the primary domain associated with this CDN.
+- **Serve geofiles**: In subscription settings, a computed summary of saved template preferences; it does not enable the master system. On a template, its individual preference, effective only while the master system is on.
 - **Make the primary domain**: Use this primary domain for users without an explicit domain assignment.
 - **Primary domain access**: Closed mode returns HTTP 403 without redirection. Closing a primary closes all its CDNs; closing one CDN leaves siblings available. The last available primary cannot be closed or deleted, even when CDNs exist. User cards, QR codes and link APIs show only available addresses, hiding CDN-only and redirecting primary addresses. Deleting a former primary can explicitly move its users to the current default. Credentials, devices, frozen state, expiry dates and quotas are preserved. Move or remove child CDNs first.
 - **Redirect destination**: A CDN belonging to this primary domain. Redirects preserve subscription and geofile paths and cannot target unrelated domains.

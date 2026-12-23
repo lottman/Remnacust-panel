@@ -17,6 +17,8 @@ const entityToModel = (entity: InfraBillingNodeEntity): InfraBillingNodes => {
         providerUuid: entity.providerUuid,
         name: entity.name,
         nextBillingAt: entity.nextBillingAt,
+        amountMinor: entity.amountMinor ?? null,
+        currency: entity.currency ?? 'USD',
         createdAt: entity.createdAt,
         updatedAt: entity.updatedAt,
     };

@@ -115,8 +115,15 @@ export function DesktopColumnsInfraBillingWidget() {
         })
 
     const handleUpdateSelected = () => {
+        const selected =
+            selectedUuids.size === 1
+                ? infraBillingNodes?.billingNodes.find((node) => selectedUuids.has(node.uuid))
+                : undefined
         showModal('infraBilling_updateBillingDateModal', {
             uuids: Array.from(selectedUuids),
+            nextBillingAt: selected?.nextBillingAt,
+            amountMinor: selected?.amountMinor,
+            currency: selected?.currency,
             callback: exitSelectMode
         })
     }

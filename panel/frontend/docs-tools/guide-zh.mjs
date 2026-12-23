@@ -271,7 +271,7 @@ export default {
             ],
             [
                 '日期与提醒',
-                '付款日期用于跟踪续费。在面板记录付款或修改日期不会向服务商转账。删除服务商前检查关联节点和记账历史。'
+                '付款日期用于跟踪续费。在面板记录付款或修改日期不会向服务商转账。删除服务商前检查关联节点和记账历史。\n\n在账单中填写金额和三字母货币代码。每天 00:00 UTC 将在 7、3、2 或 1 天后到期的账单合并发送，并按货币分别汇总。Telegram 使用 `TELEGRAM_BOT_TOKEN` 和 `TELEGRAM_NOTIFY_CRM`，Webhook 使用 `WEBHOOK_URL`。可在 `notifications-config.yml` 中分别启用 `crm.infra_billing_payment_reminder` 的渠道。长摘要会作为一个文本附件发送。'
             ]
         ]
     ],

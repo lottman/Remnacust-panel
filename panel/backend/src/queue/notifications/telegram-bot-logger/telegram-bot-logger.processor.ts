@@ -59,11 +59,20 @@ export class TelegramBotLoggerQueueProcessor extends WorkerHost implements OnMod
     }
 
     private async handleSendTelegramMessage(job: Job<IMessageEventPayload>) {
-        const { message, chatId, threadId, keyboard } = job.data;
+        const { message, chatId, threadId, keyboard, textAttachment } = job.data;
+        const topic = threadId ? parseInt(threadId, 10) : undefined;
 
         try {
+            if (textAttachment) {
+                return await this.telegramApiService.sendTextDocument(
+                    chatId,
+                    message,
+                    textAttachment,
+                    topic,
+                );
+            }
             await this.telegramApiService.sendMessage(chatId, message, {
-                threadId: threadId ? parseInt(threadId, 10) : undefined,
+                threadId: topic,
                 keyboard,
             });
         } catch (error) {

@@ -67,6 +67,8 @@ export function MobileNodesListWidget(props: IProps) {
     const handleClickBillingAt = (node: BillingNode) => {
         showModal('infraBilling_updateBillingDateModal', {
             uuids: [node.uuid],
+            amountMinor: node.amountMinor,
+            currency: node.currency,
             nextBillingAt: node.nextBillingAt
         })
     }
@@ -263,6 +265,12 @@ export function MobileNodesListWidget(props: IProps) {
                                     </SectionCard.Section>
 
                                     <SectionCard.Section>
+                                        {node.amountMinor != null && (
+                                            <Text fw={500} size="sm">
+                                                {(node.amountMinor / 100).toFixed(2)}{' '}
+                                                {node.currency ?? 'USD'}
+                                            </Text>
+                                        )}
                                         <BillingDateStatusRow
                                             date={node.nextBillingAt}
                                             today={today}

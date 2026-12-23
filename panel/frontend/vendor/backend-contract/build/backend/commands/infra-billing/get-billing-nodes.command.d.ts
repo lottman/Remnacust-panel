@@ -22,6 +22,8 @@ export declare namespace GetInfraBillingNodesCommand {
                     name: z.ZodString;
                     countryCode: z.ZodString;
                 }, z.core.$strip>>;
+                amountMinor: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+                currency: z.ZodOptional<z.ZodString>;
                 nextBillingAt: z.ZodPipe<z.ZodISODateTime, z.ZodTransform<Date, string>>;
                 createdAt: z.ZodPipe<z.ZodISODateTime, z.ZodTransform<Date, string>>;
                 updatedAt: z.ZodPipe<z.ZodISODateTime, z.ZodTransform<Date, string>>;

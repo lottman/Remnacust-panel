@@ -20,6 +20,8 @@ exports.InfraBillingNodeSchema = zod_1.z.object({
         name: true,
         countryCode: true,
     }).nullable(),
+    amountMinor: zod_1.z.number().int().nonnegative().nullable().optional(),
+    currency: zod_1.z.string().regex(/^[A-Z]{3}$/).optional(),
     nextBillingAt: zod_1.z.iso.datetime()
         .transform((str) => new Date(str)),
     createdAt: zod_1.z.iso.datetime()

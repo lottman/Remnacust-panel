@@ -5,6 +5,8 @@ export declare namespace UpdateInfraBillingNodeCommand {
     const endpointDetails: import("../../constants").EndpointDetails;
     const RequestBodySchema: z.ZodObject<{
         uuids: z.ZodArray<z.ZodUUID>;
+        amountMinor: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+        currency: z.ZodOptional<z.ZodString>;
         nextBillingAt: z.ZodPipe<z.ZodISODateTime, z.ZodTransform<Date, string>>;
     }, z.core.$strip>;
     const ResponseSchema: z.ZodObject<{
@@ -26,6 +28,8 @@ export declare namespace UpdateInfraBillingNodeCommand {
                     name: z.ZodString;
                     countryCode: z.ZodString;
                 }, z.core.$strip>>;
+                amountMinor: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+                currency: z.ZodOptional<z.ZodString>;
                 nextBillingAt: z.ZodPipe<z.ZodISODateTime, z.ZodTransform<Date, string>>;
                 createdAt: z.ZodPipe<z.ZodISODateTime, z.ZodTransform<Date, string>>;
                 updatedAt: z.ZodPipe<z.ZodISODateTime, z.ZodTransform<Date, string>>;

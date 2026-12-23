@@ -1,5 +1,5 @@
 import NiceModal, { useModal } from '@ebay/nice-modal-react'
-import { Button, Group, Modal, Stack, TextInput } from '@mantine/core'
+import { Button, Group, Modal, NumberInput, Stack, TextInput } from '@mantine/core'
 import { DatePicker } from '@mantine/dates'
 import dayjs from 'dayjs'
 import { useEffect, useState } from 'react'
@@ -15,19 +15,31 @@ import { toUtcDayISO } from '@shared/utils/time-utils'
 import styles from './update-billing-date.module.css'
 
 interface IProps {
+    amountMinor?: number | null
+    currency?: string
     callback?: () => void
     nextBillingAt?: Date
     uuids: string[]
 }
 
 export const UpdateBillingDateModal = NiceModal.create((props: IProps) => {
-    const { callback, nextBillingAt, uuids } = props
+    const { callback, nextBillingAt, uuids, amountMinor, currency: currentCurrency } = props
 
     const modal = useModal()
     const { modalProps, hide } = useNiceMantineModal({ modal })
 
     const [selectedDate, setSelectedDate] = useState<Date | null>(null)
     const { t } = useTranslation()
+    const [amount, setAmount] = useState<number | string>(
+        amountMinor == null ? '' : amountMinor / 100
+    )
+    const [currency, setCurrency] = useState(currentCurrency ?? 'USD')
+    const validPrice =
+        amount === '' ||
+        (typeof amount === 'number' &&
+            amount >= 0 &&
+            amount <= 21474836.47 &&
+            /^[A-Z]{3}$/.test(currency))
 
     const { mutate: updateNode, isPending: isLoading } = useUpdateInfraBillingNode({
         mutationFns: {
@@ -53,11 +65,15 @@ export const UpdateBillingDateModal = NiceModal.create((props: IProps) => {
     }, [nextBillingAt, uuids])
 
     const handleSave = () => {
-        if (!selectedDate) return
+        if (!selectedDate || !validPrice) return
 
         updateNode({
             variables: {
                 uuids,
+                ...(uuids.length === 1 && {
+                    amountMinor: typeof amount === 'number' ? Math.round(amount * 100) : null,
+                    currency: amount === '' ? (currentCurrency ?? 'USD') : currency
+                }),
                 // @ts-expect-error - TODO: fix ZOD schema
                 nextBillingAt: toUtcDayISO(selectedDate)
             }
@@ -125,8 +141,34 @@ export const UpdateBillingDateModal = NiceModal.create((props: IProps) => {
                     />
                 </Stack>
 
+                {uuids.length === 1 && (
+                    <Group grow>
+                        <NumberInput
+                            allowNegative={false}
+                            decimalScale={2}
+                            label={t('billing-payment.amount')}
+                            max={21474836.47}
+                            onChange={setAmount}
+                            value={amount}
+                        />
+                        <TextInput
+                            error={!validPrice && amount !== ''}
+                            label={t('billing-payment.currency')}
+                            maxLength={3}
+                            onChange={(event) =>
+                                setCurrency(event.currentTarget.value.toUpperCase())
+                            }
+                            value={currency}
+                        />
+                    </Group>
+                )}
+
                 <Group justify="flex-end" mt="lg">
-                    <Button disabled={!selectedDate} loading={isLoading} onClick={handleSave}>
+                    <Button
+                        disabled={!selectedDate || !validPrice}
+                        loading={isLoading}
+                        onClick={handleSave}
+                    >
                         {t('common.action.update')}
                     </Button>
                 </Group>

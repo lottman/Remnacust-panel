@@ -179,6 +179,8 @@ export class InfraBillingService {
             await this.infraBillingNodeRepository.updateManyBillingAt({
                 uuids: dto.uuids,
                 nextBillingAt: dto.nextBillingAt,
+                amountMinor: dto.amountMinor,
+                currency: dto.currency,
             });
 
             return await this.getBillingNodes();

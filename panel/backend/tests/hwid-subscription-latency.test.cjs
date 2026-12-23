@@ -61,6 +61,7 @@ const { SubscriptionService } = source('modules/subscription/subscription.servic
         path.join(__dirname, '../src/modules/hosts/utils/host-traffic-limit.ts'),
     ),
     '../../common/utils/geofile-request-context': {
+        domainGeofilesEnabled: () => true,
         currentGeofileOrigin: () => 'https://cdn.example.test',
     },
     './utils/active-expiry-remarks': load(

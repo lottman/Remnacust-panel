@@ -227,6 +227,12 @@ events:
   # Upcoming Payment Reminders
   # ────────────────────────────────────────────────────────────────────────────
 
+  # Daily summary for payments due in 7, 3, 2, or 1 UTC days
+  crm.infra_billing_payment_reminder:
+    telegram: true
+    webhook: true
+
+  # Legacy payment reminder events
   # Triggered 7 days before node payment is due
   crm.infra_billing_node_payment_in_7_days:
     telegram: true

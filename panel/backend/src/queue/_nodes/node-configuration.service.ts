@@ -42,6 +42,7 @@ import {
     PortPlanLeaseService,
     PortPlanLease,
     PortPlanLeaseLostError,
+    NodeDeliveryBusyError,
     NodeDeliveryLostError,
     NodeDeliveryRetryableError,
     isRetryableNodeFailure,
@@ -132,7 +133,13 @@ export class NodeConfigurationService {
                 );
             return await withSnapshot(async () => {
                 const claimed = await this.leases.acquire(node.uuid);
-                if (claimed === 'busy') return;
+                if (claimed === 'busy') {
+                    if (force)
+                        throw new NodeDeliveryBusyError(
+                            'Port plan is busy; forced restart will retry',
+                        );
+                    return;
+                }
                 lease = claimed;
                 accepted = true;
 
@@ -604,6 +611,7 @@ export class NodeConfigurationService {
             });
         } catch (error) {
             if (
+                error instanceof NodeDeliveryBusyError ||
                 error instanceof NodeDeliveryLostError ||
                 error instanceof NodeCoreManagementBusyError
             )

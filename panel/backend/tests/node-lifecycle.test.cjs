@@ -291,6 +291,65 @@ test('a concurrent profile save retains one follow-up delivery after the active 
     assert.deepEqual(queued[0][2], { deduplication: { id: 'profile', keepLastIfActive: true } });
 });
 
+test('forced single, grouped and bulk restarts cannot be deduplicated against ordinary sync', async () => {
+    const { NodesQueuesService } = load(path.join(root, 'nodes-queues.service.ts'), {
+        ...common,
+        './port-plan-lease.service': {},
+    });
+    const queued = [];
+    const queue = { add: async (...args) => queued.push(args) };
+    const service = new NodesQueuesService(...Array(11).fill(queue), {});
+    for (const force of [false, true]) {
+        await service.startNode({ nodeUuid: 'node', force });
+        await service.startAllNodesByProfile({ emitter: 'test', profileUuid: 'profile', force });
+        await service.startAllNodes({ emitter: 'test', force });
+    }
+    for (let index = 0; index < 3; index++) {
+        const [name, payload, options] = queued[index];
+        const [forcedName, forcedPayload, forcedOptions] = queued[index + 3];
+        assert.equal(forcedName, name);
+        assert.equal(payload.force, false);
+        assert.equal(forcedPayload.force, true);
+        assert.equal(forcedOptions.deduplication.id, options.deduplication.id + '-force');
+        assert.equal(forcedOptions.lifo, true);
+    }
+    assert.ok(queued[3][2].attempts > 1);
+});
+
+test('a bulk force restart queues each node once without walking shared profiles', async () => {
+    const { NodesQueuesService } = load(path.join(root, 'nodes-queues.service.ts'), {
+        ...common,
+        './port-plan-lease.service': {},
+    });
+    const constants = load(path.join(root, 'constants/nodes-job-name.constant.ts'));
+    const { StartAllNodesQueueProcessor } = load(path.join(root, 'processors/start-all-nodes.processor.ts'), {
+        ...common,
+        '../constants': constants,
+        '@queue/_nodes': {},
+        '@modules/nodes/queries/find-nodes-by-criteria': {
+            FindNodesByCriteriaQuery: class {},
+        },
+    });
+    const batches = [];
+    const queue = { addBulk: async (jobs) => batches.push(jobs) };
+    const queues = new NodesQueuesService(...Array(11).fill(queue), {});
+    const processor = new StartAllNodesQueueProcessor(queues, {
+        execute: async () => ({ isOk: true, response: [
+            { uuid: 'first', activeConfigProfileUuid: 'shared' },
+            { uuid: 'first', activeConfigProfileUuid: 'also-shared' },
+            { uuid: 'second', activeConfigProfileUuid: 'shared' },
+            { uuid: 'unassigned', activeConfigProfileUuid: null },
+        ] }),
+    });
+    await processor.process({ name: constants.NODES_JOB_NAMES.START_ALL_NODES, data: { force: true } });
+    assert.equal(batches.length, 1);
+    assert.deepEqual(batches[0].map(({ data }) => data), [
+        { nodeUuid: 'first', force: true },
+        { nodeUuid: 'second', force: true },
+    ]);
+    assert.ok(batches[0].every(({ opts }) => opts.lifo && opts.attempts > 1));
+});
+
 test('enable and endpoint edits during a stop RPC cannot receive a stale disconnected result', async () => {
     for (const edit of [
         (node) => {

@@ -377,12 +377,12 @@ function fixture() {
         cache,
         policies,
         {
-            acquire: async () => null,
+            acquire: async () => state.portLease ?? null,
             withLifecycle: async (_id, work) => work(async () => {}),
             commitLifecycleStatus: async (_node, work) => work(),
         },
     );
-    const run = () => configuration.apply({ nodeUuid: targetUuid });
+    const run = (options = {}) => configuration.apply({ nodeUuid: targetUuid, ...options });
     return {
         state,
         node,
@@ -411,6 +411,20 @@ function defineTests() {
         assert(f.posts[0].body.protectedInbounds.includes('vless'));
         assert.equal(f.node.isConnected, true);
         assert.equal(f.values.get(`remnacust:node-compatibility:${targetUuid}`), null);
+    });
+
+    test('explicit restart retries a busy port lease and keeps the force flag on delivery', async () => {
+        const f = fixture();
+        f.state.portLease = 'busy';
+        await f.run();
+        assert.equal(f.starts.length, 0);
+        await assert.rejects(f.run({ force: true }), { message: /Port plan is busy/ });
+        assert.equal(f.starts.length, 0);
+        f.state.portLease = null;
+        await f.run({ force: true });
+        assert.equal(f.starts.length, 1, f.node.lastStatusMessage);
+        assert.equal(f.starts[0].body.internals.forceRestart, true);
+        assert.equal(f.starts[0].body.internals.requireLiveApply, undefined);
     });
 
     test('isolated startup retains the target SOCKS route for policy and configuration', async () => {

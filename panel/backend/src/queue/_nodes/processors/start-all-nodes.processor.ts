@@ -4,7 +4,6 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger, Scope } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
 
-import { NodesEntity } from '@modules/nodes';
 import { FindNodesByCriteriaQuery } from '@modules/nodes/queries/find-nodes-by-criteria';
 
 import { NodesQueuesService } from '@queue/_nodes';
@@ -53,32 +52,29 @@ export class StartAllNodesQueueProcessor extends WorkerHost {
                 return;
             }
 
-            const forceRestart = job.data.force;
-
-            if (forceRestart) {
-                this.logger.warn('Force restart all nodes requested.');
-            }
-
-            const groupedByProfile = new Map<string, NodesEntity[]>();
+            const nodeUuids: string[] = [];
+            const profileUuids = new Set<string>();
 
             for (const node of result.response) {
                 if (!node.activeConfigProfileUuid) {
                     this.logger.warn(`Node "${node.uuid}" has no active config profile`);
                     continue;
                 }
-                const nodes = groupedByProfile.get(node.activeConfigProfileUuid) || [];
-                nodes.push(node);
-                groupedByProfile.set(node.activeConfigProfileUuid, nodes);
+                nodeUuids.push(node.uuid);
+                profileUuids.add(node.activeConfigProfileUuid);
             }
 
-            for (const profile of groupedByProfile.keys()) {
+            if (job.data.force) {
+                this.logger.warn('Force restart all nodes requested.');
+                if (nodeUuids.length) await this.nodesQueuesService.forceRestartNodes(nodeUuids);
+                return;
+            }
+
+            for (const profile of profileUuids) {
                 await this.nodesQueuesService.startAllNodesByProfile({
                     profileUuid: profile,
                     emitter: 'StartAllNodesQueueProcessor',
-                    ...(job.data.emitter === 'nodeHealthCheck' && !forceRestart
-                        ? { startup: true }
-                        : {}),
-                    force: forceRestart,
+                    ...(job.data.emitter === 'nodeHealthCheck' ? { startup: true } : {}),
                 });
             }
         } catch (error) {

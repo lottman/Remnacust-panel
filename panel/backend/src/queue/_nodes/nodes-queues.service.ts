@@ -1,4 +1,4 @@
-import { Queue } from 'bullmq';
+import { JobsOptions, Queue } from 'bullmq';
 
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
@@ -97,16 +97,38 @@ export class NodesQueuesService implements OnApplicationBootstrap {
     }
 
     public async startNode(payload: { nodeUuid: string; force?: boolean; startup?: boolean }) {
-        return this.startNodeQueue.add(NODES_JOB_NAMES.START_NODE, payload, {
+        return this.startNodeQueue.add(
+            NODES_JOB_NAMES.START_NODE,
+            payload,
+            this.startNodeOptions(payload),
+        );
+    }
+
+    public async forceRestartNodes(nodeUuids: string[]) {
+        await this.startNodeQueue.addBulk(
+            [...new Set(nodeUuids)].map((nodeUuid) => {
+                const data = { nodeUuid, force: true };
+                return {
+                    name: NODES_JOB_NAMES.START_NODE,
+                    data,
+                    opts: this.startNodeOptions(data),
+                };
+            }),
+        );
+    }
+
+    private startNodeOptions(payload: { nodeUuid: string; force?: boolean }): JobsOptions {
+        return {
+            ...(payload.force ? { lifo: true } : {}),
             deduplication: {
-                id: `${NODES_JOB_NAMES.START_NODE}-${payload.nodeUuid}`,
+                id: `${NODES_JOB_NAMES.START_NODE}-${payload.nodeUuid}${payload.force ? '-force' : ''}`,
                 keepLastIfActive: true,
             },
             attempts: NODE_DELIVERY_ATTEMPTS,
             backoff: { type: 'fixed', delay: NODE_DELIVERY_BACKOFF_MS },
             removeOnComplete: true,
             removeOnFail: true,
-        });
+        };
     }
 
     public async withNodeLifecycle<T>(
@@ -256,8 +278,9 @@ export class NodesQueuesService implements OnApplicationBootstrap {
         startup?: boolean;
     }) {
         return this.startAllNodesByProfileQueue.add(NODES_JOB_NAMES.START_ALL_BY_PROFILE, payload, {
+            ...(payload.force ? { lifo: true } : {}),
             deduplication: {
-                id: payload.profileUuid,
+                id: payload.force ? `${payload.profileUuid}-force` : payload.profileUuid,
                 keepLastIfActive: true,
             },
         });
@@ -265,8 +288,11 @@ export class NodesQueuesService implements OnApplicationBootstrap {
 
     public async startAllNodes(payload: { emitter: string; force?: boolean }) {
         return this.startAllNodesQueue.add(NODES_JOB_NAMES.START_ALL_NODES, payload, {
+            ...(payload.force ? { lifo: true } : {}),
             deduplication: {
-                id: NODES_JOB_NAMES.START_ALL_NODES,
+                id: payload.force
+                    ? `${NODES_JOB_NAMES.START_ALL_NODES}-force`
+                    : NODES_JOB_NAMES.START_ALL_NODES,
             },
         });
     }

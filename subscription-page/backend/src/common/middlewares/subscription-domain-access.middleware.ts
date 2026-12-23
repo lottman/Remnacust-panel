@@ -18,6 +18,7 @@ export type DomainAccessDecision = {
     action: 'allow' | 'block' | 'redirect';
     location?: string;
     authenticated?: boolean;
+    geofilesEnabled?: false;
     domain?: SubscriptionDomainContext;
 };
 export function subscriptionDomainAccess(
@@ -46,6 +47,11 @@ export function subscriptionDomainAccess(
             if (decision.action === 'block') return res.status(403).end();
             if (decision.action === 'redirect')
                 return res.status(307).set('Location', decision.location!).end();
+            if (
+                decision.geofilesEnabled === false &&
+                /(?:^|\/)geofiles(?:[/?]|$)/i.test(req.url.split('?', 1)[0])
+            )
+                return res.status(404).end();
             if (!decision.domain) return next();
             const domain = {
                 ...decision.domain,

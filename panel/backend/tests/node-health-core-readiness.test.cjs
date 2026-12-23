@@ -825,3 +825,25 @@ test('a post-start poll refreshes metrics without triggering another start', asy
     await stale.worker.process(stale.job);
     assert.equal(stale.calls.stats, 0);
 });
+
+test('a connected node retries failed plugin configuration without a manual restart', async () => {
+    const f = fixture({ connected: true, validStats: true });
+    f.state.lastStatusMessage = 'Failed to sync node plugins: Node did not accept the plugin configuration';
+    await f.worker.process(f.job);
+    assert.equal(f.calls.start, 1);
+    assert.equal(f.state.isConnected, true);
+});
+
+test('plugin recovery respects an active retry delay', async () => {
+    const f = fixture({ connected: true, validStats: true, retryAt: Date.now() + 60_000 });
+    f.state.lastStatusMessage = 'Failed to sync node plugins: Node did not accept the plugin configuration';
+    await f.worker.process(f.job);
+    assert.equal(f.calls.start, 0);
+});
+
+test('a responsive node without telemetry retries pending plugins when the core is idle', async () => {
+    const f = fixture({ connected: true, cachedCore: true });
+    f.state.lastStatusMessage = 'Failed to sync node plugins: Node did not accept the plugin configuration';
+    await f.worker.process(f.job);
+    assert.equal(f.calls.start, 1);
+});

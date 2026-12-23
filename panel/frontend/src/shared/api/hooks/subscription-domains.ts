@@ -10,6 +10,7 @@ export type SubscriptionDomain = {
     kind: 'PRIMARY' | 'CDN'
     parentUuid: string | null
     isDefault: boolean
+    geofilesEnabled?: boolean
     accessMode: 'OPEN' | 'CDN_ONLY' | 'REDIRECT' | 'BLOCKED'
     redirectDomainUuid: string | null
     usersCount: number

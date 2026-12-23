@@ -57,6 +57,7 @@ export const SubscriptionDomainInputSchema = z
         kind: z.enum(['PRIMARY', 'CDN']),
         parentUuid: z.uuid().nullable().default(null),
         isDefault: z.boolean().default(false),
+        geofilesEnabled: z.boolean().optional(),
         accessMode: z.enum(['OPEN', 'CDN_ONLY', 'REDIRECT', 'BLOCKED']).optional(),
         redirectDomainUuid: z.uuid().nullable().optional(),
     })
@@ -89,6 +90,7 @@ export const SubscriptionDomainSchema = z.object({
     kind: z.enum(['PRIMARY', 'CDN']),
     parentUuid: z.uuid().nullable(),
     isDefault: z.boolean(),
+    geofilesEnabled: z.boolean().default(true),
     accessMode: z.enum(['OPEN', 'CDN_ONLY', 'REDIRECT', 'BLOCKED']),
     redirectDomainUuid: z.uuid().nullable(),
     usersCount: z.number().int().nonnegative(),

@@ -310,6 +310,7 @@ export class SubscriptionDomainsService implements OnModuleInit, OnModuleDestroy
                         path: inheritedPath,
                         isDefault,
                         accessMode,
+                        geofilesEnabled: input.geofilesEnabled ?? current?.geofilesEnabled ?? true,
                         redirectDomainUuid,
                     };
                     const row = uuid

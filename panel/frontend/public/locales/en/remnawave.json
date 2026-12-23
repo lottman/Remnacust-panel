@@ -4902,6 +4902,7 @@
     "kind-primary": "Primary",
     "kind-cdn": "CDN",
     "default": "Default",
+    "geofiles-enabled": "Serve geofiles",
     "make-default": "Make the primary domain",
     "primary-domain": "Primary domain",
     "cdn-help": "The CDN serves the same content, while client links stay on the CDN domain.",

@@ -186,3 +186,27 @@ test('malformed, encoded, nested and traversal selectors fail before any lookup;
         assert.equal(legacy, true);
     }
 });
+
+test('disabling geofiles blocks downloads and carries the policy to rendering', async () => {
+    const gateway = backend(
+        async () => 'https://cdn.example.test',
+        undefined,
+        async () => ({ action: 'allow', geofilesEnabled: false }),
+    );
+    for (const prefix of ['', '/cdn/' + uuid]) {
+        const res = response();
+        await gateway({ method: 'HEAD', headers: {}, url: '/api/sub' + prefix + '/geofiles/id/file.dat' }, res,
+            () => assert.fail('download reached the handler'));
+        assert.equal(res.code, 404);
+        assert.equal(res.headers['Cache-Control'], 'private, no-store');
+
+        let called = false;
+        await gateway({ method: 'GET', headers: {}, url: '/api/sub' + prefix + '/sub-id/json' }, response(),
+            () => {
+                called = true;
+                assert.equal(backendContext.domainGeofilesEnabled(), false);
+            });
+        assert.equal(called, true);
+        assert.equal(backendContext.domainGeofilesEnabled(), true);
+    }
+});

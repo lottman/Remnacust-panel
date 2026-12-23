@@ -67,7 +67,9 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
             const isConnected = current.response.isConnected ?? job.data.isConnected;
             const configurationPending =
                 job.data.lastStatusMessage === '[NODE_UPDATE_PENDING]' ||
-                current.response.lastStatusMessage === '[NODE_UPDATE_PENDING]';
+                current.response.lastStatusMessage === '[NODE_UPDATE_PENDING]' ||
+                current.response.lastStatusMessage?.startsWith('Failed to sync node plugins:') ===
+                    true;
 
             const attemptsLimit = 2;
             let attempts = 0;
@@ -177,6 +179,10 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
                                 observedAt,
                                 controlRevision,
                             );
+                            await this.startNodeIfRetryDue(nodeUuid);
+                        } else if (
+                            configurationPending && health.response.coreManagementBusy !== true
+                        ) {
                             await this.startNodeIfRetryDue(nodeUuid);
                         }
                         return;

@@ -4902,6 +4902,7 @@
         "kind-primary": "主域名",
         "kind-cdn": "CDN",
         "default": "默认",
+        "geofiles-enabled": "提供地理数据文件",
         "make-default": "设为主域名",
         "primary-domain": "主域名",
         "cdn-help": "CDN 提供相同内容，但客户端链接仍使用 CDN 域名。",

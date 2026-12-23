@@ -45,6 +45,7 @@ type DomainForm = {
     kind: DomainKind
     parentUuid: string | null
     isDefault: boolean
+    geofilesEnabled: boolean
     accessMode: 'OPEN' | 'CDN_ONLY' | 'REDIRECT' | 'BLOCKED'
     redirectDomainUuid: string | null
 }
@@ -58,6 +59,7 @@ const emptyForm: DomainForm = {
     kind: 'PRIMARY',
     parentUuid: null,
     isDefault: false,
+    geofilesEnabled: true,
     accessMode: 'OPEN',
     redirectDomainUuid: null
 }
@@ -82,6 +84,7 @@ export function SubscriptionDomainsWidget() {
                 ...values,
                 parentUuid: values.kind === 'CDN' ? values.parentUuid : null,
                 isDefault: values.kind === 'PRIMARY' && values.isDefault,
+                geofilesEnabled: values.geofilesEnabled,
                 accessMode: values.accessMode,
                 redirectDomainUuid:
                     values.kind === 'PRIMARY' && values.accessMode === 'REDIRECT'
@@ -125,6 +128,7 @@ export function SubscriptionDomainsWidget() {
             kind: domain.kind,
             parentUuid: domain.parentUuid,
             isDefault: domain.isDefault,
+            geofilesEnabled: domain.geofilesEnabled ?? true,
             accessMode: domain.accessMode ?? 'OPEN',
             redirectDomainUuid: domain.redirectDomainUuid ?? null
         })
@@ -647,6 +651,10 @@ export function SubscriptionDomainsWidget() {
                                 {...form.getInputProps('parentUuid')}
                             />
                         )}
+                        <Switch
+                            label={t('subscription-domains.geofiles-enabled')}
+                            {...form.getInputProps('geofilesEnabled', { type: 'checkbox' })}
+                        />
                         {form.values.kind === 'PRIMARY' && (
                             <>
                                 <Switch

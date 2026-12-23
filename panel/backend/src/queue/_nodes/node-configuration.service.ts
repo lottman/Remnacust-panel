@@ -220,7 +220,7 @@ export class NodeConfigurationService {
                     !lease &&
                     node.isConnected &&
                     !node.isConnecting &&
-                    node.lastStatusMessage !== '[NODE_UPDATE_PENDING]' &&
+                    !node.lastStatusMessage &&
                     confirmedRunning &&
                     xrayStatusResponse.response.nativePortPlansSupported !== true
                 )

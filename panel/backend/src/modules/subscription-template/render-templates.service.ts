@@ -1,3 +1,4 @@
+import { domainGeofilesEnabled } from '@common/utils/geofile-request-context';
 import { Injectable } from '@nestjs/common';
 
 import { RawCacheService } from '@common/raw-cache';
@@ -72,7 +73,8 @@ export class RenderTemplatesService {
             (key) => key.toLowerCase() === 'routing',
         );
         const client = xrayGeofileClient(srrContext.userAgent ?? '');
-        const geofilesSystemEnabled = srrContext.subscriptionSettings?.geofilesSystemEnabled === true;
+        const geofilesSystemEnabled =
+            domainGeofilesEnabled() && srrContext.subscriptionSettings?.geofilesSystemEnabled === true;
         const automaticGeofiles =
             geofilesSystemEnabled &&
             srrContext.subscriptionSettings?.serveJsonAtBaseSubscription === true;

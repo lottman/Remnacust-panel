@@ -29,12 +29,14 @@ export type AccessDomain = {
     parentUuid: string | null;
     isDefault: boolean;
     accessMode?: string;
+    geofilesEnabled?: boolean;
     redirectDomainUuid?: string | null;
 };
 export type DomainAccessDecision = {
     action: 'allow' | 'block' | 'redirect';
     location?: string;
     authenticated?: boolean;
+    geofilesEnabled?: false;
     domain?: { uuid: string; publicBaseUrl: string; requestHeaderName?: string };
 };
 export function cdnRequestProof(uuid: string, secret: string): string {
@@ -122,6 +124,7 @@ export function decideDomainAccess(
     if (authenticated || !primary.accessMode || primary.accessMode === 'OPEN')
         return {
             action: 'allow',
+            ...(context?.geofilesEnabled === false ? { geofilesEnabled: false as const } : {}),
             ...(authenticated ? { authenticated: true } : {}),
             ...(context
                 ? {

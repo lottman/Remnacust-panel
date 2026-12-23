@@ -103,7 +103,6 @@ async function bootstrap(): Promise<void> {
                 const domains = app.get(SubscriptionDomainsService);
                 const decision = await domains.access(input);
                 if (
-                    decision.action === 'allow' ||
                     input.proof ||
                     !request.headers['x-remnacust-geofile-origin']
                 )
@@ -122,8 +121,14 @@ async function bootstrap(): Promise<void> {
                         return token?.isOk ? token.response : undefined;
                     },
                 );
-                return relayed?.origin
-                    ? domains.access({ ...input, host: new URL(relayed.origin).host })
+                if (!relayed?.origin) return decision;
+                const publicDecision = await domains.access({
+                    ...input,
+                    host: new URL(relayed.origin).host,
+                });
+                if (decision.action !== 'allow') return publicDecision;
+                return publicDecision.geofilesEnabled === false
+                    ? { ...decision, geofilesEnabled: false as const }
                     : decision;
             },
         ),

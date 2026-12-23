@@ -4902,6 +4902,7 @@
         "kind-primary": "اصلی",
         "kind-cdn": "CDN",
         "default": "پیش‌فرض",
+        "geofiles-enabled": "ارائه فایل‌های جغرافیایی",
         "make-default": "تنظیم به‌عنوان دامنه اصلی",
         "primary-domain": "دامنه اصلی",
         "cdn-help": "CDN همان محتوا را می‌دهد، اما لینک‌های کاربر روی دامنه CDN می‌مانند.",

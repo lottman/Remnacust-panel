@@ -358,7 +358,7 @@ export class StartAllNodesByProfileQueueProcessor extends WorkerHost {
                             !payload.force &&
                             node.isConnected &&
                             !node.isConnecting &&
-                            node.lastStatusMessage !== '[NODE_UPDATE_PENDING]' &&
+                            !node.lastStatusMessage &&
                             health.isAlive === true &&
                             health.xrayInternalStatusCached === true &&
                             health.nativePortPlansSupported !== true

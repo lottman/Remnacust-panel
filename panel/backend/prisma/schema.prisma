@@ -841,5 +841,7 @@ model SubscriptionDomains {
 
   @@index([parentUuid])
   @@index([redirectDomainUuid])
+  geofilesEnabled    Boolean               @default(true) @map("geofiles_enabled")
+
   @@map("subscription_domains")
 }

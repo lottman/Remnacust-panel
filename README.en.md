@@ -34,7 +34,7 @@ The bundle for this panel version. Components use separate version numbers; publ
 
 | Component | Bundle version |
 | --- | --- |
-| Panel and subscription website | [1.1.7.187](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.187) |
+| Panel and subscription website | [1.1.7.188](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.188) |
 | Installer / Docker bundle | [1.2.237](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.237) |
 | Node agent | [1.1.46](https://github.com/lottman/Remnacust-node/tree/85c914a49eafe2c3d029bbafdd1208af5d157fa0) |
 | Core / editor validator | [1.1.25](https://github.com/lottman/Remnacust-core/releases/tag/v1.1.25), Xray v26.11.9 |

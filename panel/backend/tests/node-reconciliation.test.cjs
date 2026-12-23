@@ -27,7 +27,11 @@ test('node callback authentication is scoped to its own node and rejects API/adm
 
 test('disabled, unassigned and deleted nodes cannot request a refresh',async()=>{
     for(const node of [null,{isDisabled:true},{isDisabled:false,activeConfigProfileUuid:null},{isDisabled:false,activeConfigProfileUuid:'profile',activeInbounds:[]}]) {
-        const guard=new NodeReconciliationGuard({getOrThrow:()=>secret},{findByUUID:async()=>node});
+        const guard=new NodeReconciliationGuard(
+            {getOrThrow:()=>secret},
+            {findByUUID:async()=>node},
+            {execute:async()=>({isOk:true,response:{inbounds:[{tag:'managed'}],config:{}}})},
+        );
         await assert.rejects(guard.canActivate(context({params:{uuid},headers:{authorization:'Bearer '+token}})),e=>e.getStatus()===401);
     }
 });

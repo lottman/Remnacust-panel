@@ -48,7 +48,7 @@ test('config preparation retains public profile and snippet errors instead of a 
 test('config preparation reports a safe stage without leaking internal errors or key material',async()=>{
     for(const stage of ['validation','certificates','users','devices','identities']){
         const {handler}=setup(stage);
-        const result=await handler.execute({configProfileUuid:'profile',activeInbounds:[]});
+        const result=await handler.execute({configProfileUuid:'profile',activeInbounds:[{tag:'managed'}]});
         assert.equal(result.isOk,false);
         assert.equal(result.message,`Node configuration preparation failed [${stage}]`);
     }

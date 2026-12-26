@@ -83,10 +83,8 @@ export class UsersService {
             const { users, squadNamesByUserId, squadUuidsByUserId } =
                 await this.userRepository.exportUsersWithSquadNames();
 
-            const membersOfSquad = new Set(squadUuidsByUserId.get(squadUuid ?? '') ?? []);
-
             const result = users
-                .filter((user) => !squadUuid || membersOfSquad.has(String(user.id)))
+                .filter((user) => squadUuid === undefined || squadUuidsByUserId.get(String(user.id))?.includes(squadUuid.toLowerCase()))
                 .map((user) => {
                     return {
                         username: user.username as string,

@@ -202,3 +202,21 @@ test('route destination permissions intersect instead of bypassing source or rec
         allow([]),
     );
 });
+
+test('unrelated visual nodes cannot empty an ordinary injected route or widen protected routes', () => {
+    const owner = host(1, {});
+    const source = host(2, { nodes: ['other'], boundNodes: ['a','b'] });
+    const route = { uuid: autoselectRouteUuid(owner.uuid, source.uuid), ownerUuid: owner.uuid, sourceUuid: source.uuid };
+    const selection = (tags = []) => attachAutoselectRoutes([owner, source], [route], tags)[2].nodes;
+    assert.deepEqual(selection(), []);
+    assert.deepEqual(source.nodes, ['other']);
+    source.tags = ['paid'];
+    assert.deepEqual(selection([{tag:'paid'}]), ['other']);
+    owner.userSpeed = 4;
+    assert.deepEqual(selection(), ['other']);
+    owner.userSpeed = 0;
+    source.nodes = ['other','b'];
+    assert.deepEqual(selection(), ['other','b']);
+    source.nodes = ['a'];
+    assert.deepEqual(selection(), ['a']);
+});

@@ -113,3 +113,11 @@ test('a delayed successful response does not overwrite text typed after submissi
     assert.equal(result.effects.some(effect => effect[0] === 'editor'), false)
     assert.deepEqual(result.effects.find(effect => effect[0] === 'dirty'), ['dirty', true])
 })
+
+test('confirmed JSONC saves preserve strings and omit editor comments', () => {
+    const result = renderActions({ valid: false, value: '{/* local */ "url":"https://example.org"}' })
+    result.saveButton.onClick()
+    assert.equal(result.mutations.length, 0)
+    result.confirmations[0].onConfirm()
+    assert.equal(result.mutations[0].variables.config.url, 'https://example.org')
+})

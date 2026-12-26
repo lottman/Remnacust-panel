@@ -161,6 +161,14 @@ export class NodesService {
             const nodes = await this.nodesRepository.findByCriteria({});
 
             const systemInfoMap = await this.nodesSystemCacheService.getMany(nodes, true);
+            const missing = nodes.filter((node) => {
+                const cache = systemInfoMap.get(node.uuid);
+                return node.isConnected && !node.isConnecting && !node.isDisabled &&
+                    (!cache?.system || !cache.versions || cache.controlRevision !== node.controlRevision);
+            });
+            for (let offset = 0; offset < missing.length; offset += 16) {
+                await Promise.all(missing.slice(offset, offset + 16).map(node => this.nodesQueuesService.refreshNodeMetrics(node)));
+            }
 
             return ok(
                 nodes.map(
@@ -259,7 +267,7 @@ export class NodesService {
                 !node.isDisabled &&
                 (cache.controlRevision !== node.controlRevision ||
                     !cache.system ||
-                    !cache.xrayUptime)
+                    !cache.versions || !cache.xrayUptime)
             )
                 await this.nodesQueuesService.refreshNodeMetrics(node);
 

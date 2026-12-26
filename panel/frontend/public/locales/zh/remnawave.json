@@ -1170,6 +1170,7 @@
                 "config-profiles": "配置文件",
                 "local-socks": "本地入站",
                 "local-socks-applied": "分配配置后在节点上运行。请在配置中设置用户名和密码。",
+                "local-only": "仅本地入站",
                 "local-profile-selected": "已选择配置。保存后应用。",
                 "local-socks-password": "密码认证",
                 "local-socks-noauth": "无密码",

@@ -118,6 +118,17 @@ test('SOCKS-only profiles save without creating subscriber inbounds', async () =
     }] }), /valid account/);
 });
 
+test('mixed profiles may run only the local SOCKS listener', () => {
+    const mixed = config();
+    const profile = { config: mixed, inbounds: [{}] };
+    assert.equal(isStandaloneLocalProxyProfile(profile), false);
+    mixed.inbounds.push({ protocol: 'socks', listen: '127.0.0.1', tag: 'LOCAL', port: 1080 });
+    assert.equal(isStandaloneLocalProxyProfile(profile), true);
+    const runtime = new XRayConfig(mixed);
+    runtime.leaveInbounds(new Set());
+    assert.deepEqual(runtime.getConfig().inbounds.map(i => i.tag), ['LOCAL']);
+});
+
 test('a standalone local profile is delivered with its static accounts and no subscriber query', async () => {
     class GetConfigProfileByUuidQuery {}
     class GetSnippetsQuery {}

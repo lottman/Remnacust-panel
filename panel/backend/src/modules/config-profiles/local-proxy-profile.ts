@@ -4,9 +4,7 @@ export function isStandaloneLocalProxyProfile(profile: {
 }): boolean {
     const inbounds = (profile.config as { inbounds?: unknown } | null)?.inbounds;
     return (
-        profile.inbounds.length === 0 &&
         Array.isArray(inbounds) &&
-        inbounds.length > 0 &&
-        inbounds.every((inbound) => ['socks', 'mixed'].includes(inbound?.protocol))
+        inbounds.some((inbound) => ['socks', 'mixed'].includes(inbound?.protocol))
     );
 }

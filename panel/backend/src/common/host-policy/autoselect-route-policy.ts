@@ -1,4 +1,4 @@
-import type { PolicyHost } from './host-policy.types';
+import type { PolicyHost, PolicyTag } from './host-policy.types';
 
 import { Address4, Address6 } from 'ip-address';
 import { createHash } from 'node:crypto';
@@ -83,7 +83,14 @@ export function routeDestinations(
 export function attachAutoselectRoutes(
     hosts: PolicyHost[],
     routes: AutoselectRoute[],
+    tags: PolicyTag[] = [],
 ): PolicyHost[] {
+    const limitedTags = new Set(tags.map((tag) => tag.tag));
+    const restricted = (host: PolicyHost) =>
+        host.managed || host.alwaysAvailable || host.onlyWhenInactive ||
+        BigInt(host.userLimit ?? 0) > 0n || host.userSpeed || host.deviceSpeed || host.totalSpeed ||
+        (host.domains && host.domains.mode !== 'OFF') ||
+        host.tags.some((tag) => limitedTags.has(tag));
     const byId = new Map(hosts.map((host) => [host.uuid, host]));
     const aliases = routes.flatMap((route) => {
         const owner = byId.get(route.ownerUuid),
@@ -100,7 +107,11 @@ export function attachAutoselectRoutes(
                 inboundUuid: source.inboundUuid,
                 inboundTag: source.inboundTag,
                 profileUuid: source.profileUuid,
-                nodes: source.nodes,
+                nodes: source.nodes.length && source.boundNodes.length &&
+                    !source.nodes.some((uuid) => source.boundNodes.includes(uuid)) &&
+                    !restricted(source) && !restricted(owner)
+                    ? []
+                    : source.nodes,
                 boundNodes: source.boundNodes,
                 issued: true,
                 domains: routeDestinations(owner.domains, source.domains),

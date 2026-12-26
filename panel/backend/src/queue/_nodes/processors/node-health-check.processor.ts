@@ -403,7 +403,7 @@ export class NodeHealthCheckQueueProcessor extends WorkerHost {
                 ? host.data
                 : undefined;
         const versions =
-            stats.system && controlRevision && !metricsOnly
+            stats.system && controlRevision
                 ? await this.readMissingVersions(connectionOpts, nodeUuid, controlRevision)
                 : null;
         if (

@@ -24,7 +24,7 @@ import { ConfigProfileCardShared } from '@shared/ui/config-profiles/config-profi
 import { XrayLogo } from '@shared/ui/logos'
 import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 
-import { isStandaloneLocalProxyConfig, localSocksInbounds } from './local-socks-inbounds'
+import { localSocksInbounds } from './local-socks-inbounds'
 import classes from './nodes-config-profiles.module.css'
 
 interface IProps {
@@ -297,30 +297,22 @@ export const NodesConfigProfilesDrawer = NiceModal.create((props: IProps) => {
                                                                 'config-profiles.drawer.widget.local-socks-applied'
                                                             )}
                                                         </Text>
-                                                        {isStandaloneLocalProxyConfig(
-                                                            profile.config
-                                                        ) && (
-                                                            <Button
-                                                                disabled={
-                                                                    selectedProfileUuid ===
-                                                                    profile.uuid
+                                                        <Button
+                                                            onClick={() => {
+                                                                if (selectedProfileUuid === profile.uuid && selectedInbounds.size === 0) {
+                                                                    clearSelection()
+                                                                    return
                                                                 }
-                                                                onClick={() =>
-                                                                    handleSelectAllInbounds(
-                                                                        profile.uuid
-                                                                    )
-                                                                }
-                                                                size="xs"
-                                                                variant="light"
-                                                            >
-                                                                {t(
-                                                                    selectedProfileUuid ===
-                                                                        profile.uuid
-                                                                        ? 'config-profiles.drawer.widget.local-profile-selected'
-                                                                        : 'common.action.select'
-                                                                )}
-                                                            </Button>
-                                                        )}
+                                                                setSelectedInbounds(new Set())
+                                                                setSelectedProfileUuid(profile.uuid)
+                                                            }}
+                                                            size="xs"
+                                                            variant="light"
+                                                        >
+                                                            {selectedProfileUuid === profile.uuid && selectedInbounds.size === 0
+                                                                ? t('common.action.clear')
+                                                                : t('config-profiles.drawer.widget.local-only')}
+                                                        </Button>
                                                         {profile.local.map((inbound) => (
                                                             <Group key={inbound.tag} gap="xs">
                                                                 <Text ff="monospace" size="sm">

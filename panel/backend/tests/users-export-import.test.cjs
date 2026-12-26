@@ -311,6 +311,22 @@ test('our encrypted user export is accepted by the import contract and preserves
     assert.equal(payload.users[0].expireAt, '2030-01-01T00:00:00.000Z');
 });
 
+test('squad exports use the user ID index and exclude unrelated and unassigned accounts', async () => {
+    const service = makeService();
+    service.userRepository = {
+        exportUsersWithSquadNames: async () => ({
+            users: [record, { ...record, id: 2n, username: 'bob' }, { ...record, id: 3n, username: 'eve' }],
+            squadNamesByUserId: new Map(),
+            squadUuidsByUserId: new Map([['1', ['first', 'second']], ['2', ['second']]]),
+        }),
+    };
+    const names = async squad => (await service.exportUsers(squad)).response.map(user => user.username);
+    assert.deepEqual(await names('first'), [record.username]);
+    assert.deepEqual(await names('second'), [record.username, 'bob']);
+    assert.deepEqual(await names('empty'), []);
+    assert.deepEqual(await names(), [record.username, 'bob', 'eve']);
+});
+
 test('minimal imports remain accepted; invalid protocol credentials and negative quota are rejected', () => {
     const minimal = { username: 'alice', expireAt: '2030-01-01T00:00:00Z' };
     assert.equal(

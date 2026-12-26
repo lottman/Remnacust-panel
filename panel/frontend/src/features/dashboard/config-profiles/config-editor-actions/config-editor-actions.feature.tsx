@@ -5,6 +5,7 @@ import { notifications } from '@mantine/notifications'
 import { UpdateConfigProfileCommand } from '@remnawave/backend-contract'
 import { KeypairGeneratorWidget } from '@widgets/dashboard/config-profiles/keypair-generator/keypair-generator.widget'
 import consola from 'consola/browser'
+import { stripComments } from 'jsonc-parser'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PiCheck, PiCheckSquareOffset, PiCopy, PiFloppyDisk } from 'react-icons/pi'
@@ -102,13 +103,14 @@ export function ConfigEditorActionsFeature(props: Props) {
         editorRef
     })
 
-    const handleSave = () => {
+    const handleSave = (confirmed = false) => {
         if (!editorRef.current) return
 
         const currentValue = editorRef.current.getValue()
 
+        let config: UpdateConfigProfileCommand.RequestBody['config']
         try {
-            JSON.parse(currentValue)
+            config = JSON.parse(confirmed ? stripComments(currentValue, ' ') : currentValue)
         } catch (error) {
             consola.error(error)
             notifications.show({
@@ -124,7 +126,7 @@ export function ConfigEditorActionsFeature(props: Props) {
             updateConfig({
                 variables: {
                     uuid: configProfile.uuid,
-                    config: JSON.parse(currentValue)
+                    config
                 }
             })
         }
@@ -148,9 +150,9 @@ export function ConfigEditorActionsFeature(props: Props) {
                 </>
             ),
             centered: true,
-            labels: { confirm: t('common.action.save'), cancel: t('common.action.cancel') },
+            labels: { confirm: t('config-editor-actions.feature.save-anyway'), cancel: t('common.action.cancel') },
             confirmProps: { color: 'red', variant: 'soft' },
-            onConfirm: handleSave
+            onConfirm: () => handleSave(true)
         })
     }
 

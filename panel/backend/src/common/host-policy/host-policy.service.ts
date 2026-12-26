@@ -871,6 +871,7 @@ export class HostPolicyService {
                         hostById.get(route.sourceUuid ?? '')?.inboundUuid ?? '',
                     ),
             ),
+            tags.rows,
         );
         const groups = buildPolicyGroups(
             policyHosts.filter((host) => !legacyInboundIds.has(host.inboundUuid ?? '')),

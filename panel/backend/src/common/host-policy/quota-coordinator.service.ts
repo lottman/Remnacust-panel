@@ -698,8 +698,6 @@ export class QuotaCoordinatorService {
               WHERE b.node_uuid=ANY(${nodeIds}::uuid[])
                 AND EXISTS(SELECT 1 FROM available a WHERE a.user_id=o.id AND a.host_uuid=s.uuid)
                 AND EXISTS(SELECT 1 FROM xera_autoselect_identities k WHERE k.route_uuid=r.uuid AND k.user_id=o.id)
-                AND (NOT EXISTS(SELECT 1 FROM hosts_to_nodes hn WHERE hn.host_uuid=s.uuid) OR
-                     EXISTS(SELECT 1 FROM hosts_to_nodes hn WHERE hn.host_uuid=s.uuid AND hn.node_uuid=b.node_uuid))
           ), targets AS (
             SELECT 'USER'::text AS kind,'global'::text AS key,o.id AS owner,u.node_uuid FROM owners o JOIN user_nodes u ON u.owner=o.id
               WHERE o.traffic_limit_bytes>0 AND u.node_uuid=ANY(${nodeIds}::uuid[])

@@ -34,8 +34,8 @@ The bundle for this panel version. Components use separate version numbers; publ
 
 | Component | Bundle version |
 | --- | --- |
-| Panel and subscription website | [1.1.7.189](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.189) |
-| Installer / Docker bundle | [1.2.237](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.237) |
+| Panel and subscription website | [1.1.7.190](https://github.com/lottman/Remnacust-panel/releases/tag/v1.1.7.190) |
+| Installer / Docker bundle | [1.2.251](https://github.com/lottman/Remnacust-installer/releases/tag/v1.2.251) |
 | Node agent | [1.1.46](https://github.com/lottman/Remnacust-node/tree/85c914a49eafe2c3d029bbafdd1208af5d157fa0) |
 | Core / editor validator | [1.1.25](https://github.com/lottman/Remnacust-core/releases/tag/v1.1.25), Xray v26.11.9 |
 
@@ -57,7 +57,7 @@ When sharing a server, leave headroom for all components. Panel/node requirement
 
 | Software | Requirement |
 | --- | --- |
-| Installer 1.2.237 OS | Ubuntu 22.04 / 24.04 / 26.04 LTS and Debian 12 / 13; Linux amd64 or arm64 |
+| Installer 1.2.251 OS | Ubuntu 22.04 / 24.04 / 26.04 LTS and Debian 12 / 13; Linux amd64 or arm64 |
 | Containers | Docker Engine with a current Docker Compose v2 plugin; legacy `docker-compose` v1 is unsupported |
 | PostgreSQL | For a new installation, use a supported major version with current fixes; this repository's Compose files use 19.0. See [database compatibility](docs/DATABASE-COMPATIBILITY.md) for the validation scope |
 | Prebuilt-image installation | Root, APT and GitHub/GHCR access, working DNS; no host Node.js or Go needed |

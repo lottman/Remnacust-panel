@@ -71,6 +71,8 @@ const recipient = '11111111-1111-4111-8111-111111111111';
 const vk = '22222222-2222-4222-8222-222222222222';
 const yc = '33333333-3333-4333-8333-333333333333';
 const inboundUuid = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const inboundNode = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const unrelatedNode = 'cccccccc-cccc-4ccc-8ccc-cccccccccccd';
 const template = {
     outbounds: [{ tag: 'direct', protocol: 'freedom' }, { tag: 'block', protocol: 'blackhole' }],
     remnawave: { injectHosts: [{ selector: { type: 'uuids', values: [vk, yc] }, tagPrefix: 'g' }] },
@@ -138,8 +140,18 @@ async function main() {
             usedBytes: row.usedBytes, trafficPaused: Boolean(row.trafficPaused),
             effectiveLimitBytes: BigInt(row.effectiveLimitBytes),
         }));
-        const resolved = await resolver.resolveProxyConfig({ hosts, user: await user(), subscriptionSettings: settings });
-        const configs = JSON.parse(await generator.generateConfig({ hosts: resolved, isExtendedClient: false }));
+        const options = { hosts, user: await user(), subscriptionSettings: settings };
+        const resolved = await resolver.resolveProxyConfig(options);
+        const configs = JSON.parse(await generator.generateConfig({
+            hosts: resolved,
+            isExtendedClient: false,
+            autoselectCandidates: () => resolver.resolveProxyConfig({ ...options, selectionOnly: true }),
+            bindAutoselect: (ownerUuid, sourceUuids) => resolver.resolveProxyConfig({
+                ...options,
+                quotaOwnerHost: hosts.find(h => h.uuid === ownerUuid),
+                hosts: hosts.filter(h => sourceUuids.includes(h.uuid)),
+            }),
+        }));
         assert.equal(configs.length, 1, 'Hidden sources must not create standalone profiles');
         return configs[0];
     }
@@ -174,6 +186,19 @@ async function main() {
             'Ordinary subscriptions must still omit hidden hosts');
         assert.deepEqual((await render()).outbounds.slice(0, 2).map(o => o.settings.vnext[0].users[0].id), keys,
             'Offline node and repeated refresh must preserve scoped outbounds');
+
+        await execute("INSERT INTO nodes(id,uuid,name,address) VALUES (903,$1::uuid,'visual-only-node','192.0.2.10')", unrelatedNode);
+        await execute('INSERT INTO hosts_to_nodes(host_uuid,node_uuid) VALUES ($1::uuid,$2::uuid)', vk, unrelatedNode);
+        assert.deepEqual((await render()).outbounds.slice(0, 2).map(o => o.settings.vnext[0].users[0].id), keys);
+        const scope = await policies.scopes();
+        const route = scope.hosts.find(h => h.quotaHostUuid === recipient && h.sourceHostUuid === vk);
+        assert(route, 'The limited recipient must retain its injected route');
+        assert.deepEqual(route.nodes, []);
+        assert.deepEqual(route.boundNodes, [inboundNode]);
+        const group = scope.groups.find(g => g.key === 'host:' + recipient);
+        assert(group.hostUuids.includes(route.uuid));
+        assert.deepEqual(group.nodeUuids, [inboundNode]);
+        assert.equal(group.userLimit, '1000');
 
         await execute('UPDATE hosts SET is_disabled=true WHERE uuid=$1::uuid', vk);
         assert.equal(await allowed(vk), false);
@@ -230,7 +255,7 @@ async function main() {
         if (seeded) {
             await execute('DELETE FROM users WHERE id IN (901,902)');
             await execute('DELETE FROM hosts WHERE uuid IN ($1::uuid,$2::uuid,$3::uuid)', recipient, vk, yc);
-            await execute('DELETE FROM nodes WHERE id=901');
+            await execute('DELETE FROM nodes WHERE id IN (901,903)');
             await execute("DELETE FROM internal_squads WHERE uuid IN ('11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa','22222222-aaaa-4aaa-8aaa-aaaaaaaaaaaa')");
             await execute("DELETE FROM config_profiles WHERE uuid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'");
         }

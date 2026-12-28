@@ -203,20 +203,33 @@ test('route destination permissions intersect instead of bypassing source or rec
     );
 });
 
-test('unrelated visual nodes cannot empty an ordinary injected route or widen protected routes', () => {
-    const owner = host(1, {});
-    const source = host(2, { nodes: ['other'], boundNodes: ['a','b'] });
-    const route = { uuid: autoselectRouteUuid(owner.uuid, source.uuid), ownerUuid: owner.uuid, sourceUuid: source.uuid };
-    const selection = (tags = []) => attachAutoselectRoutes([owner, source], [route], tags)[2].nodes;
-    assert.deepEqual(selection(), []);
-    assert.deepEqual(source.nodes, ['other']);
-    source.tags = ['paid'];
-    assert.deepEqual(selection([{tag:'paid'}]), ['other']);
-    owner.userSpeed = 4;
-    assert.deepEqual(selection(), ['other']);
-    owner.userSpeed = 0;
-    source.nodes = ['other','b'];
-    assert.deepEqual(selection(), ['other','b']);
-    source.nodes = ['a'];
-    assert.deepEqual(selection(), ['a']);
+test('injected routes use the source inbound bindings and keep the recipient limits', () => {
+    const owner = host(1, {
+        userLimit: '500',
+        userSpeed: 4,
+        domains: { mode: 'ALLOW_ONLY', domains: ['example.com'] },
+    });
+    const route = { uuid: autoselectRouteUuid(owner.uuid, id(2)), ownerUuid: owner.uuid, sourceUuid: id(2) };
+    for (const nodes of [[], ['other'], ['other', 'b'], ['a']]) {
+        const source = host(2, {
+            nodes,
+            boundNodes: ['a', 'b'],
+            domains: { mode: 'ALLOW_ONLY', domains: ['api.example.com'] },
+        });
+        const [directOwner, directSource, alias] = attachAutoselectRoutes([owner, source], [route]);
+        assert.deepEqual(directSource.nodes, nodes);
+        assert.deepEqual(alias.nodes, []);
+        assert.deepEqual(alias.boundNodes, ['a', 'b']);
+        assert.deepEqual(alias.domains, { mode: 'ALLOW_ONLY', domains: ['api.example.com'] });
+        const recipient = buildPolicyGroups([directOwner, directSource, alias], []).find(
+            (group) => group.key === 'host:' + owner.uuid,
+        );
+        assert.deepEqual(recipient.nodeUuids, [...owner.boundNodes, 'a', 'b']);
+        assert.equal(recipient.userLimit, '500');
+        assert.equal(recipient.userSpeed, 4);
+    }
+
+    const sourceWithoutInboundBinding = host(2, { nodes: ['other'], boundNodes: [] });
+    const groups = buildPolicyGroups(attachAutoselectRoutes([owner, sourceWithoutInboundBinding], [route]), []);
+    assert.deepEqual(groups.find((group) => group.key === 'host:' + owner.uuid).nodeUuids, owner.boundNodes);
 });

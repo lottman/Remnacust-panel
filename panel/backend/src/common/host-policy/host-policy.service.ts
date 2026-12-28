@@ -871,7 +871,6 @@ export class HostPolicyService {
                         hostById.get(route.sourceUuid ?? '')?.inboundUuid ?? '',
                     ),
             ),
-            tags.rows,
         );
         const groups = buildPolicyGroups(
             policyHosts.filter((host) => !legacyInboundIds.has(host.inboundUuid ?? '')),
@@ -945,9 +944,7 @@ export class HostPolicyService {
         >`SELECT DISTINCT n.uuid,n.address,n.port,n.proxy_url AS "proxyUrl"
             FROM nodes n JOIN config_profile_inbounds_to_nodes b ON b.node_uuid=n.uuid
             JOIN hosts h ON h.config_profile_inbound_uuid=b.config_profile_inbound_uuid
-            WHERE h.uuid=ANY(${hostUuids}::uuid[]) AND NOT n.is_disabled
-              AND (NOT EXISTS(SELECT 1 FROM hosts_to_nodes hn WHERE hn.host_uuid=h.uuid)
-                OR EXISTS(SELECT 1 FROM hosts_to_nodes hn WHERE hn.host_uuid=h.uuid AND hn.node_uuid=n.uuid))`.execute(
+            WHERE h.uuid=ANY(${hostUuids}::uuid[]) AND NOT n.is_disabled`.execute(
             this.db.kysely,
         );
         const values = await Promise.all(

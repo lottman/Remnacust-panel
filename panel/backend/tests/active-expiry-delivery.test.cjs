@@ -312,28 +312,102 @@ test('new DAT notice keeps locations, respects other announcements and skips pre
             if (changed) onChange?.();
             return minimum;
         };
-        f.render.xrayJsonGeneratorService.generateConfig = async ({ geofileDelivery }) => {
+        f.render.xrayJsonGeneratorService.generateConfig = async ({ geofileDelivery, onProfileIndex }) => {
             if (geofileDelivery.mode === 'inline') throw Error('geofile-inline-limit');
             const domain = geofileDelivery.register('geosite', {
                 id: '00' + 'a'.repeat(32), categories: ['example'], target: 'DIRECT',
             }, async () => 'https://test.example/site.dat', 'b'.repeat(64));
-            return JSON.stringify([{ remarks: 'Host 1', routing: { rules: [{ domain }] } }]);
+            onProfileIndex(uuid(11), 0);
+            return JSON.stringify([{ remarks: 'Host 1', xray: 'custom', routing: { rules: [{ domain }] } }]);
         };
         const get = async (extra = {}, preview) => {
             const context = f.context('XRAY_JSON');
             context.userAgent = agent;
             context.headersToApply = extra;
             const response = await f.service.getSubscriptionByShortUuid(context, f.user.shortUuid, undefined, preview);
-            assert.deepEqual(names('XRAY_JSON', response.body), ['Host 1']);
-            return response.headers.announce;
+            assert.equal(response.headers.announce, undefined);
+            return JSON.parse(response.body);
         };
-        assert.equal(await get(), 'base64:' + Buffer.from(notice).toString('base64'));
-        assert.equal(await get({ Announce: 'Important' }), undefined);
-        assert.equal(await get({}, {}), undefined);
+        const first = await get();
+        assert.deepEqual(first.map(x => x.remarks), [notice, 'Host 1']);
+        assert.equal(first[0].outbounds[0].protocol, 'shadowsocks');
+        assert.equal(first[0].xray, 'custom');
+        assert.deepEqual((await get({ Announce: 'Important' })).map(x => x.remarks), [notice, 'Host 1']);
+        assert.deepEqual((await get({}, {})).map(x => x.remarks), ['Host 1']);
+        f.settings.customRemarks.geofilesInstalling = [
+            'Start', '{{FREE_HOST}}', hostRow(11, 'Loading {{USERNAME}}'), hostRow(12, 'Missing'),
+        ];
+        const rows = await get();
+        assert.deepEqual(rows.map(x => x.remarks), ['Start', 'Host 1', 'Loading fixture', 'Missing']);
+        assert.deepEqual(rows[2], { ...rows[1], remarks: 'Loading fixture' });
+        assert.equal(rows[3].outbounds[0].protocol, 'shadowsocks');
         changed = false;
-        assert.equal(await get(), undefined);
+        assert.deepEqual((await get()).map(x => x.remarks), ['Host 1']);
         changed = true;
         f.settings.isShowCustomRemarks = false;
-        assert.equal(await get(), undefined);
+        assert.deepEqual((await get()).map(x => x.remarks), ['Host 1']);
+    }
+});
+
+function hostRow(id, text) {
+    return JSON.stringify({ type: 'host', hostUuid: uuid(id), text });
+}
+
+test('expiry aliases use resolved host credentials, keep text, and never publish binding IDs', async () => {
+    const f = fixture({ rules: [rule({ remarks: [hostRow(11, 'Left {{USERNAME}}'), '{HOSTS}'] })] });
+    const result = await f.service.getSubscriptionByShortUuid(f.context('XRAY_JSON'), f.user.shortUuid);
+    const [alias, original] = JSON.parse(result.body);
+    assert.deepEqual(alias, { ...original, remarks: 'Left fixture' });
+    assert.ok(JSON.stringify(alias).includes('node-1.example.test'));
+    assert.deepEqual(presentation(result.headers), [{ kind: 'text', text: 'Left fixture' }, { kind: 'hosts' }]);
+    assert.equal(f.prepared.length, 1);
+});
+
+test('one assigned row does not grant hidden, excluded, denied, inactive-only or paused hosts', async () => {
+    const f = fixture({ rules: [rule({ remarks: [11,12,13,14,15,16,17,18].map(id => hostRow(id, 'Row ' + id)) })] });
+    f.hosts.push(host(7, { isHidden:true }), host(8, { isDisabled:true }));
+    const result = await f.service.getSubscriptionByShortUuid(f.context('XRAY_JSON'), f.user.shortUuid);
+    const configs = JSON.parse(result.body);
+    assert.equal(configs.length, 8);
+    assert.ok(JSON.stringify(configs[0]).includes('node-1.example.test'));
+    assert.ok(!JSON.stringify(configs.slice(1)).includes('example.test'));
+    assert.deepEqual(f.prepared, [[uuid(11),uuid(12)]]);
+});
+
+test('inactive status aliases are limited to the authorized always-available set', async () => {
+    for (const [status,field] of [['EXPIRED','expiredUsers'],['LIMITED','limitedUsers'],['FROZEN','frozenUsers'],['DISABLED','disabledUsers']]) {
+        const f = fixture({ hosts:[host(1,{alwaysAvailable:true}),host(2)] });
+        f.user.status=status;
+        f.settings.customRemarks[field] = [hostRow(11,'Access'), '{{FREE_HOST}}', hostRow(12,'No access')];
+        const result = await f.service.getSubscriptionByShortUuid(f.context('XRAY_JSON'), f.user.shortUuid);
+        const configs = JSON.parse(result.body);
+        assert.deepEqual(configs.map(x => x.remarks), ['Access','Host 1','No access']);
+        assert.deepEqual(configs[0], {...configs[1],remarks:'Access'});
+        assert.ok(!result.body.includes('node-2.example.test'));
+        assert.ok(!JSON.stringify(presentation(result.headers)).includes('hostUuid'));
+    }
+});
+
+test('denied devices only see the assigned caption', async () => {
+    const f = fixture();
+    f.settings.customRemarks.HWIDBlocked = [hostRow(11, 'Device denied')];
+    const result = await f.service.getBlockedHwidSubscription(f.context('XRAY_JSON'),f.user,f.settings);
+    assert.deepEqual(names('XRAY_JSON',result.body), ['Device denied']);
+    assert.ok(!result.body.includes('example.test'));
+    assert.deepEqual(f.prepared, []);
+});
+
+test('Happ and INCY traffic rows copy an available profile only, keeping ordinary announcements', async () => {
+    for (const userAgent of ['Happ/4.3.0', 'INCY/6.3.0']) {
+        const f = fixture({ rules: null, hosts:[host(1),host(2,{trafficPaused:true})] });
+        f.settings.customRemarks.hostTrafficPaused = [hostRow(11,'Alternate'),hostRow(12,'Paused')];
+        const context = {...f.context('XRAY_JSON'),userAgent};
+        const response = await f.service.getSubscriptionByShortUuid(context, f.user.shortUuid);
+        const [alias, paused, original] = JSON.parse(response.body);
+        assert.deepEqual(alias, {...original, remarks:'Alternate'});
+        assert.ok(JSON.stringify(original).includes('node-1.example.test'));
+        assert.ok(!JSON.stringify(paused).includes('node-2.example.test'));
+        assert.ok(!JSON.stringify(presentation(response.headers)).includes('hostUuid'));
+        assert.equal(Buffer.from(response.headers.announce.slice(7),'base64').toString(),'Alternate');
     }
 });

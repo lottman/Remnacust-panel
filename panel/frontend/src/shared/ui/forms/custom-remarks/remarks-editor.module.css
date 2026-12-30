@@ -57,3 +57,38 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+.section {
+    background: var(--panel-surface, var(--mantine-color-body));
+    border-color: var(--panel-border, var(--mantine-color-default-border));
+    border-radius: var(--mantine-radius-md);
+    overflow: hidden;
+}
+
+.section[data-active] {
+    border-color: var(--mantine-primary-color-light-hover);
+}
+
+.hostHint {
+    padding-inline-start: var(--mantine-spacing-sm);
+    border-inline-start: 2px solid var(--panel-accent, var(--mantine-primary-color-filled));
+}
+
+.controls {
+    box-shadow: var(--mantine-shadow-sm);
+    flex-wrap: wrap;
+}
+
+@media (max-width: 36em) {
+    .sectionContent {
+        padding-inline: var(--mantine-spacing-xs);
+    }
+
+    .actions {
+        width: 100%;
+    }
+
+    .actions > button {
+        flex: 1;
+    }
+}

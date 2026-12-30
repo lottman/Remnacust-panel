@@ -34,7 +34,7 @@ export declare namespace UpdateExternalSquadCommand {
             maxDevicesAnnounce: z.ZodNullable<z.ZodString>;
         }, z.core.$strip>>>;
         customRemarks: z.ZodOptional<z.ZodNullable<z.ZodObject<{
-            geofilesInstalling: z.ZodOptional<z.ZodString>;
+            geofilesInstalling: z.ZodOptional<z.ZodUnion<readonly [z.ZodString, z.ZodArray<z.ZodString>]>>;
             activeExpiry: z.ZodOptional<z.ZodObject<{
                 rules: z.ZodArray<z.ZodObject<{
                     id: z.ZodPipe<z.ZodUUID, z.ZodTransform<string, string>>;
@@ -118,7 +118,7 @@ export declare namespace UpdateExternalSquadCommand {
                 maxDevicesAnnounce: z.ZodNullable<z.ZodString>;
             }, z.core.$strip>>;
             customRemarks: z.ZodNullable<z.ZodObject<{
-                geofilesInstalling: z.ZodOptional<z.ZodString>;
+                geofilesInstalling: z.ZodOptional<z.ZodUnion<readonly [z.ZodString, z.ZodArray<z.ZodString>]>>;
                 activeExpiry: z.ZodOptional<z.ZodObject<{
                     rules: z.ZodArray<z.ZodObject<{
                         id: z.ZodPipe<z.ZodUUID, z.ZodTransform<string, string>>;

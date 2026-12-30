@@ -84,6 +84,7 @@ export interface XrayJsonConfig {
 }
 
 export interface IGenerateConfigParams {
+    onProfileIndex?: (uuid: string, index: number) => void;
     onProfileReport?: (report: {
         renderedHostUuids: string[];
         invalidHostUuids: string[];

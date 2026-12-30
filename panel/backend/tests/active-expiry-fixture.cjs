@@ -117,9 +117,8 @@ const { SubscriptionService } = source('modules/subscription/subscription.servic
     ),
     '../hosts/queries/get-hosts-for-user': { GetHostsForUserQuery },
     './utils/active-expiry-remarks': active,
-    './utils/geofile-notice': load(path.join(root, 'src/modules/subscription/utils/geofile-notice.ts'), {
-        './active-expiry-remarks': active,
-    }),
+    './utils/compose-status-hwid-remarks': source('modules/subscription/utils/compose-status-hwid-remarks.ts'),
+    '@common/utils/templates/is-text-remark': load(path.join(directory, 'is-text-remark.ts')),
     './utils/get-user-info.headers': {
         getSubscriptionUserInfo: () => ({ upload: 0, download: 0, total: 0, expire: 0 }),
         getSubscriptionRefillDate: () => undefined,

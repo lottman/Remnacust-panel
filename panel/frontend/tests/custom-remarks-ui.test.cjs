@@ -26,6 +26,7 @@ function source(relative) {
                 return (key, values) => t('interface.' + key, values);
             } },
             '@shared/api/hooks': {
+                useGetHosts: () => ({ data: [{ uuid: '10000000-0000-4000-8000-000000000001', remark: 'Berlin' }] }),
                 useGetInternalSquads: () => ({ data: { internalSquads: [] }, isPending: false }),
                 useGetExternalSquads: () => ({ data: { externalSquads: [] }, isPending: false }),
             },
@@ -90,3 +91,21 @@ for (const language of ['en', 'ru', 'fa', 'zh']) {
         assert(result.html.includes(dictionary.interface['remarks-inherited-help']));
     });
 }
+
+test('bound captions round trip across expiry, geofile and legacy cards without displaying JSON', async () => {
+    const { CustomRemarksEditor } = source('shared/ui/forms/custom-remarks/custom-remarks-editor.tsx');
+    const { defaultRemarks, newExpiryRule, prepareRemarks } = source('shared/ui/forms/custom-remarks/remarks-editor.utils.ts');
+    const { readHostRow, writeHostRow } = source('shared/ui/forms/custom-remarks/host-row.ts');
+    const id = '10000000-0000-4000-8000-000000000001';
+    const line = writeHostRow('Caption', id);
+    assert.deepEqual(readHostRow(line), {text:'Caption',hostUuid:id});
+    assert.equal(writeHostRow('Caption',null),'Caption');
+    const value = {...defaultRemarks(),expiredUsers:[line],geofilesInstalling:[line,''],activeExpiry:{rules:[newExpiryRule(id,line)]}};
+    const prepared = contract.CustomRemarksSchema.parse(prepareRemarks(value));
+    assert.deepEqual(prepared.geofilesInstalling,[line]);
+    const { html, dictionary } = await render('ru', CustomRemarksEditor, {value:prepared,isPending:false,onSave:async v=>v});
+    assert.ok(html.indexOf(dictionary.interface['remarks-status-title']) < html.indexOf(dictionary.interface['geofile-notice-label']));
+    assert.ok(html.includes('Berlin'));
+    assert.ok(!html.includes('hostUuid'));
+    assert.ok(html.includes('Caption'));
+});

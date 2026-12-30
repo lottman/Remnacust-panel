@@ -77,9 +77,9 @@ import {
     boundSubscriptionHeaders,
     omitSubscriptionAction,
     presentationBudget,
+    parseHostRemark,
     selectActiveExpiryPlan,
 } from './utils/active-expiry-remarks';
-import { applyGeofileNotice } from './utils/geofile-notice';
 import { composeStatusAndHwidRemarks } from './utils/compose-status-hwid-remarks';
 import { getSubscriptionRefillDate, getSubscriptionUserInfo } from './utils/get-user-info.headers';
 import { applyHostPolicyPing } from './utils/host-policy-ping';
@@ -458,14 +458,36 @@ export class SubscriptionService {
                         deviceSpeedLimitMbps: host.deviceSpeedLimitMbps,
                     };
                 });
-            let geofilesChanged = false;
+            const pausedHosts = presentationHosts.filter(isHostTrafficPaused);
+            const hostLimitRemarks = [
+                ...(pausedHosts.length
+                    ? (subscriptionSettings.customRemarks.hostTrafficPaused ?? [
+                          'Traffic is temporarily paused',
+                      ])
+                    : []),
+                ...(presentationHosts.some(
+                    (h) => isHostTrafficLimited(h) && !isHostTrafficPaused(h),
+                )
+                    ? (subscriptionSettings.customRemarks.hostTrafficLimit ?? [])
+                    : []),
+            ];
             const notice = subscriptionSettings.customRemarks?.geofilesInstalling;
             const subscription = await this.renderSubscription({
                 srrContext,
                 user: renderUser,
-                onGeofilesChanged:
-                    !preview && !subscriptionEnded && subscriptionSettings.isShowCustomRemarks && notice
-                        ? () => { geofilesChanged = true; }
+                showGeofileStatus: !!(
+                    !preview &&
+                    !subscriptionEnded &&
+                    availableHosts.length &&
+                    subscriptionSettings.isShowCustomRemarks &&
+                    notice?.length
+                ),
+                trafficStatus:
+                    !preview &&
+                    !subscriptionEnded &&
+                    subscriptionSettings.isShowCustomRemarks &&
+                    srrContext.matchedResponseType === 'XRAY_JSON'
+                        ? hostLimitRemarks.filter((row) => parseHostRemark(row))
                         : undefined,
                 autoselectHosts:
                     srrContext.matchedResponseType === 'XRAY_JSON' && !subscriptionEnded
@@ -502,19 +524,6 @@ export class SubscriptionService {
                 hostsOverrides,
             });
 
-            const pausedHosts = presentationHosts.filter(isHostTrafficPaused);
-            const hostLimitRemarks = [
-                ...(pausedHosts.length
-                    ? (subscriptionSettings.customRemarks.hostTrafficPaused ?? [
-                          'Traffic is temporarily paused',
-                      ])
-                    : []),
-                ...(presentationHosts.some(
-                    (h) => isHostTrafficLimited(h) && !isHostTrafficPaused(h),
-                )
-                    ? (subscriptionSettings.customRemarks.hostTrafficLimit ?? [])
-                    : []),
-            ];
             if (await this.deviceAccess.registrationDenied(user.response.id, hwidHeaders?.hwid))
                 return this.getRegistrationBlockedSubscription(
                     srrContext,
@@ -536,7 +545,7 @@ export class SubscriptionService {
                 const announcement = hostLimitRemarks
                     .map((remark) =>
                         TemplateEngine.formatWithUser(
-                            remark,
+                            parseHostRemark(remark)?.text ?? remark,
                             user.response,
                             subscriptionSettings,
                             this.subPublicDomain,
@@ -566,8 +575,6 @@ export class SubscriptionService {
                       }
                     : {}),
             };
-            if (geofilesChanged && !subscription.activeExpiryPlan)
-                applyGeofileNotice(responseHeaders, srrContext.headersToApply, notice);
             boundSubscriptionHeaders(responseHeaders, srrContext.headersToApply);
             return new SubscriptionWithConfigResponse({
                 headers: responseHeaders,
@@ -1265,7 +1272,7 @@ export class SubscriptionService {
         });
         const headers = this.getUserProfileHeadersInfo(user, settings, false, safeRemarks);
         const announcement = TemplateEngine.formatWithUser(
-            safeRemarks[0],
+            parseHostRemark(safeRemarks[0])?.text ?? safeRemarks[0],
             user,
             settings,
             this.subPublicDomain,
@@ -1286,10 +1293,12 @@ export class SubscriptionService {
         user: UserEntity,
         settings: SubscriptionSettingsEntity,
     ): string[] {
-        const hwidRemarks = (settings.customRemarks.HWIDBlocked ?? []).filter((remark) => {
-            const value = remark.trim();
-            return isTextRemark(value);
-        });
+        const hwidRemarks = (settings.customRemarks.HWIDBlocked ?? [])
+            .map((row) => parseHostRemark(row)?.text ?? row)
+            .filter((remark) => {
+                const value = remark.trim();
+                return isTextRemark(value);
+            });
         const status =
             user.status === USERS_STATUS.FROZEN
                 ? 'FROZEN'
@@ -1319,7 +1328,7 @@ export class SubscriptionService {
             effectiveStatusRemarks,
             hwidRemarks.length ? hwidRemarks : ['Device is blocked'],
             settings.customRemarks,
-        );
+        ).map((row) => parseHostRemark(row)?.text ?? row);
     }
 
     private async getActiveExpiryPlan(user: UserEntity, settings: SubscriptionSettingsEntity) {
@@ -1479,7 +1488,7 @@ export class SubscriptionService {
                         /* plain text */
                     }
                     const text = TemplateEngine.replace(
-                        remark,
+                        parseHostRemark(remark)?.text ?? remark,
                         TemplateEngine.createUserValueMap(
                             user,
                             settings,
@@ -1501,7 +1510,10 @@ export class SubscriptionService {
                     hosts,
                 );
                 for (const remark of extraRemarks.slice(0, 24)) {
-                    const text = TemplateEngine.replace(remark, userValueMapForExtra).slice(0, 500);
+                    const text = TemplateEngine.replace(
+                        parseHostRemark(remark)?.text ?? remark,
+                        userValueMapForExtra,
+                    ).slice(0, 500);
                     if (text.trim()) items.push({ kind: 'text', text });
                 }
                 // Bound the response header, including UTF-8/base64 expansion.

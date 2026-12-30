@@ -5,6 +5,7 @@ import {
     TCustomRemarks,
 } from '@libs/contracts/models/subscription-settings/custom-remarks.schema';
 
+export { parseHostRemark } from '@libs/contracts/models/subscription-settings/custom-remarks.schema';
 export type { ActiveExpiryItem } from '@libs/contracts/models/subscription-settings/custom-remarks.schema';
 
 export interface ActiveExpiryPlan {

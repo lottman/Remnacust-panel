@@ -17,11 +17,17 @@ export declare const SubscriptionActionSchema: z.ZodObject<{
     buttonText: z.ZodString;
     url: z.ZodString;
 }, z.core.$strip>;
+export declare function parseHostRemark(row: string): {
+    type: "host";
+    hostUuid: string;
+    text: string;
+} | null;
 export type ActiveExpiryItem = {
     kind: 'hosts';
 } | {
     kind: 'text';
     text: string;
+    hostUuid?: string;
 } | {
     kind: 'action';
     text: string;
@@ -57,7 +63,7 @@ export declare const ActiveExpirySchema: z.ZodObject<{
 }, z.core.$strip>;
 export type TActiveExpiryRule = z.infer<typeof ActiveExpiryRuleSchema>;
 export declare const CustomRemarksSchema: z.ZodObject<{
-    geofilesInstalling: z.ZodOptional<z.ZodString>;
+    geofilesInstalling: z.ZodOptional<z.ZodUnion<readonly [z.ZodString, z.ZodArray<z.ZodString>]>>;
     activeExpiry: z.ZodOptional<z.ZodObject<{
         rules: z.ZodArray<z.ZodObject<{
             id: z.ZodPipe<z.ZodUUID, z.ZodTransform<string, string>>;

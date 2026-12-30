@@ -21,6 +21,7 @@ import { PiArrowDown, PiArrowUp, PiClockCountdown, PiGlobe, PiPlus, PiTrash } fr
 import { useGetExternalSquads, useGetInternalSquads } from '@shared/api/hooks'
 import { useUiText } from '@shared/i18n/interface-text'
 
+import { readHostRow } from './host-row'
 import classes from './remarks-editor.module.css'
 import { newExpiryRule, squadOptions, type ActiveExpiryRule } from './remarks-editor.utils'
 
@@ -45,7 +46,8 @@ function RulePreview({ rule }: { rule: ActiveExpiryRule }) {
                                     <Text size="sm">{uiText('remarks-example-hosts')}</Text>
                                 </Group>
                             )
-                        let text = line
+                        const binding = readHostRow(line)
+                        let text = binding.text
                         let buttonText: string | undefined
                         try {
                             const action = JSON.parse(line)
@@ -54,7 +56,7 @@ function RulePreview({ rule }: { rule: ActiveExpiryRule }) {
                                 buttonText = action.buttonText
                             }
                         } catch {
-                            text = line
+                            text = binding.text
                         }
                         const example = text
                             .replace(
@@ -67,6 +69,9 @@ function RulePreview({ rule }: { rule: ActiveExpiryRule }) {
                                 <Text size="sm" className={classes.wrap}>
                                     {example}
                                 </Text>
+                                {binding.hostUuid && (
+                                    <Badge variant="light">{uiText('remarks-host-bound')}</Badge>
+                                )}
                                 {buttonText && <Badge variant="outline">{buttonText}</Badge>}
                             </Stack>
                         )
@@ -114,7 +119,9 @@ export function ActiveExpiryRules({
                 const invalid = Object.keys(errors).some(
                     (path) => path === prefix || path.startsWith(prefix + '.')
                 )
-                const marker = rule.remarks.some((line) => line.trim() === '{HOSTS}')
+                const marker = rule.remarks.some(
+                    (line) => line.trim() === '{HOSTS}' || readHostRow(line).hostUuid
+                )
                 return (
                     <Card key={rule.id} p="md" withBorder className={classes.rule}>
                         <Stack gap="md">

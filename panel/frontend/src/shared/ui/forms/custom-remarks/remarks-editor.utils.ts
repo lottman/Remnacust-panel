@@ -102,6 +102,10 @@ export function prepareRemarks(value: CustomRemarks): CustomRemarks {
     const next = structuredClone(value)
     for (const field of remarkFields)
         next[field] = (next[field] ?? []).filter((line) => line.trim())
+    if (Array.isArray(next.geofilesInstalling)) {
+        const rows = next.geofilesInstalling.filter((line) => line.trim())
+        next.geofilesInstalling = rows.length ? rows : ''
+    }
     if (next.activeExpiry)
         next.activeExpiry.rules = next.activeExpiry.rules.map((rule) => ({
             ...rule,

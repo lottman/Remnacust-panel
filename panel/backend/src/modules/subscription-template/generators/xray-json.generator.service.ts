@@ -8,6 +8,7 @@ import { XrayModeService } from '@common/xray-mode/xray-mode.service';
 import type { TInjectHostsEntry, TRemnawaveInjectorSelectFrom } from '@libs/contracts/models';
 
 import { routeDestinations } from '../../../common/host-policy/autoselect-route-policy';
+import { XRAY_FORMATTED_CONFIG_BUDGET, xrayProfileFormattedBytes } from '../geofiles/incy-config';
 import { geofileReferences } from '../geofiles/materialize-geofiles';
 import { templateGeofilesEnabled } from '../geofiles/template-geofile-policy';
 import { applyHostMapper } from '../host-mapper';
@@ -25,7 +26,7 @@ import openAiVoice from './openai-voice-ranges.json';
 import { materializePriority } from './priority-failover';
 import { assertRenderedXrayRoutes } from './rendered-xray-routes';
 import { ensureResponseTimeProbes } from './response-time-probes';
-import { assertSubscriptionSize } from './subscription-output';
+import { assertSubscriptionSize, MAX_SUBSCRIPTION_BYTES } from './subscription-output';
 
 type VlessConfig = Extract<ResolvedProxyConfig, { protocol: 'vless' }>;
 type TrojanConfig = Extract<ResolvedProxyConfig, { protocol: 'trojan' }>;
@@ -377,8 +378,10 @@ export class XrayJsonGeneratorService {
                         if (
                             source.metadata.uuid !== '00000000-0000-0000-0000-000000000000' &&
                             !source.metadata.isDisabled
-                        )
+                        ) {
                             renderedHostUuids.add(source.metadata.uuid);
+                            params.onProfileIndex?.(source.metadata.uuid, configs.length - 1);
+                        }
                     }
                 }
             }
@@ -396,6 +399,48 @@ export class XrayJsonGeneratorService {
             this.logger.error(`Error generating xray-json config: ${error}`);
             throw error;
         }
+    }
+
+    public withStatusRows(
+        body: string,
+        positions: ReadonlyMap<string, number>,
+        rows: Array<{ hostUuid?: string; notice: ResolvedProxyConfig } | null>,
+        extended: boolean,
+    ): string {
+        if (!body || !rows.some(Boolean)) return body;
+        const profiles = JSON.parse(body) as Array<XrayJsonConfig & { xray?: string }>;
+        if (!profiles.length) return body;
+        const before: string[] = [];
+        const after: string[] = [];
+        let target = before;
+        let bytes = Buffer.byteLength(body);
+        for (const row of rows) {
+            if (!row) {
+                target = after;
+                continue;
+            }
+            const index = row.hostUuid ? positions.get(row.hostUuid) : undefined;
+            const source = index === undefined ? undefined : profiles[index];
+            const fallback = () => {
+                const config = this.buildOutboundConfig(row.notice, extended);
+                return config ? JSON.stringify({ ...config, xray: profiles[0].xray }) : '';
+            };
+            const alias =
+                source && !source.meta?.isRemark
+                    ? { ...source, remarks: row.notice.finalRemark }
+                    : undefined;
+            let value =
+                alias && xrayProfileFormattedBytes(alias) <= XRAY_FORMATTED_CONFIG_BUDGET
+                    ? JSON.stringify(alias)
+                    : fallback();
+            if (alias && bytes + Buffer.byteLength(value) + 1 > MAX_SUBSCRIPTION_BYTES)
+                value = fallback();
+            if (!value) continue;
+            bytes += Buffer.byteLength(value) + 1;
+            if (bytes > MAX_SUBSCRIPTION_BYTES) break;
+            target.push(value);
+        }
+        return '[' + [...before, body.trim().slice(1, -1), ...after].join(',') + ']';
     }
 
     private inactiveGeofileTemplate(host: ResolvedProxyConfig, template: Record<string, unknown>) {

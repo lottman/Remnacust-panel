@@ -44,9 +44,28 @@ const ActiveExpiryActionSchema = SubscriptionActionSchema.extend({
     type: z.literal('link'),
 }).strict();
 
+const HostRemarkSchema = z.object({
+    type: z.literal('host'),
+    hostUuid: z.uuid().transform((uuid) => uuid.toLowerCase()),
+    text: z.string().trim().min(1).max(500).refine((value) =>
+        !value.startsWith('{"') && !value.includes('{HOSTS}') && !value.includes('{{FREE_HOST}}') &&
+        !/[\u0000-\u0009\u000b-\u001f\u007f]/.test(value),
+    ),
+}).strict();
+
+export function parseHostRemark(row: string) {
+    if (!row.trimStart().startsWith('{')) return null;
+    try {
+        const result = HostRemarkSchema.safeParse(JSON.parse(row));
+        return result.success ? result.data : null;
+    } catch {
+        return null;
+    }
+}
+
 export type ActiveExpiryItem =
     | { kind: 'hosts' }
-    | { kind: 'text'; text: string }
+    | { kind: 'text'; text: string; hostUuid?: string }
     | { kind: 'action'; text: string; buttonText: string; url: string };
 
 export function parseActiveExpiryRemark(remark: string): ActiveExpiryItem | null {
@@ -56,6 +75,9 @@ export function parseActiveExpiryRemark(remark: string): ActiveExpiryItem | null
     try {
         const json: unknown = JSON.parse(value);
         if (json !== null && typeof json === 'object') {
+            const host = HostRemarkSchema.safeParse(json);
+            if (host.success)
+                return { kind: 'text', text: host.data.text, hostUuid: host.data.hostUuid };
             const action = ActiveExpiryActionSchema.safeParse(json);
             if (!action.success) return null;
             const { type: _type, ...fields } = action.data;
@@ -116,7 +138,16 @@ export const ActiveExpirySchema = z.object({
 export type TActiveExpiryRule = z.infer<typeof ActiveExpiryRuleSchema>;
 
 export const CustomRemarksSchema = z.object({
-    geofilesInstalling: z.string().trim().max(120).regex(/^[^\p{Cc}]*$/u).optional(),
+    geofilesInstalling: z.union([
+        z.string().trim().max(120).regex(/^[^\p{Cc}]*$/u),
+        z.array(z.string().max(4096).refine((value) =>
+            value.trim() === '{{FREE_HOST}}' || !!parseHostRemark(value) ||
+            (value.trim().length > 0 && value.length <= 500 && !/\p{Cc}/u.test(value) &&
+                !value.trimStart().startsWith('{"')),
+        )).max(24).refine((rows) =>
+            rows.filter((row) => row.trim() === '{{FREE_HOST}}').length <= 1,
+        ),
+    ]).optional(),
     activeExpiry: ActiveExpirySchema.optional(),
     alwaysAvailableHostsPosition: z.enum(['before', 'after']).optional(),
     combineSubscriptionAndHwidRemarks: z.boolean().default(true),

@@ -8,18 +8,21 @@ import {
     Group,
     Menu,
     Paper,
+    Select,
     Stack,
     Text,
     TextInput,
     ThemeIcon
 } from '@mantine/core'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PiPlus, PiTrash, PiArrowUp, PiArrowDown, PiLink, PiGlobe } from 'react-icons/pi'
 
+import { useGetHosts } from '@shared/api/hooks'
 import { useUiText } from '@shared/i18n/interface-text'
 import { usePanelReducedMotion } from '@shared/ui/appearance/appearance'
 import { FlagTextarea, FlagTextInput } from '@shared/ui/flag-picker/flag-picker'
+import { readHostRow, writeHostRow } from '@shared/ui/forms/custom-remarks/host-row'
 import { TemplateInfoPopoverShared } from '@shared/ui/popovers/template-info-popover/template-info-popover.shared'
 
 import classes from './remarks-manager.module.css'
@@ -32,20 +35,30 @@ export const RemarksManager = ({
     onChange,
     icon,
     iconColor,
-    mode = 'legacy'
+    mode = 'legacy',
+    textOnly = false
 }: {
     icon: React.ReactNode
     iconColor: DefaultMantineColor
     initialRemarks?: string[]
     onChange: (remarks: string[]) => void
     title: string
-    mode?: 'legacy' | 'activeExpiry'
+    mode?: 'legacy' | 'activeExpiry' | 'geofile'
+    textOnly?: boolean
 }) => {
     const uiText = useUiText()
 
     const [localRemarks, setLocalRemarks] = useState<string[]>(initialRemarks)
     const { t } = useTranslation()
 
+    const hosts = useGetHosts()
+    const hostOptions = useMemo(
+        () =>
+            (hosts.data ?? [])
+                .filter((host) => !host.isHidden && !host.isDisabled)
+                .map((host) => ({ value: host.uuid, label: host.remark })),
+        [hosts.data]
+    )
     const reducedMotion = usePanelReducedMotion()
     const [parent, enableAnimation] = useAutoAnimate((el, action) => {
         let keyframes: Keyframe[] | undefined
@@ -107,9 +120,9 @@ export const RemarksManager = ({
     }
 
     return (
-        <Card>
+        <Card withBorder radius="md" p="md" className={classes.manager}>
             <Stack gap="md">
-                <Group align="center" gap="xs" justify="space-between" wrap="nowrap">
+                <Group align="center" gap="xs" justify="space-between">
                     <Group align="center" gap="xs" wrap="nowrap">
                         <ThemeIcon color={iconColor} size="lg" variant="light">
                             {icon}
@@ -122,7 +135,7 @@ export const RemarksManager = ({
                     <Menu position="bottom-end" withinPortal>
                         <Menu.Target>
                             <Button
-                                disabled={mode === 'activeExpiry' && localRemarks.length >= 24}
+                                disabled={mode !== 'legacy' && localRemarks.length >= 24}
                                 leftSection={<PiPlus size="16px" />}
                                 size="sm"
                                 variant="light"
@@ -134,27 +147,30 @@ export const RemarksManager = ({
                             <Menu.Item onClick={() => addLocalRemark()}>
                                 {uiText('text-71988c4')}
                             </Menu.Item>
-                            <Menu.Item
-                                leftSection={<PiLink />}
-                                onClick={() =>
-                                    addLocalRemark(
-                                        JSON.stringify({
-                                            type: 'link',
-                                            text: '',
-                                            buttonText: uiText('learn-more-1445799'),
-                                            url: ''
-                                        })
-                                    )
-                                }
-                            >
-                                {uiText('link-with-button-e7deb61')}
-                            </Menu.Item>
+                            {mode !== 'geofile' && (
+                                <Menu.Item
+                                    leftSection={<PiLink />}
+                                    onClick={() =>
+                                        addLocalRemark(
+                                            JSON.stringify({
+                                                type: 'link',
+                                                text: '',
+                                                buttonText: uiText('learn-more-1445799'),
+                                                url: ''
+                                            })
+                                        )
+                                    }
+                                >
+                                    {uiText('link-with-button-e7deb61')}
+                                </Menu.Item>
+                            )}
                             <Menu.Item
                                 leftSection={<PiGlobe />}
-                                disabled={
-                                    mode === 'activeExpiry' &&
-                                    localRemarks.some((line) => line.trim() === '{HOSTS}')
-                                }
+                                disabled={localRemarks.some(
+                                    (line) =>
+                                        line.trim() ===
+                                        (mode === 'activeExpiry' ? '{HOSTS}' : '{{FREE_HOST}}')
+                                )}
                                 onClick={() =>
                                     addLocalRemark(
                                         mode === 'activeExpiry' ? '{HOSTS}' : '{{FREE_HOST}}'
@@ -167,24 +183,40 @@ export const RemarksManager = ({
                     </Menu>
                 </Group>
 
+                {mode === 'geofile' && (
+                    <Text c="dimmed" size="sm">
+                        {uiText('geofile-notice-description')}
+                    </Text>
+                )}
                 <Divider />
 
                 <Stack gap="xs" ref={parent}>
                     {localRemarks.map((remark, index) => {
                         const link = linkValue(remark)
+                        const row = readHostRow(remark)
+                        const missing =
+                            row.hostUuid &&
+                            !hostOptions.some((option) => option.value === row.hostUuid)
+                        const marker =
+                            remark.trim() ===
+                            (mode === 'activeExpiry' ? '{HOSTS}' : '{{FREE_HOST}}')
+                        const changeText = (text: string) =>
+                            updateLocalRemark(index, writeHostRow(text, row.hostUuid))
                         return (
                             <Group
                                 align="flex-start"
                                 gap="sm"
                                 key={index}
-                                className={mode === 'activeExpiry' ? classes.activeRow : undefined}
+                                className={classes.activeRow}
                             >
-                                {mode === 'activeExpiry' && remark.trim() === '{HOSTS}' ? (
+                                {marker ? (
                                     <Paper p="sm" withBorder style={{ flex: 1, minWidth: 0 }}>
                                         <Group gap="xs">
                                             <PiGlobe />
                                             <Text fw={600} size="sm">
-                                                {uiText('remarks-host-block')}
+                                                {mode === 'activeExpiry'
+                                                    ? uiText('remarks-host-block')
+                                                    : uiText('available-hosts-66c64ba')}
                                             </Text>
                                         </Group>
                                         <Text c="dimmed" size="xs">
@@ -240,41 +272,82 @@ export const RemarksManager = ({
                                             }
                                         />
                                     </Stack>
-                                ) : mode === 'activeExpiry' ? (
-                                    <FlagTextarea
-                                        autosize
-                                        minRows={2}
-                                        maxRows={8}
-                                        maxLength={500}
-                                        aria-label={uiText('remarks-line-number', {
-                                            number: index + 1
-                                        })}
-                                        rightSection={<TemplateInfoPopoverShared compact />}
-                                        onChange={(event) =>
-                                            updateLocalRemark(index, event.currentTarget.value)
-                                        }
-                                        placeholder={t('remarks-manager.widget.enter-remark')}
-                                        style={{ minWidth: 0 }}
-                                        value={remark}
-                                    />
                                 ) : (
-                                    <FlagTextInput
-                                        aria-label={uiText('remarks-line-number', {
-                                            number: index + 1
-                                        })}
-                                        rightSection={<TemplateInfoPopoverShared compact />}
-                                        onChange={(e) => updateLocalRemark(index, e.target.value)}
-                                        placeholder={t('remarks-manager.widget.enter-remark')}
-                                        style={{ flex: 1 }}
-                                        value={remark}
-                                        description={
-                                            remark.trim() === '{{FREE_HOST}}'
-                                                ? uiText(
-                                                      'marked-hosts-appear-at-this-position-3b9cd38'
-                                                  )
-                                                : undefined
-                                        }
-                                    />
+                                    <div className={classes.fields}>
+                                        {mode === 'activeExpiry' ? (
+                                            <FlagTextarea
+                                                autosize
+                                                minRows={2}
+                                                maxRows={8}
+                                                maxLength={500}
+                                                aria-label={uiText('remarks-line-number', {
+                                                    number: index + 1
+                                                })}
+                                                rightSection={<TemplateInfoPopoverShared compact />}
+                                                onChange={(event) =>
+                                                    changeText(event.currentTarget.value)
+                                                }
+                                                placeholder={t(
+                                                    'remarks-manager.widget.enter-remark'
+                                                )}
+                                                value={row.text}
+                                            />
+                                        ) : (
+                                            <FlagTextInput
+                                                aria-label={uiText('remarks-line-number', {
+                                                    number: index + 1
+                                                })}
+                                                rightSection={<TemplateInfoPopoverShared compact />}
+                                                onChange={(e) => changeText(e.target.value)}
+                                                placeholder={
+                                                    mode === 'geofile'
+                                                        ? uiText('geofile-notice-example')
+                                                        : t('remarks-manager.widget.enter-remark')
+                                                }
+                                                value={row.text}
+                                                maxLength={
+                                                    mode === 'geofile' || row.hostUuid
+                                                        ? 500
+                                                        : undefined
+                                                }
+                                            />
+                                        )}
+                                        <Select
+                                            searchable
+                                            clearable
+                                            limit={60}
+                                            aria-label={uiText('remarks-host-select', {
+                                                number: index + 1
+                                            })}
+                                            placeholder={uiText('remarks-host-placeholder')}
+                                            data={
+                                                missing
+                                                    ? [
+                                                          {
+                                                              value: row.hostUuid!,
+                                                              label: uiText('remarks-host-missing')
+                                                          },
+                                                          ...hostOptions
+                                                      ]
+                                                    : hostOptions
+                                            }
+                                            value={row.hostUuid}
+                                            onChange={(id) =>
+                                                updateLocalRemark(index, writeHostRow(row.text, id))
+                                            }
+                                            nothingFoundMessage={uiText('remarks-host-empty')}
+                                            description={
+                                                row.hostUuid && textOnly
+                                                    ? uiText('remarks-host-denied')
+                                                    : undefined
+                                            }
+                                            error={
+                                                hosts.isError
+                                                    ? uiText('remarks-host-error')
+                                                    : undefined
+                                            }
+                                        />
+                                    </div>
                                 )}
                                 <Stack gap={2}>
                                     <ActionIcon
@@ -299,7 +372,7 @@ export const RemarksManager = ({
                                         number: index + 1
                                     })}
                                     color="red"
-                                    disabled={localRemarks.length === 1}
+                                    disabled={mode !== 'geofile' && localRemarks.length === 1}
                                     onClick={() => removeLocalRemark(index)}
                                     size="lg"
                                     variant="light"

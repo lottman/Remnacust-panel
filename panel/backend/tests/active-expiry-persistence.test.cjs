@@ -222,3 +222,26 @@ test('geofile status is optional, bounded and preserved on partial updates from 
     assert.deepEqual(preserveActiveExpiryRemarks(custom('status', rules), before), before);
     assert.equal(preserveActiveExpiryRemarks({ ...custom('status'), geofilesInstalling: '' }, before).geofilesInstalling, '');
 });
+
+test('host bindings validate the UUID and text without accepting a connection payload', () => {
+    const { validateCustomRemarks } = load(path.join(root, 'src/common/utils/templates/validate-custom-remarks.ts'), {
+        '@libs/contracts/models': built,
+        '@libs/contracts/models/subscription-settings/custom-remarks.schema': contract,
+    });
+    const data = { type: 'host', hostUuid: rules.rules[0].id, text: 'Hello {{USERNAME}}' };
+    const line = JSON.stringify(data);
+    for (const model of [contract, built]) {
+        assert.equal(model.parseHostRemark(line).hostUuid, data.hostUuid);
+        assert.equal(model.parseActiveExpiryRemark(line).text, data.text);
+        assert.equal(model.CustomRemarksSchema.safeParse({ ...custom(line), geofilesInstalling: [line, '{{FREE_HOST}}'] }).success, true);
+        assert.equal(model.CustomRemarksSchema.safeParse({ ...custom(line), geofilesInstalling: ['{{FREE_HOST}}', '{{FREE_HOST}}'] }).success, false);
+        assert.equal(model.CustomRemarksSchema.safeParse({ ...custom(line), geofilesInstalling: Array(25).fill(line) }).success, false);
+    }
+    assert.equal(validateCustomRemarks(custom(line)), null);
+    for (const patch of [{hostUuid: 'bad'}, {text: ''}, {address: 'example.test'}, {text: '{HOSTS}'}]) {
+        const bad = JSON.stringify({...data, ...patch});
+        assert.ok(validateCustomRemarks(custom(bad)));
+        assert.ok(validateCustomRemarks({...custom(line), geofilesInstalling: [bad]}));
+        assert.equal(contract.parseActiveExpiryRemark(bad), null);
+    }
+});

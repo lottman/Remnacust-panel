@@ -56,6 +56,14 @@ function source(relative, overrides = {}) {
             path.join(path.dirname(filename), 'rendered-xray-routes.ts'),
             { './client-pool': require('./client-pool-fixture.cjs').pool },
         );
+    if (Object.hasOwn(mocks, '../geofiles/incy-config'))
+        mocks['../geofiles/incy-config'] = load(
+            path.join(path.dirname(filename), '../geofiles/incy-config.ts'),
+            {
+                '../generators/client-pool': require('./client-pool-fixture.cjs').pool,
+                './client-pool': require('./client-pool-fixture.cjs').pool,
+            },
+        );
     if (Object.hasOwn(mocks, './geofile-inline-limit'))
         mocks['./geofile-inline-limit'] = load(
             path.join(path.dirname(filename), 'geofile-inline-limit.ts'),

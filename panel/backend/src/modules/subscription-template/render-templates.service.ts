@@ -49,6 +49,7 @@ export class RenderTemplatesService {
             excludeHostsByTags: srrContext.excludeHostsByTags,
             matchedRuleName: srrContext.matchedRuleName,
             activeExpiryPlan: params.activeExpiryPlan,
+            responseType: srrContext.matchedResponseType,
         });
         if (params.onResolvedHosts) {
             params.onResolvedHosts(
@@ -175,7 +176,10 @@ export class RenderTemplatesService {
                     subscriptionSettings: srrContext.subscriptionSettings,
                     hosts:
                         params.activeExpiryPlan &&
-                        !params.activeExpiryPlan.rows.some((item) => item.kind === 'hosts')
+                        !params.activeExpiryPlan.rows.some(
+                            (item) =>
+                                item.kind === 'hosts' || (item.kind === 'text' && item.hostUuid),
+                        )
                             ? []
                             : (params.autoselectHosts ?? hosts),
                     user,
@@ -222,8 +226,13 @@ export class RenderTemplatesService {
                     }
                     return bound.get(key)!;
                 };
-                const renderXray = (geofileDelivery?: XrayGeofileDelivery) =>
-                    this.xrayJsonGeneratorService.generateConfig({
+                const positions = new Map<string, number>();
+                const renderXray = (geofileDelivery?: XrayGeofileDelivery) => {
+                    positions.clear();
+                    return this.xrayJsonGeneratorService.generateConfig({
+                        onProfileIndex: (uuid, index) => {
+                            if (!positions.has(uuid)) positions.set(uuid, index);
+                        },
                         onProfileReport: (report) =>
                             params.onResolvedHosts?.(
                                 report.renderedHostUuids,
@@ -244,6 +253,7 @@ export class RenderTemplatesService {
                         geofilesInlineRuleLimit:
                             srrContext.subscriptionSettings.geofilesInlineRuleLimit,
                     });
+                };
                 const generate = async (geofileDelivery?: XrayGeofileDelivery) => {
                     let output = await renderXray(geofileDelivery);
                     if (refreshCredentials) {
@@ -252,6 +262,7 @@ export class RenderTemplatesService {
                             ...candidateOptions,
                             hosts,
                             activeExpiryPlan: params.activeExpiryPlan,
+                            responseType: srrContext.matchedResponseType,
                         });
                         params.onResolvedHosts?.(
                             formattedHosts
@@ -304,13 +315,38 @@ export class RenderTemplatesService {
                         ? Math.ceil(standards.intervalSeconds / 3600)
                         : 0;
                 }
+                let changed = false;
                 await this.applyGeofileRouting(
                     params,
                     client,
                     configuredHeaders,
                     output,
                     !!retiring && !standards,
+                    params.showGeofileStatus
+                        ? () => {
+                              changed = true;
+                          }
+                        : undefined,
                 );
+                const settings = srrContext.subscriptionSettings;
+                const notice =
+                    changed && client ? settings.customRemarks?.geofilesInstalling : undefined;
+                const status = Array.isArray(notice) ? notice : notice ? [notice] : [];
+                if (client && (status.length || params.trafficStatus?.length)) {
+                    const rows = this.resolveProxyConfigService.statusRows(
+                        status,
+                        params.trafficStatus ?? [],
+                        user,
+                        settings,
+                        hosts,
+                    );
+                    output.subscription = this.xrayJsonGeneratorService.withStatusRows(
+                        output.subscription,
+                        positions,
+                        rows,
+                        srrContext.isExtendedClient,
+                    );
+                }
                 return {
                     subscription: output.subscription,
                     contentType: SUBSCRIPTION_CONFIG_TYPES['XRAY_JSON'].CONTENT_TYPE,
@@ -333,6 +369,7 @@ export class RenderTemplatesService {
             sourceRevision?: string;
         },
         retiring: boolean,
+        onChange?: () => void,
     ): Promise<void> {
         if (!output.header) return;
         const routing = await stabilizeRoutingProfile(
@@ -345,7 +382,7 @@ export class RenderTemplatesService {
                           key,
                           fingerprint,
                           minimum,
-                          output.inline ? undefined : params.onGeofilesChanged,
+                          output.inline ? undefined : onChange,
                       ),
             // Use the resolved credential identity, never an unregistered request HWID.
             params.user.vlessUuid ?? '',

@@ -189,6 +189,7 @@ test('subscription injector uses the same bounded regex for remarks and tags', a
             '@common/utils/bounded-regex': bounded,
             '../host-mapper': {},
             './client-pool': require('./client-pool-fixture.cjs').pool,
+            '../generators/client-pool': require('./client-pool-fixture.cjs').pool,
             './inject-host-selection': load(
                 path.join(
                     __dirname,

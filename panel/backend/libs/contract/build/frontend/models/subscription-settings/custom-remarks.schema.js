@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CustomRemarksSchema = exports.ActiveExpirySchema = exports.ActiveExpiryRuleSchema = exports.SubscriptionActionSchema = exports.DEFAULT_SUBSCRIPTION_REMARKS = void 0;
+exports.parseHostRemark = parseHostRemark;
 exports.parseActiveExpiryRemark = parseActiveExpiryRemark;
 const zod_1 = __importDefault(require("zod"));
 // These values are subscription content, independent of the administrator's UI language.
@@ -43,6 +44,23 @@ exports.SubscriptionActionSchema = zod_1.default.object({
 const ActiveExpiryActionSchema = exports.SubscriptionActionSchema.extend({
     type: zod_1.default.literal('link'),
 }).strict();
+const HostRemarkSchema = zod_1.default.object({
+    type: zod_1.default.literal('host'),
+    hostUuid: zod_1.default.uuid().transform((uuid) => uuid.toLowerCase()),
+    text: zod_1.default.string().trim().min(1).max(500).refine((value) => !value.startsWith('{"') && !value.includes('{HOSTS}') && !value.includes('{{FREE_HOST}}') &&
+        !/[\u0000-\u0009\u000b-\u001f\u007f]/.test(value)),
+}).strict();
+function parseHostRemark(row) {
+    if (!row.trimStart().startsWith('{'))
+        return null;
+    try {
+        const result = HostRemarkSchema.safeParse(JSON.parse(row));
+        return result.success ? result.data : null;
+    }
+    catch {
+        return null;
+    }
+}
 function parseActiveExpiryRemark(remark) {
     const value = remark.trim();
     if (value === '{HOSTS}')
@@ -52,6 +70,9 @@ function parseActiveExpiryRemark(remark) {
     try {
         const json = JSON.parse(value);
         if (json !== null && typeof json === 'object') {
+            const host = HostRemarkSchema.safeParse(json);
+            if (host.success)
+                return { kind: 'text', text: host.data.text, hostUuid: host.data.hostUuid };
             const action = ActiveExpiryActionSchema.safeParse(json);
             if (!action.success)
                 return null;
@@ -93,7 +114,12 @@ exports.ActiveExpirySchema = zod_1.default.object({
         .refine((rules) => new Set(rules.map((rule) => rule.id)).size === rules.length, 'Rule IDs must be unique'),
 });
 exports.CustomRemarksSchema = zod_1.default.object({
-    geofilesInstalling: zod_1.default.string().trim().max(120).regex(/^[^\p{Cc}]*$/u).optional(),
+    geofilesInstalling: zod_1.default.union([
+        zod_1.default.string().trim().max(120).regex(/^[^\p{Cc}]*$/u),
+        zod_1.default.array(zod_1.default.string().max(4096).refine((value) => value.trim() === '{{FREE_HOST}}' || !!parseHostRemark(value) ||
+            (value.trim().length > 0 && value.length <= 500 && !/\p{Cc}/u.test(value) &&
+                !value.trimStart().startsWith('{"')))).max(24).refine((rows) => rows.filter((row) => row.trim() === '{{FREE_HOST}}').length <= 1),
+    ]).optional(),
     activeExpiry: exports.ActiveExpirySchema.optional(),
     alwaysAvailableHostsPosition: zod_1.default.enum(['before', 'after']).optional(),
     combineSubscriptionAndHwidRemarks: zod_1.default.boolean().default(true),

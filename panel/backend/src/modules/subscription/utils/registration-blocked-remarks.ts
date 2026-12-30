@@ -1,6 +1,8 @@
 import { isTextRemark } from '@common/utils/templates/is-text-remark';
 import { TCustomRemarks } from '@libs/contracts/models/subscription-settings/custom-remarks.schema';
 
+import { parseHostRemark } from './active-expiry-remarks';
+
 export function registrationBlockedRemarks(
     user: { status: string; expireAt: Date },
     settings: { customRemarks: TCustomRemarks },
@@ -35,7 +37,9 @@ export function registrationBlockedRemarks(
               ? remarks.disabledUsers
               : remarks.expiredUsers
         : remarks.HWIDRegistrationBlocked;
-    const safe = (selected ?? []).filter(isTextRemark);
+    const safe = (selected ?? [])
+        .map((row) => parseHostRemark(row)?.text ?? row)
+        .filter(isTextRemark);
     return safe.length
         ? safe
         : [

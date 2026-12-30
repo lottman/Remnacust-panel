@@ -45,6 +45,7 @@ import {
     ActiveExpiryItem,
     ActiveExpiryPlan,
     boundActivePresentationItems,
+    parseHostRemark,
 } from '../../subscription/utils/active-expiry-remarks';
 import {
     GrpcTransport,
@@ -68,6 +69,7 @@ export interface IResolveProxyConfigOptions {
     selectionOnly?: boolean;
     quotaOwnerHost?: HostWithRawInbound;
     activeExpiryPlan?: ActiveExpiryPlan | null;
+    responseType?: string;
     user: UserEntity;
     hostsOverrides?: ExternalSquadEntity['hostOverrides'];
     fallbackOptions?: {
@@ -172,9 +174,22 @@ export class ResolveProxyConfigService {
             );
         }
 
+        const requested = new Set(
+            activeExpiryPlan?.rows.flatMap((item) =>
+                item.kind === 'text' && item.hostUuid ? [item.hostUuid] : [],
+            ),
+        );
         let hosts =
             activeExpiryPlan && !activeExpiryPlan.rows.some((item) => item.kind === 'hosts')
-                ? []
+                ? options.hosts.filter(
+                      (host) =>
+                          requested.has(host.uuid) &&
+                          !host.isHidden &&
+                          !host.isDisabled &&
+                          !host.excludeFromSubscriptionTypes.some(
+                              (type) => type === options.responseType,
+                          ),
+                  )
                 : this.applyShuffle(options.hosts);
 
         const hostUsers =
@@ -236,23 +251,35 @@ export class ResolveProxyConfigService {
             }
         }
 
+        const asRow = (text: string, uuid?: string) => {
+            const source =
+                uuid &&
+                resolvedProxyConfigs.find(
+                    ({ metadata }) =>
+                        metadata.uuid === uuid &&
+                        !metadata.isDisabled &&
+                        !metadata.isHidden &&
+                        !metadata.excludeFromSubscriptionTypes.some(
+                            (type) => type === options.responseType,
+                        ),
+                );
+            return source ? { ...source, finalRemark: text } : this.createNoticeHost(text);
+        };
         if (inactive && earlyRemarks?.length) {
-            if (earlyRemarks.some((remark) => remark.trim() === '{{FREE_HOST}}')) {
-                let inserted = false;
-                return earlyRemarks.flatMap((remark) => {
-                    if (remark.trim() === '{{FREE_HOST}}') {
-                        if (inserted) return [];
-                        inserted = true;
-                        return resolvedProxyConfigs;
-                    }
-                    return this.createFallbackHosts(
-                        this.templateRemarks([remark], user, subscriptionSettings, hosts),
-                    );
-                });
-            }
-            const remarks = this.createFallbackHosts(
-                this.templateRemarks(earlyRemarks, user, subscriptionSettings, hosts),
-            );
+            let inserted = false;
+            const remarks = earlyRemarks.flatMap((remark) => {
+                if (remark.trim() === '{{FREE_HOST}}') {
+                    if (inserted) return [];
+                    inserted = true;
+                    return resolvedProxyConfigs;
+                }
+                const binding = parseHostRemark(remark);
+                const lines = this.templateRemarks([remark], user, subscriptionSettings, hosts);
+                return binding
+                    ? [asRow(lines[0], binding.hostUuid)]
+                    : this.createFallbackHosts(lines);
+            });
+            if (inserted) return remarks;
             return subscriptionSettings.customRemarks.alwaysAvailableHostsPosition === 'before'
                 ? [...resolvedProxyConfigs, ...remarks]
                 : [...remarks, ...resolvedProxyConfigs];
@@ -264,16 +291,18 @@ export class ResolveProxyConfigService {
                 this.subPublicDomain,
                 hosts,
             );
+            const bindings = new Map<ActiveExpiryItem, string>();
             activeExpiryPlan.items = boundActivePresentationItems(
                 activeExpiryPlan.rows.flatMap<ActiveExpiryItem>((item) => {
                     if (item.kind === 'hosts') return [item];
-                    if (item.kind === 'text')
-                        return [
-                            {
-                                kind: 'text' as const,
-                                text: TemplateEngine.replace(item.text, values).slice(0, 500),
-                            },
-                        ];
+                    if (item.kind === 'text') {
+                        const row = {
+                            kind: 'text' as const,
+                            text: TemplateEngine.replace(item.text, values).slice(0, 500),
+                        };
+                        if (item.hostUuid) bindings.set(row, item.hostUuid);
+                        return [row];
+                    }
                     const action = renderSubscriptionAction(item, values);
                     return action
                         ? [{ kind: 'action' as const, ...action }]
@@ -295,24 +324,55 @@ export class ResolveProxyConfigService {
                     item.kind === 'text'
                         ? item.text
                         : [item.text, item.buttonText].filter(Boolean).join(' · ');
-                const empty = this.createFallbackHosts([''])[0];
-                return [
-                    {
-                        ...empty,
-                        finalRemark: text,
-                        protocol: 'shadowsocks' as const,
-                        protocolOptions: {
-                            method: 'aes-128-gcm',
-                            password: '00000000-0000-0000-0000-000000000000',
-                            uot: false,
-                            uotVersion: 1,
-                        },
-                        metadata: { ...empty.metadata, remark: text, activeExpiryRemark: true },
-                    },
-                ];
+                return [asRow(text, bindings.get(item))];
             });
         }
         return resolvedProxyConfigs;
+    }
+
+    public statusRows(
+        geofiles: string[],
+        traffic: string[],
+        user: UserEntity,
+        settings: SubscriptionSettingsEntity,
+        hosts: HostWithRawInbound[],
+    ) {
+        const values = TemplateEngine.createUserValueMap(
+            user,
+            settings,
+            this.subPublicDomain,
+            hosts,
+        );
+        const rows: Array<{ hostUuid?: string; notice: ResolvedProxyConfig } | null> = [];
+        for (const line of [...geofiles.slice(0, 24), ...traffic.slice(0, 24)]) {
+            if (line.trim() === '{{FREE_HOST}}') {
+                if (!rows.includes(null)) rows.push(null);
+                continue;
+            }
+            const binding = parseHostRemark(line);
+            const text = TemplateEngine.replace(binding?.text ?? line, values)
+                .trim()
+                .slice(0, 500);
+            if (text)
+                rows.push({ hostUuid: binding?.hostUuid, notice: this.createNoticeHost(text) });
+        }
+        return rows;
+    }
+
+    private createNoticeHost(text: string): ResolvedProxyConfig {
+        const empty = this.createFallbackHosts([''])[0];
+        return {
+            ...empty,
+            finalRemark: text,
+            protocol: 'shadowsocks',
+            protocolOptions: {
+                method: 'aes-128-gcm',
+                password: '00000000-0000-0000-0000-000000000000',
+                uot: false,
+                uotVersion: 1,
+            },
+            metadata: { ...empty.metadata, remark: text, activeExpiryRemark: true },
+        };
     }
 
     private withSpeedLimit(
@@ -386,10 +446,12 @@ export class ResolveProxyConfigService {
         }
 
         const hwidRemarks = fallbackOptions?.showHwidBlockedRemarks
-            ? (settings.customRemarks.HWIDBlocked ?? []).filter((remark) => {
-                  const value = remark.trim();
-                  return isTextRemark(value);
-              })
+            ? (settings.customRemarks.HWIDBlocked ?? [])
+                  .map((row) => parseHostRemark(row)?.text ?? row)
+                  .filter((remark) => {
+                      const value = remark.trim();
+                      return isTextRemark(value);
+                  })
             : [];
         const combinedRemarks = composeStatusAndHwidRemarks(
             status,
@@ -1034,6 +1096,9 @@ export class ResolveProxyConfigService {
             .filter((remark) => remark.trim() !== '{{FREE_HOST}}')
             .map((remark) => {
                 try {
+                    const binding = parseHostRemark(remark);
+                    if (binding)
+                        return TemplateEngine.replace(binding.text, userValueMap).slice(0, 500);
                     const action = JSON.parse(remark);
                     if (action.type === 'link')
                         return TemplateEngine.replace(

@@ -15,7 +15,14 @@ import { RemarksManager } from '@widgets/dashboard/subscription-settings/setting
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PiClockCountdown, PiListChecks, PiProhibit, PiSnowflake } from 'react-icons/pi'
-import { TbDeviceFloppy, TbDevices2, TbListLetters, TbRestore, TbX } from 'react-icons/tb'
+import {
+    TbDeviceFloppy,
+    TbDevices2,
+    TbWorldDownload,
+    TbListLetters,
+    TbRestore,
+    TbX
+} from 'react-icons/tb'
 
 import { useUiText } from '@shared/i18n/interface-text'
 import { SubscriptionExtraRemarks } from '@shared/ui/forms/subscription-extra-remarks'
@@ -58,7 +65,7 @@ export function CustomRemarksEditor({
     const [saved, setSaved] = useState(false)
     const [saving, setSaving] = useState(false)
     const saveInFlight = useRef(false)
-    const [sections, setSections] = useState<string[]>(['active'])
+    const [sections, setSections] = useState<string[]>(['active', 'statuses'])
     const pending = isPending || saving
     const edit = (next: CustomRemarks) => {
         dispatch({ type: 'edit', value: next })
@@ -134,6 +141,7 @@ export function CustomRemarksEditor({
                 iconColor={color}
                 icon={icon}
                 initialRemarks={state.draft[field]}
+                textOnly={field.startsWith('HWID') || field === 'emptyHosts'}
                 onChange={(lines) => updateField(field, lines)}
             />
             {errors[field] && (
@@ -144,6 +152,9 @@ export function CustomRemarksEditor({
         </Stack>
     )
     const rules = state.draft.activeExpiry?.rules ?? []
+    const geo = state.draft.geofilesInstalling
+    const geofileRows =
+        Array.isArray(geo) && geo.length ? geo : [typeof geo === 'string' ? geo : '']
     return (
         <form
             className={classes.editor}
@@ -162,6 +173,9 @@ export function CustomRemarksEditor({
                     />
                     <Text c="dimmed" size="sm">
                         {uiText('remarks-refresh-needed')}
+                    </Text>
+                    <Text size="sm" className={classes.hostHint}>
+                        {uiText('remarks-host-help')}
                     </Text>
                 </SettingsCardShared.Container>
                 {!showRemarks && <Alert color="orange">{uiText('remarks-display-disabled')}</Alert>}
@@ -203,22 +217,6 @@ export function CustomRemarksEditor({
                                 </Stack>
                             </Paper>
                         )}
-                        {state.override && (
-                            <TextInput
-                                label={uiText('geofile-notice-label')}
-                                description={uiText('geofile-notice-description')}
-                                placeholder={uiText('geofile-notice-example')}
-                                maxLength={120}
-                                value={state.draft.geofilesInstalling ?? ''}
-                                error={errors.geofilesInstalling}
-                                onChange={(event) =>
-                                    edit({
-                                        ...state.draft,
-                                        geofilesInstalling: event.currentTarget.value
-                                    })
-                                }
-                            />
-                        )}
                         {state.override ? (
                             <Accordion
                                 multiple
@@ -226,6 +224,7 @@ export function CustomRemarksEditor({
                                 onChange={setSections}
                                 variant="separated"
                                 classNames={{
+                                    item: classes.section,
                                     control: classes.sectionControl,
                                     content: classes.sectionContent
                                 }}
@@ -271,6 +270,26 @@ export function CustomRemarksEditor({
                                             <Text c="dimmed" size="sm">
                                                 {uiText('remarks-status-help')}
                                             </Text>
+                                            <RemarksManager
+                                                mode="geofile"
+                                                title={uiText('geofile-notice-label')}
+                                                iconColor="teal"
+                                                icon={<TbWorldDownload size={22} />}
+                                                initialRemarks={geofileRows}
+                                                onChange={(lines) =>
+                                                    edit({
+                                                        ...state.draft,
+                                                        geofilesInstalling: lines
+                                                    })
+                                                }
+                                            />
+                                            {Object.keys(errors).some((key) =>
+                                                key.startsWith('geofilesInstalling')
+                                            ) && (
+                                                <Text c="red" size="sm" role="alert">
+                                                    {uiText('remarks-invalid-field')}
+                                                </Text>
+                                            )}
                                             {manager(
                                                 'expiredUsers',
                                                 t(
@@ -481,7 +500,7 @@ export function CustomRemarksEditor({
                                   : 'remarks-up-to-date'
                         )}
                     </Text>
-                    <Group gap="sm">
+                    <Group gap="sm" className={classes.actions}>
                         <Button
                             type="button"
                             variant="default"

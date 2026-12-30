@@ -1,9 +1,34 @@
+.manager {
+    min-width: 0;
+    background: var(--panel-surface, var(--mantine-color-body));
+    border-color: var(--panel-border, var(--mantine-color-default-border));
+    container-type: inline-size;
+}
+
+.fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(13rem, 29%);
+    gap: var(--mantine-spacing-sm);
+    align-items: start;
+    min-width: 0;
+}
+
+.fields > * {
+    min-width: 0;
+}
+
 .activeRow {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
 }
 
-@media (max-width: 48em) {
+@container (max-width: 44rem) {
+    .fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@container (max-width: 30rem) {
     .activeRow {
         grid-template-columns: minmax(0, 1fr) auto;
     }

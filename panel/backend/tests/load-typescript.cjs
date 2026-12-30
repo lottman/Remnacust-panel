@@ -29,6 +29,9 @@ function loadTypescript(filename, mocks = {}, globals = {}) {
                 }, globals);
             }
             if (Object.hasOwn(mocks,id)) return mocks[id];
+            if (id === '@libs/contracts/models/subscription-settings/custom-remarks.schema') {
+                return require('../libs/contract/build/backend/models/subscription-settings/custom-remarks.schema');
+            }
             if (id === '@libs/contracts/constants') {
                 return require('../libs/contract/build/backend/constants');
             }

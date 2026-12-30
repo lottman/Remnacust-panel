@@ -90,7 +90,6 @@ test('standalone registration notice follows configured priority against expired
     const { registrationBlockedRemarks } = load(
         path.join(__dirname, '../src/modules/subscription/utils/registration-blocked-remarks.ts'),
         {
-            '@libs/contracts/models/subscription-settings/custom-remarks.schema': require('../libs/contract/build/backend/models/subscription-settings/custom-remarks.schema'),
             '@common/utils/templates/is-text-remark': load(
                 path.join(__dirname, '../src/common/utils/templates/is-text-remark.ts'),
             ),

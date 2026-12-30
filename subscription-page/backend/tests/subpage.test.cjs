@@ -253,4 +253,7 @@ test('request filtering retains authority locally and relays only the URL author
     let args;const service=new SubscriptionService({getSubscription:async(...values)=>{args=values;return{subscription:Buffer.from('[{}]'),headers:{}}}});
     await service.serveSubscriptionPage('192.0.2.1',req,response(),'fixture');
     assert.equal(args[7],'https://cdn.example.test:8443');
+    assert.equal(args[9],false);
+    await service.serveSubscriptionPage('192.0.2.1',{...req,method:'HEAD'},response(),'fixture');
+    assert.equal(args[9],true);
 });

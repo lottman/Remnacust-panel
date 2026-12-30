@@ -87,6 +87,7 @@ class GetHostsForUserQuery {
         this.args = args;
     }
 }
+class CheckHwidExistsQuery {}
 class GetCachedSubscriptionSettingsQuery {}
 class GetCachedExternalSquadSettingsQuery {}
 const { SubscriptionService } = source('modules/subscription/subscription.service.ts', {
@@ -103,6 +104,7 @@ const { SubscriptionService } = source('modules/subscription/subscription.servic
     '@common/utils/templates/safe-template-header': load(
         path.join(directory, 'safe-template-header.ts'),
     ),
+    '@modules/hwid-user-devices/queries/check-hwid-exists/check-hwid-exists.query': { CheckHwidExistsQuery },
     '@modules/users/queries/get-user-by-unique-field': { GetUserByUniqueFieldQuery },
     '@modules/subscription-settings/queries/get-cached-subscrtipion-settings': {
         GetCachedSubscriptionSettingsQuery,
@@ -287,6 +289,8 @@ function fixture({ rules = [rule()], hosts, templates = {}, members = [uuid(102)
         queryBus: {
             execute: async (query) => {
                 queries.push(query);
+                if (query instanceof CheckHwidExistsQuery)
+                    return { isOk: true, response: { exists: true, blocked: false } };
                 if (query instanceof GetCachedSubscriptionSettingsQuery) return settings;
                 if (query instanceof GetUserByUniqueFieldQuery)
                     return {

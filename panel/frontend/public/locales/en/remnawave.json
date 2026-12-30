@@ -2730,7 +2730,7 @@
     "remarks-remove-line": "Remove message row {{number}}",
     "remarks-status-title": "Subscription status messages",
     "geofile-notice-label": "Geofile installation status",
-    "geofile-notice-description": "Without the Available hosts marker, only the configured rows appear when the DAT version or message changes. After downloading, refresh the subscription in Happ or INCY to restore locations immediately. With the marker, locations appear at its position and the status clears on the first refresh after 30 seconds. An empty list disables the status.",
+    "geofile-notice-description": "Happ and INCY receive the status once per new DAT version. After downloading, refresh the subscription to clear it. The panel does not trigger a refresh. Without the Available hosts marker only the configured rows appear. Leave the list empty to disable the status.",
     "remarks-host-help": "Choose a host next to a message to make it a connection. Subscribers without access to the host see text only.",
     "remarks-host-select": "Host for row {{number}}",
     "remarks-host-placeholder": "No host assigned",

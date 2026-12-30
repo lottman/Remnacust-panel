@@ -6,6 +6,7 @@ import { SubscriptionSettingsEntity } from '@modules/subscription-settings/entit
 import { TResponseRuleEncryption } from '../types/response-rules.types';
 
 export interface ISRRContext {
+    headOnly?: boolean;
     userAgent: string;
     hwidHeaders: HwidHeaders | null;
     isExtendedClient: boolean;

@@ -239,7 +239,7 @@ test(
     },
 );
 
-test('DAT notice survives preview, duplicate fetches and edits without changing the routing revision',
+test('a static DAT status is shown once per device and file version without changing the routing revision',
     { skip: !process.env.NODE_INCIDENT_TEST_REDIS_URL }, async () => {
     const url = process.env.NODE_INCIDENT_TEST_REDIS_URL;
     assert.equal(new URL(url).hostname, '127.0.0.1');
@@ -248,34 +248,29 @@ test('DAT notice survives preview, duplicate fetches and edits without changing 
     const key = randomBytes(32).toString('hex');
     const stored = 'remnacust:routing-profile:v1:' + key;
     let count = 0;
-    const fetch = (message = 'Installing', source = 'a') =>
-        cache.routingProfileRevision(key, source.repeat(64), 0, () => count++, message);
-    const expireWindow = async () => {
-        const data = JSON.parse(await redis.get(stored));
-        data.noticeAt -= 31;
-        await redis.set(stored, JSON.stringify(data));
-    };
+    const fetch = (device, source = 'a', files = 'c') =>
+        cache.routingProfileRevision(key, source.repeat(64), 0, () => count++, files.repeat(64), device);
     try {
         const revision = await cache.routingProfileRevision(key, 'a'.repeat(64), 0);
-        const parallel = await Promise.all(Array.from({length: 5}, () => fetch()));
+        const parallel = await Promise.all(Array.from({length: 5}, () => fetch('first-device')));
         assert.ok(parallel.every(value => value === revision));
-        assert.equal(count, 5);
-        assert.equal((await redis.get(stored)).includes('Installing'), false);
-        await expireWindow();
-        assert.equal(await fetch(), revision);
-        assert.equal(count, 5);
-        assert.equal(await fetch('Updated notice'), revision);
-        assert.equal(count, 6);
-        await expireWindow();
-        assert.equal(await fetch('Updated notice', 'b'), revision + 1);
-        assert.equal(count, 7);
-        const exclusive = () => cache.routingProfileRevision(
-            key, 'b'.repeat(64), 0, () => count++, 'Status only', false,
-        );
-        assert.equal(await exclusive(), revision + 1);
-        assert.equal(count, 8);
-        assert.equal(await exclusive(), revision + 1);
-        assert.equal(count, 8, 'a status without locations clears on the very next refresh');
+        assert.equal(count, 1);
+        assert.equal(await fetch('second-device'), revision);
+        assert.equal(count, 2);
+        assert.equal(await fetch('first-device'), revision);
+        assert.equal(count, 2);
+        assert.equal((await redis.get(stored)).includes('first-device'), false);
+        assert.equal(await fetch('first-device', 'b'), revision + 1);
+        assert.equal(count, 2, 'routing-only changes do not mean new files');
+        assert.equal(await fetch('first-device', 'e', 'd'), revision + 2);
+        assert.equal(count, 3);
+        assert.equal(await fetch('first-device', 'e', 'd'), revision + 2);
+        assert.equal(count, 3);
+        assert.equal(await fetch(undefined, 'e', 'd'), revision + 2);
+        assert.equal(await fetch(undefined, 'e', 'd'), revision + 2);
+        assert.equal(count, 4);
+        for (let i=0;i<80;i++) await fetch('device-'+i, 'e', 'd');
+        assert.ok((await redis.get(stored)).length < 3200);
     } finally {
         await redis.del(stored);
         redis.disconnect();

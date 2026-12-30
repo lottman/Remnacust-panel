@@ -101,8 +101,8 @@ export class RawCacheService {
         fingerprint: string,
         minimum: number,
         onChange?: () => void,
-        notice?: string,
-        repeatNotice = true,
+        fileVersion?: string,
+        noticeDevice?: string,
     ): Promise<number> {
         const revision = await this.profileRevision(
             key,
@@ -110,8 +110,8 @@ export class RawCacheService {
             minimum,
             false,
             onChange,
-            notice,
-            repeatNotice,
+            fileVersion,
+            noticeDevice,
         );
         if (revision === null) throw new Error('Invalid routing profile revision response');
         return revision;
@@ -123,8 +123,8 @@ export class RawCacheService {
         minimum: number,
         retiring: boolean,
         onChange?: () => void,
-        notice?: string,
-        repeatNotice = true,
+        fileVersion?: string,
+        noticeDevice?: string,
     ): Promise<number | null> {
         if (
             !/^[a-f0-9]{64}$/.test(key) ||
@@ -141,8 +141,10 @@ export class RawCacheService {
             fingerprint,
             minimum,
             retiring ? 'retire' : onChange ? 'notify' : 'active',
-            onChange && notice ? createHash('sha256').update(notice).digest('hex') : '',
-            repeatNotice ? 'repeat' : 'once',
+            onChange && fileVersion ? fileVersion : '',
+            onChange && noticeDevice
+                ? createHash('sha256').update(key).update(noticeDevice).digest('hex')
+                : 'shared',
         );
         const changed = onChange && Array.isArray(result) && result.length === 1;
         const revision = changed ? result[0] : result;

@@ -488,6 +488,7 @@ export class AxiosService implements OnModuleInit, OnModuleDestroy {
         personalToken?: string,
         geofileOrigin?: string,
         domainUuid?: string,
+        headOnly = false,
     ): Promise<{
         subscription: Buffer;
         headers: RawAxiosResponseHeaders;
@@ -502,7 +503,7 @@ export class AxiosService implements OnModuleInit, OnModuleDestroy {
             }
 
             const response = await this.axiosInstance.request<Buffer>({
-                method: 'GET',
+                method: headOnly ? 'HEAD' : 'GET',
                 signal,
                 timeout: 30_000,
                 url: basePath,

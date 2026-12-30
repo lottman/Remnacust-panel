@@ -331,7 +331,6 @@ export class RenderTemplatesService {
                               changed = true;
                           }
                         : undefined,
-                    includeLocations,
                 );
                 const status = changed && notice ? (Array.isArray(notice) ? notice : [notice]) : [];
                 const statusOnly = status.length > 0 && !includeLocations;
@@ -374,13 +373,12 @@ export class RenderTemplatesService {
         },
         retiring: boolean,
         onChange?: () => void,
-        repeatNotice = false,
     ): Promise<void> {
         if (!output.header) return;
         const routing = await stabilizeRoutingProfile(
             output.header,
             output.intervalHours,
-            (key, fingerprint, minimum) =>
+            (key, fingerprint, minimum, fileVersion) =>
                 retiring
                     ? this.rawCache.retireRoutingProfileRevision(key, fingerprint, minimum)
                     : this.rawCache.routingProfileRevision(
@@ -388,13 +386,8 @@ export class RenderTemplatesService {
                           fingerprint,
                           minimum,
                           onChange,
-                          onChange
-                              ? JSON.stringify(
-                                    params.srrContext.subscriptionSettings.customRemarks
-                                        ?.geofilesInstalling,
-                                )
-                              : undefined,
-                          !!onChange && repeatNotice,
+                          fileVersion,
+                          params.user.hostIdentityContext?.hwid ?? undefined,
                       ),
             // Use the resolved credential identity, never an unregistered request HWID.
             params.user.vlessUuid ?? '',

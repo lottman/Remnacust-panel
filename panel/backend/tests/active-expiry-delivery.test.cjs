@@ -432,24 +432,32 @@ test('automatic standard DAT sources include the status after preview without to
         f.render.geofiles = { standardSources: async () => sources };
         const sent = [];
         f.render.rawCache.retireRoutingProfileRevision = async () => null;
-        f.render.rawCache.routingProfileRevision = async (_key, _hash, minimum, onChange, message, repeat) => {
-            sent.push([message, repeat]);
+        f.render.rawCache.routingProfileRevision = async (_key, _hash, minimum, onChange, files, device) => {
+            if (onChange) {
+                assert.equal(device, 'test-device');
+                sent.push(files);
+            }
             onChange?.();
             return minimum;
         };
-        const get = async (preview) => {
+        const get = async (preview, headOnly = false) => {
             const context = f.context('XRAY_JSON');
+            context.headOnly = headOnly;
+            context.hwidHeaders = { hwid: 'test-device' };
             context.userAgent = agent;
             const result = await f.service.getSubscriptionByShortUuid(context, f.user.shortUuid, undefined, preview);
             return JSON.parse(result.body);
         };
         const preview = await get({});
+        assert.deepEqual(await get(undefined, true), preview);
+        assert.deepEqual(sent, []);
         const actual = await get();
-        assert.deepEqual(sent, [[undefined, false], [JSON.stringify(['Installing']), false]]);
+        assert.match(sent[0], /^[a-f0-9]{64}$/);
         assert.deepEqual(actual.map(x => x.remarks), ['Installing']);
         f.settings.customRemarks.geofilesInstalling.push('{{FREE_HOST}}');
         const marked = await get();
-        assert.equal(sent.at(-1)[1], true);
+        assert.equal(sent.length, 2);
+        assert.equal(sent[1], sent[0]);
         assert.equal(actual[0].remarks, 'Installing');
         assert.deepEqual(marked.slice(1), preview);
         sources = undefined;

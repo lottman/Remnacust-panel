@@ -2708,7 +2708,7 @@
     "remarks-remove-line": "删除消息行 {{number}}",
     "remarks-status-title": "订阅状态消息",
     "geofile-notice-label": "地理文件安装状态",
-    "geofile-notice-description": "未添加“可用主机”标记时，DAT 版本或消息变更后只显示已配置的行。下载完成后，在 Happ 或 INCY 中刷新订阅即可立即恢复节点列表。添加标记后，节点会显示在标记位置，状态会在 30 秒后的首次刷新时消失。留空可关闭状态。",
+    "geofile-notice-description": "Happ 和 INCY 每个新 DAT 版本只显示一次状态。下载完成后刷新订阅即可移除状态，面板不会主动刷新。未添加“可用主机”标记时只显示已配置的行。留空可关闭状态。",
     "remarks-host-help": "在消息旁选择主机即可点击连接。无权访问该主机的订阅者只能看到文字。",
     "remarks-host-select": "第 {{number}} 行的主机",
     "remarks-host-placeholder": "未绑定主机",

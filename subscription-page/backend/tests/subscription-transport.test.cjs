@@ -92,7 +92,7 @@ test('real HTTP transport reuses connections, proxies device formats and refuses
     });
     await new Promise((resolve) => target.listen(0, '127.0.0.1', resolve));
     const upstream = http.createServer((req, res) => {
-        requests.push({ url: req.url, headers: req.headers });
+        requests.push({ url: req.url, headers: req.headers, method: req.method });
         if (req.url.includes('redirect')) {
             res.writeHead(302, { location: `http://127.0.0.1:${target.address().port}/secret` });
             return res.end();
@@ -176,6 +176,13 @@ test('real HTTP transport reuses connections, proxies device formats and refuses
             requests.at(-1).headers.host.startsWith('127.0.0.1:'),
             'CDN authority must not change the actual upstream',
         );
+        assert.equal(requests.at(-1).method, 'GET');
+        const head = await service.getSubscription(
+            '192.0.2.1', 'fixture123', supplied, false, undefined, undefined,
+            undefined, 'https://cdn.example.test', undefined, true,
+        );
+        assert.equal(requests.at(-1).method, 'HEAD');
+        assert.equal(head.subscription.length, 0);
         await assert.rejects(
             service.getSubscription('192.0.2.1', 'redirect', {}),
             /UPSTREAM_SUBSCRIPTION_UNAVAILABLE/,

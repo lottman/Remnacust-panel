@@ -11,7 +11,9 @@ function downloadStem(title: string): string {
             return 'Subscription';
         }
     }
-    const clean = value.normalize('NFC').replace(/\{\{[^{}]*\}\}/g, '')
+    const clean = value
+        .normalize('NFC')
+        .replace(/\{\{[^{}]*\}\}/g, '')
         .replace(/[^\p{L}\p{M}\p{N}\p{So}_-]+/gu, '-')
         .replace(/^[-_]+|[-_]+$/g, '');
     let stem = '';
@@ -25,22 +27,36 @@ function downloadStem(title: string): string {
 
 function nameClientFiles(profile: Record<string, unknown>, title: string, prefix: string) {
     const stem = downloadStem(title);
-    for (const [field, kind] of [['Geoipurl', 'geoip'], ['Geositeurl', 'geosite']]) {
+    for (const [field, kind] of [
+        ['Geoipurl', 'geoip'],
+        ['Geositeurl', 'geosite'],
+    ]) {
         const raw = profile[field];
         if (typeof raw !== 'string' || !raw.startsWith('https://')) continue;
         const url = new URL(raw);
-        if (!/\/geofiles\/[a-f0-9]{34}\/(?:latest|[a-f0-9]{64}|bundles\/[A-Za-z0-9_-]{1,2732}\/bundle-[a-f0-9]{64})\.dat$/.test(url.pathname))
+        if (
+            !/\/geofiles\/[a-f0-9]{34}\/(?:latest|[a-f0-9]{64}|bundles\/[A-Za-z0-9_-]{1,2732}\/bundle-[a-f0-9]{64})\.dat$/.test(
+                url.pathname,
+            )
+        )
             continue;
         url.pathname += '/' + stem + '-' + kind + '.dat';
         profile[field] = url.href;
     }
-    return Buffer.byteLength(prefix + Buffer.from(JSON.stringify(profile)).toString('base64')) <= 3000;
+    return (
+        Buffer.byteLength(prefix + Buffer.from(JSON.stringify(profile)).toString('base64')) <= 3000
+    );
 }
 
 export async function stabilizeRoutingProfile(
     header: string,
     intervalHours: number | undefined,
-    revision: (key: string, fingerprint: string, minimum: number) => Promise<number | null>,
+    revision: (
+        key: string,
+        fingerprint: string,
+        minimum: number,
+        fileVersion: string,
+    ) => Promise<number | null>,
     credentialScope = '',
     sourceRevision?: string,
     downloadTitle?: string,
@@ -57,6 +73,9 @@ export async function stabilizeRoutingProfile(
         typeof profile.Name !== 'string'
     )
         throw new Error('Invalid generated routing revision');
+    const fileVersion = createHash('sha256')
+        .update(JSON.stringify([profile.Geoipurl, profile.Geositeurl, sourceRevision]))
+        .digest('hex');
     if (downloadTitle) {
         const named = { ...profile, LastUpdated: '999999999999' };
         if (nameClientFiles(named, downloadTitle, match[1] + '://routing/onadd/'))
@@ -70,7 +89,7 @@ export async function stabilizeRoutingProfile(
     const fingerprint = digest(
         JSON.stringify({ profile, intervalHours, ...(sourceRevision ? { sourceRevision } : {}) }),
     );
-    const value = await revision(key, fingerprint, minimum);
+    const value = await revision(key, fingerprint, minimum, fileVersion);
     if (value === null) return undefined;
     if (!Number.isSafeInteger(value) || value < 0 || value >= 1e12)
         throw new Error('Invalid stored routing revision');

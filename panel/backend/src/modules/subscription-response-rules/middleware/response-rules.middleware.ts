@@ -11,7 +11,10 @@ import { HttpExceptionWithErrorCodeType } from '@common/exception/http-execeptio
 import { runSubscriptionWork } from '@common/middlewares/subscription-budget.middleware';
 import { configuredRegex } from '@common/utils/bounded-regex';
 import { extractHwidHeaders } from '@common/utils/extract-hwid-headers/extract-hwid-headers.util';
-import { relayGeofileContext, SUBSCRIPTION_DOMAIN_HEADER } from '@common/utils/geofile-relay-origin';
+import {
+    relayGeofileContext,
+    SUBSCRIPTION_DOMAIN_HEADER,
+} from '@common/utils/geofile-relay-origin';
 import { withGeofileOrigin, currentGeofileOrigin } from '@common/utils/geofile-request-context';
 import { publicGeofileOrigin } from '@common/utils/public-geofile-origin';
 import { truncateHeader } from '@common/utils/truncate-header.util';
@@ -57,11 +60,19 @@ export class ResponseRulesMiddleware implements NestMiddleware {
                     },
                 );
                 if (req.headers[SUBSCRIPTION_DOMAIN_HEADER] !== undefined && !relayed?.domainUuid)
-                    throw new HttpExceptionWithErrorCodeType(ERRORS.FORBIDDEN.message, ERRORS.FORBIDDEN.code, ERRORS.FORBIDDEN.httpCode);
+                    throw new HttpExceptionWithErrorCodeType(
+                        ERRORS.FORBIDDEN.message,
+                        ERRORS.FORBIDDEN.code,
+                        ERRORS.FORBIDDEN.httpCode,
+                    );
                 const candidate = relayed?.origin ?? publicGeofileOrigin(req.headers.host);
-                const origin = currentGeofileOrigin() ?? (relayed?.domainUuid && this.domains
-                    ? await this.domains.gatewayBase(relayed.domainUuid)
-                    : this.domains ? await this.domains.resolveOrigin(candidate) : candidate);
+                const origin =
+                    currentGeofileOrigin() ??
+                    (relayed?.domainUuid && this.domains
+                        ? await this.domains.gatewayBase(relayed.domainUuid)
+                        : this.domains
+                          ? await this.domains.resolveOrigin(candidate)
+                          : candidate);
                 return withGeofileOrigin(origin, () => this.applyRules(req, res, next));
             });
         } catch (error) {
@@ -117,6 +128,7 @@ export class ResponseRulesMiddleware implements NestMiddleware {
             }
 
             const ssrContext: ISRRContext = {
+                headOnly: req.method === 'HEAD',
                 userAgent,
                 hwidHeaders: extractHwidHeaders(req),
                 isExtendedClient: await this.resolveExtendedClients(

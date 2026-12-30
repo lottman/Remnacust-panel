@@ -477,6 +477,7 @@ export class SubscriptionService {
                 user: renderUser,
                 showGeofileStatus: !!(
                     !preview &&
+                    !srrContext.headOnly &&
                     !subscriptionEnded &&
                     availableHosts.length &&
                     subscriptionSettings.isShowCustomRemarks &&

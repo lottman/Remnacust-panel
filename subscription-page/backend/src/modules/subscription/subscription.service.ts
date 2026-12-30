@@ -42,6 +42,7 @@ export class SubscriptionService {
                 currentSubscriptionDomain()?.requestHeaderName
                     ? currentSubscriptionDomain()?.uuid
                     : undefined,
+                req.method === 'HEAD',
             );
 
             if (!subscriptionDataResponse) {

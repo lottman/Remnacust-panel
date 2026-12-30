@@ -103,6 +103,28 @@ for (const language of ['ru', 'en', 'fa', 'zh']) {
     });
 }
 
+const guards = loadComponent('../../../../shared/ui/forms/custom-remarks/remarks-leave-guard.tsx', {});
+
+test('a pending remarks draft intercepts tab changes until confirmed and stops after save', async () => {
+    let controls;
+    function Probe() {
+        controls = guards.useRemarksLeaveGuard();
+        return null;
+    }
+    render(element(Probe), await translations('en'));
+    let transitions = 0;
+    let pending;
+    const leave = () => transitions++;
+    controls.guard.current = (next) => { pending = next; };
+    controls.requestLeave(leave);
+    assert.equal(transitions, 0);
+    pending();
+    assert.equal(transitions, 1);
+    controls.guard.current = null;
+    controls.requestLeave(leave);
+    assert.equal(transitions, 2);
+});
+
 async function tabListHandler() {
     let rootProps;
     let listProps;
@@ -118,6 +140,7 @@ async function tabListHandler() {
     Tabs.Panel = ({ children }) => element('div', null, children);
     const { SubscriptionSettingsTabsWidget } = loadComponent('subscription-tabs.widget.tsx', {
         '@mantine/core': { ...require('@mantine/core'), Tabs },
+        '@shared/ui/forms/custom-remarks/remarks-leave-guard': guards,
         'react-layout-masonry': { __esModule: true, default: container },
         './cards/subscription-additional-options.widget': { SubscriptionAdditionalOptionsWidget: () => null },
         './cards/subscription-hwid-settings.widget': { SubscriptionHwidSettingsWidget: () => null },

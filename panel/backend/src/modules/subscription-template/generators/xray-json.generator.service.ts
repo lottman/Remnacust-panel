@@ -406,6 +406,7 @@ export class XrayJsonGeneratorService {
         positions: ReadonlyMap<string, number>,
         rows: Array<{ hostUuid?: string; notice: ResolvedProxyConfig } | null>,
         extended: boolean,
+        includeLocations: boolean,
     ): string {
         if (!body || !rows.some(Boolean)) return body;
         const profiles = JSON.parse(body) as Array<XrayJsonConfig & { xray?: string }>;
@@ -413,7 +414,7 @@ export class XrayJsonGeneratorService {
         const before: string[] = [];
         const after: string[] = [];
         let target = before;
-        let bytes = Buffer.byteLength(body);
+        let bytes = includeLocations ? Buffer.byteLength(body) : 1;
         for (const row of rows) {
             if (!row) {
                 target = after;
@@ -439,6 +440,9 @@ export class XrayJsonGeneratorService {
             bytes += Buffer.byteLength(value) + 1;
             if (bytes > MAX_SUBSCRIPTION_BYTES) break;
             target.push(value);
+        }
+        if (!includeLocations) {
+            return before.length ? '[' + before.join(',') + ']' : body;
         }
         return '[' + [...before, body.trim().slice(1, -1), ...after].join(',') + ']';
     }

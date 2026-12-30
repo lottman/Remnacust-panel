@@ -269,6 +269,13 @@ test('DAT notice survives preview, duplicate fetches and edits without changing 
         await expireWindow();
         assert.equal(await fetch('Updated notice', 'b'), revision + 1);
         assert.equal(count, 7);
+        const exclusive = () => cache.routingProfileRevision(
+            key, 'b'.repeat(64), 0, () => count++, 'Status only', false,
+        );
+        assert.equal(await exclusive(), revision + 1);
+        assert.equal(count, 8);
+        assert.equal(await exclusive(), revision + 1);
+        assert.equal(count, 8, 'a status without locations clears on the very next refresh');
     } finally {
         await redis.del(stored);
         redis.disconnect();

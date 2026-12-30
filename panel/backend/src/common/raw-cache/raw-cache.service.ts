@@ -102,6 +102,7 @@ export class RawCacheService {
         minimum: number,
         onChange?: () => void,
         notice?: string,
+        repeatNotice = true,
     ): Promise<number> {
         const revision = await this.profileRevision(
             key,
@@ -110,6 +111,7 @@ export class RawCacheService {
             false,
             onChange,
             notice,
+            repeatNotice,
         );
         if (revision === null) throw new Error('Invalid routing profile revision response');
         return revision;
@@ -122,6 +124,7 @@ export class RawCacheService {
         retiring: boolean,
         onChange?: () => void,
         notice?: string,
+        repeatNotice = true,
     ): Promise<number | null> {
         if (
             !/^[a-f0-9]{64}$/.test(key) ||
@@ -139,6 +142,7 @@ export class RawCacheService {
             minimum,
             retiring ? 'retire' : onChange ? 'notify' : 'active',
             onChange && notice ? createHash('sha256').update(notice).digest('hex') : '',
+            repeatNotice ? 'repeat' : 'once',
         );
         const changed = onChange && Array.isArray(result) && result.length === 1;
         const revision = changed ? result[0] : result;

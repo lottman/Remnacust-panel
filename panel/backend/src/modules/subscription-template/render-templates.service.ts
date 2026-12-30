@@ -315,6 +315,10 @@ export class RenderTemplatesService {
                         ? Math.ceil(standards.intervalSeconds / 3600)
                         : 0;
                 }
+                const settings = srrContext.subscriptionSettings;
+                const notice = settings.customRemarks?.geofilesInstalling;
+                const includeLocations =
+                    Array.isArray(notice) && notice.some((line) => line.trim() === '{{FREE_HOST}}');
                 let changed = false;
                 await this.applyGeofileRouting(
                     params,
@@ -327,15 +331,14 @@ export class RenderTemplatesService {
                               changed = true;
                           }
                         : undefined,
+                    includeLocations,
                 );
-                const settings = srrContext.subscriptionSettings;
-                const notice =
-                    changed && client ? settings.customRemarks?.geofilesInstalling : undefined;
-                const status = Array.isArray(notice) ? notice : notice ? [notice] : [];
+                const status = changed && notice ? (Array.isArray(notice) ? notice : [notice]) : [];
+                const statusOnly = status.length > 0 && !includeLocations;
                 if (client && (status.length || params.trafficStatus?.length)) {
                     const rows = this.resolveProxyConfigService.statusRows(
                         status,
-                        params.trafficStatus ?? [],
+                        statusOnly ? [] : (params.trafficStatus ?? []),
                         user,
                         settings,
                         hosts,
@@ -345,6 +348,7 @@ export class RenderTemplatesService {
                         positions,
                         rows,
                         srrContext.isExtendedClient,
+                        !statusOnly,
                     );
                 }
                 return {
@@ -370,6 +374,7 @@ export class RenderTemplatesService {
         },
         retiring: boolean,
         onChange?: () => void,
+        repeatNotice = false,
     ): Promise<void> {
         if (!output.header) return;
         const routing = await stabilizeRoutingProfile(
@@ -389,6 +394,7 @@ export class RenderTemplatesService {
                                         ?.geofilesInstalling,
                                 )
                               : undefined,
+                          !!onChange && repeatNotice,
                       ),
             // Use the resolved credential identity, never an unregistered request HWID.
             params.user.vlessUuid ?? '',

@@ -300,7 +300,7 @@ test('registration and explicit response denials bypass active-rule selection an
     }
 });
 
-test('new DAT notice keeps locations, respects other announcements and skips preview and repeat delivery', async () => {
+test('new DAT notice only includes requested locations, respects other announcements and skips preview and repeat delivery', async () => {
     for (const agent of ['Happ/4.3.0', 'INCY/6.3.0']) {
         const f = fixture({ rules: null, hosts: [host(1)] });
         const notice = 'Устанавливаются геофайлы';
@@ -329,10 +329,16 @@ test('new DAT notice keeps locations, respects other announcements and skips pre
             return JSON.parse(response.body);
         };
         const first = await get();
-        assert.deepEqual(first.map(x => x.remarks), [notice, 'Host 1']);
+        assert.deepEqual(first.map(x => x.remarks), [notice]);
         assert.equal(first[0].outbounds[0].protocol, 'shadowsocks');
         assert.equal(first[0].xray, 'custom');
-        assert.deepEqual((await get({ Announce: 'Important' })).map(x => x.remarks), [notice, 'Host 1']);
+        assert.deepEqual((await get({ Announce: 'Important' })).map(x => x.remarks), [notice]);
+        f.settings.customRemarks.geofilesInstalling = ['Only', hostRow(11, 'Alias')];
+        const only = await get();
+        assert.deepEqual(only.map(x => x.remarks), ['Only', 'Alias']);
+        assert.deepEqual(only[1], { ...(await get({}, {}))[0], remarks: 'Alias' });
+        f.settings.customRemarks.geofilesInstalling = ['Only', '{{FREE_HOST}}'];
+        assert.deepEqual((await get()).map(x => x.remarks), ['Only', 'Host 1']);
         assert.deepEqual((await get({}, {})).map(x => x.remarks), ['Host 1']);
         f.settings.customRemarks.geofilesInstalling = [
             'Start', '{{FREE_HOST}}', hostRow(11, 'Loading {{USERNAME}}'), hostRow(12, 'Missing'),
@@ -426,8 +432,8 @@ test('automatic standard DAT sources include the status after preview without to
         f.render.geofiles = { standardSources: async () => sources };
         const sent = [];
         f.render.rawCache.retireRoutingProfileRevision = async () => null;
-        f.render.rawCache.routingProfileRevision = async (_key, _hash, minimum, onChange, message) => {
-            sent.push(message);
+        f.render.rawCache.routingProfileRevision = async (_key, _hash, minimum, onChange, message, repeat) => {
+            sent.push([message, repeat]);
             onChange?.();
             return minimum;
         };
@@ -439,9 +445,13 @@ test('automatic standard DAT sources include the status after preview without to
         };
         const preview = await get({});
         const actual = await get();
-        assert.deepEqual(sent, [undefined, JSON.stringify(['Installing'])]);
+        assert.deepEqual(sent, [[undefined, false], [JSON.stringify(['Installing']), false]]);
+        assert.deepEqual(actual.map(x => x.remarks), ['Installing']);
+        f.settings.customRemarks.geofilesInstalling.push('{{FREE_HOST}}');
+        const marked = await get();
+        assert.equal(sent.at(-1)[1], true);
         assert.equal(actual[0].remarks, 'Installing');
-        assert.deepEqual(actual.slice(1), preview);
+        assert.deepEqual(marked.slice(1), preview);
         sources = undefined;
         assert.deepEqual(await get(), preview);
     }

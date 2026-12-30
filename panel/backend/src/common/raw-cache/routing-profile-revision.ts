@@ -19,7 +19,7 @@ local now=tonumber(redis.call('TIME')[1])
 local revision=same and old.revision or math.max(now,tonumber(ARGV[2]),old and old.revision+1 or 0)
 if same and old.notice==ARGV[4] and type(old.noticeAt)=='number' and old.noticeAt<=now then
  redis.call('EXPIRE',KEYS[1],7776000)
- if now-old.noticeAt<30 then return {revision} end
+ if ARGV[5]=='repeat' and now-old.noticeAt<30 then return {revision} end
  return revision
 end
 local data={fingerprint=ARGV[1],revision=revision,retired=retiring}

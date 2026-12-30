@@ -9,7 +9,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(13rem, 29%);
     gap: var(--mantine-spacing-sm);
-    align-items: start;
+    align-items: center;
     min-width: 0;
 }
 

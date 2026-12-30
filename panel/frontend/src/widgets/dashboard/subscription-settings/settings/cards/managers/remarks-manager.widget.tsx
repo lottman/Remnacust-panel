@@ -204,7 +204,7 @@ export const RemarksManager = ({
                             updateLocalRemark(index, writeHostRow(text, row.hostUuid))
                         return (
                             <Group
-                                align="flex-start"
+                                align="center"
                                 gap="sm"
                                 key={index}
                                 className={classes.activeRow}
@@ -336,6 +336,12 @@ export const RemarksManager = ({
                                                 updateLocalRemark(index, writeHostRow(row.text, id))
                                             }
                                             nothingFoundMessage={uiText('remarks-host-empty')}
+                                            inputWrapperOrder={[
+                                                'label',
+                                                'input',
+                                                'description',
+                                                'error'
+                                            ]}
                                             description={
                                                 row.hostUuid && textOnly
                                                     ? uiText('remarks-host-denied')

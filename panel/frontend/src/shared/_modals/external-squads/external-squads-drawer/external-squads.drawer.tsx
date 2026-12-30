@@ -34,6 +34,7 @@ import {
 } from '@shared/api/hooks'
 import { OPEN_ENTITY } from '@shared/constants'
 import { CopyEntityLinkButton } from '@shared/ui'
+import { useRemarksLeaveGuard } from '@shared/ui/forms/custom-remarks/remarks-leave-guard'
 import { LoaderModalShared } from '@shared/ui/loader-modal'
 import { formatInt } from '@shared/utils/misc'
 
@@ -68,10 +69,11 @@ export const ExternalSquadsDrawer = NiceModal.create((props: IProps) => {
     const { uuid } = props
 
     const modal = useModal()
-    const { modalProps } = useNiceMantineModal({ modal })
 
     const { t } = useTranslation()
+    const { guard, requestLeave } = useRemarksLeaveGuard()
 
+    const { modalProps } = useNiceMantineModal({ modal, beforeHide: requestLeave })
     const [activeTab, setActiveTab] = useState<TabType>('templates')
 
     const { isLoading: isTemplatesLoading } = useGetSubscriptionTemplates()
@@ -163,7 +165,9 @@ export const ExternalSquadsDrawer = NiceModal.create((props: IProps) => {
                     keepMountedMode="display-none"
                     onChange={(value) => {
                         if (value) {
-                            setActiveTab(value as TabType)
+                            if (activeTab === TAB_TYPE.customRemarks && value !== activeTab)
+                                requestLeave(() => setActiveTab(value as TabType))
+                            else setActiveTab(value as TabType)
                         }
                     }}
                     value={activeTab}
@@ -310,6 +314,7 @@ export const ExternalSquadsDrawer = NiceModal.create((props: IProps) => {
                             {(styles) => (
                                 <Stack gap="lg" style={styles}>
                                     <ExternalSquadsCustomRemarksTabWidget
+                                        guard={guard}
                                         externalSquad={externalSquad}
                                     />
                                 </Stack>

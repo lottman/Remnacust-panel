@@ -411,3 +411,38 @@ test('Happ and INCY traffic rows copy an available profile only, keeping ordinar
         assert.equal(Buffer.from(response.headers.announce.slice(7),'base64').toString(),'Alternate');
     }
 });
+
+test('automatic standard DAT sources include the status after preview without touching location data', async () => {
+    for (const agent of ['Happ/4.3.0', 'INCY/6.3.0']) {
+        const f = fixture({ rules: null, hosts: [host(1)] });
+        f.settings.customRemarks.geofilesInstalling = ['Installing'];
+        f.settings.geofilesSystemEnabled = true;
+        f.settings.serveJsonAtBaseSubscription = true;
+        let sources = {
+            geoip: { url: 'https://test.example/ip.dat' },
+            geosite: { url: 'https://test.example/site.dat' },
+            intervalSeconds: 86400,
+        };
+        f.render.geofiles = { standardSources: async () => sources };
+        const sent = [];
+        f.render.rawCache.retireRoutingProfileRevision = async () => null;
+        f.render.rawCache.routingProfileRevision = async (_key, _hash, minimum, onChange, message) => {
+            sent.push(message);
+            onChange?.();
+            return minimum;
+        };
+        const get = async (preview) => {
+            const context = f.context('XRAY_JSON');
+            context.userAgent = agent;
+            const result = await f.service.getSubscriptionByShortUuid(context, f.user.shortUuid, undefined, preview);
+            return JSON.parse(result.body);
+        };
+        const preview = await get({});
+        const actual = await get();
+        assert.deepEqual(sent, [undefined, JSON.stringify(['Installing'])]);
+        assert.equal(actual[0].remarks, 'Installing');
+        assert.deepEqual(actual.slice(1), preview);
+        sources = undefined;
+        assert.deepEqual(await get(), preview);
+    }
+});

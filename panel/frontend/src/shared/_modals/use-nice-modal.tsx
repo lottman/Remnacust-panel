@@ -56,6 +56,7 @@ interface IProps {
     modal: NiceModalHandler
     drawer?: boolean
     onClose?: () => void
+    beforeHide?: (hide: () => void) => void
 }
 
 export function useNiceMantineModal(props: IProps) {
@@ -90,7 +91,11 @@ export function useNiceMantineModal(props: IProps) {
         }
     }, [])
 
-    const stackHide = useEffectEvent(() => hide())
+    const requestHide = () => {
+        if (props.beforeHide) props.beforeHide(hide)
+        else hide()
+    }
+    const stackHide = useEffectEvent(requestHide)
 
     useEffect(() => {
         if (modal.visible) {
@@ -118,7 +123,7 @@ export function useNiceMantineModal(props: IProps) {
         opened: entered && modal.visible,
         closeOnEscape: false,
         'data-nice-modal': modal.id,
-        onClose: hide,
+        onClose: props.beforeHide ? requestHide : hide,
         onExitTransitionEnd: finishClose
     }
 

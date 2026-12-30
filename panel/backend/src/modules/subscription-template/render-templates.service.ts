@@ -322,7 +322,7 @@ export class RenderTemplatesService {
                     configuredHeaders,
                     output,
                     !!retiring && !standards,
-                    params.showGeofileStatus
+                    params.showGeofileStatus && (!output.inline || (!!retiring && !!standards))
                         ? () => {
                               changed = true;
                           }
@@ -382,7 +382,13 @@ export class RenderTemplatesService {
                           key,
                           fingerprint,
                           minimum,
-                          output.inline ? undefined : onChange,
+                          onChange,
+                          onChange
+                              ? JSON.stringify(
+                                    params.srrContext.subscriptionSettings.customRemarks
+                                        ?.geofilesInstalling,
+                                )
+                              : undefined,
                       ),
             // Use the resolved credential identity, never an unregistered request HWID.
             params.user.vlessUuid ?? '',

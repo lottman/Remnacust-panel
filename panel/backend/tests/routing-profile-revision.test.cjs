@@ -238,3 +238,39 @@ test(
         }
     },
 );
+
+test('DAT notice survives preview, duplicate fetches and edits without changing the routing revision',
+    { skip: !process.env.NODE_INCIDENT_TEST_REDIS_URL }, async () => {
+    const url = process.env.NODE_INCIDENT_TEST_REDIS_URL;
+    assert.equal(new URL(url).hostname, '127.0.0.1');
+    const redis = new Redis(url, {maxRetriesPerRequest:0,retryStrategy:()=>null,connectTimeout:3000});
+    const cache = new RawCacheService(redis, {});
+    const key = randomBytes(32).toString('hex');
+    const stored = 'remnacust:routing-profile:v1:' + key;
+    let count = 0;
+    const fetch = (message = 'Installing', source = 'a') =>
+        cache.routingProfileRevision(key, source.repeat(64), 0, () => count++, message);
+    const expireWindow = async () => {
+        const data = JSON.parse(await redis.get(stored));
+        data.noticeAt -= 31;
+        await redis.set(stored, JSON.stringify(data));
+    };
+    try {
+        const revision = await cache.routingProfileRevision(key, 'a'.repeat(64), 0);
+        const parallel = await Promise.all(Array.from({length: 5}, () => fetch()));
+        assert.ok(parallel.every(value => value === revision));
+        assert.equal(count, 5);
+        assert.equal((await redis.get(stored)).includes('Installing'), false);
+        await expireWindow();
+        assert.equal(await fetch(), revision);
+        assert.equal(count, 5);
+        assert.equal(await fetch('Updated notice'), revision);
+        assert.equal(count, 6);
+        await expireWindow();
+        assert.equal(await fetch('Updated notice', 'b'), revision + 1);
+        assert.equal(count, 7);
+    } finally {
+        await redis.del(stored);
+        redis.disconnect();
+    }
+});

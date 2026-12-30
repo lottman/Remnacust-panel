@@ -2708,7 +2708,7 @@
     "remarks-remove-line": "删除消息行 {{number}}",
     "remarks-status-title": "订阅状态消息",
     "geofile-notice-label": "地理文件安装状态",
-    "geofile-notice-description": "Happ 和 INCY 首次收到新版 DAT 时会在节点列表中显示这些行。下次刷新同一版本时，这些行会消失。留空即可静默安装。",
+    "geofile-notice-description": "Happ 和 INCY 收到新版 DAT 或消息变更时，会在节点旁显示状态。30 秒内重复请求也会收到状态，之后的首次刷新会移除状态。 留空即可静默安装。",
     "remarks-host-help": "在消息旁选择主机即可点击连接。无权访问该主机的订阅者只能看到文字。",
     "remarks-host-select": "第 {{number}} 行的主机",
     "remarks-host-placeholder": "未绑定主机",

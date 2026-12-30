@@ -38,9 +38,11 @@ import {
     type CustomRemarks,
     type remarkFields
 } from './remarks-editor.utils'
+import { RemarksLeaveGuard, type RemarksGuardRef } from './remarks-leave-guard'
 import { useRemarksDraft } from './use-remarks-draft'
 
 interface Props {
+    guard?: RemarksGuardRef
     value: CustomRemarks | null
     inherited?: CustomRemarks
     external?: boolean
@@ -50,6 +52,7 @@ interface Props {
 }
 
 export function CustomRemarksEditor({
+    guard,
     value,
     inherited,
     external = false,
@@ -164,6 +167,7 @@ export function CustomRemarksEditor({
                 void save()
             }}
         >
+            {dirty && <RemarksLeaveGuard guard={guard} reset={reset} />}
             <Stack gap="lg">
                 <SettingsCardShared.Container>
                     <SettingsCardShared.Header

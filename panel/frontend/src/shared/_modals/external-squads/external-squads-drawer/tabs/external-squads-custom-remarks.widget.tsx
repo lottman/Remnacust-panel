@@ -3,14 +3,16 @@ import { GetExternalSquadByUuidCommand } from '@remnawave/backend-contract'
 import { queryClient } from '@shared/api'
 import { QueryKeys, useGetSubscriptionSettings, useUpdateExternalSquad } from '@shared/api/hooks'
 import { CustomRemarksEditor } from '@shared/ui/forms/custom-remarks/custom-remarks-editor'
+import type { RemarksGuardRef } from '@shared/ui/forms/custom-remarks/remarks-leave-guard'
 import { LoadingScreen } from '@shared/ui/loading-screen'
 import { PageQueryError } from '@shared/ui/page-query-error'
 
 interface IProps {
+    guard: RemarksGuardRef
     externalSquad: GetExternalSquadByUuidCommand.Response['response']
 }
 
-export const ExternalSquadsCustomRemarksTabWidget = ({ externalSquad }: IProps) => {
+export const ExternalSquadsCustomRemarksTabWidget = ({ externalSquad, guard }: IProps) => {
     const settings = useGetSubscriptionSettings()
     const update = useUpdateExternalSquad()
     if (!externalSquad.customRemarks && !settings.data) {
@@ -19,6 +21,7 @@ export const ExternalSquadsCustomRemarksTabWidget = ({ externalSquad }: IProps) 
     }
     return (
         <CustomRemarksEditor
+            guard={guard}
             key={externalSquad.uuid}
             external
             value={externalSquad.customRemarks}

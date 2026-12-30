@@ -6,6 +6,8 @@ import { PiInfo } from 'react-icons/pi'
 import { TbListLetters, TbPrescription, TbWorld } from 'react-icons/tb'
 import Masonry from 'react-layout-masonry'
 
+import { useRemarksLeaveGuard } from '@shared/ui/forms/custom-remarks/remarks-leave-guard'
+
 import { SubscriptionAdditionalOptionsWidget } from './cards/subscription-additional-options.widget'
 import { SubscriptionHwidSettingsWidget } from './cards/subscription-hwid-settings.widget'
 import { SubscriptionResponseHeadersCardWidget } from './cards/subscription-response-headers-card.widget'
@@ -27,6 +29,7 @@ type TabKey = keyof typeof TABS
 
 export const SubscriptionSettingsTabsWidget = ({ subscriptionSettings }: SubscriptionTabsProps) => {
     const { t } = useTranslation()
+    const { guard, requestLeave } = useRemarksLeaveGuard()
 
     const [activeTab, setActiveTab] = useState<TabKey>(TABS.general)
 
@@ -36,7 +39,9 @@ export const SubscriptionSettingsTabsWidget = ({ subscriptionSettings }: Subscri
             keepMountedMode="display-none"
             onChange={(value) => {
                 if (value) {
-                    setActiveTab(value as TabKey)
+                    if (activeTab === TABS.remarks && value !== activeTab)
+                        requestLeave(() => setActiveTab(value as TabKey))
+                    else setActiveTab(value as TabKey)
                 }
             }}
             value={activeTab}
@@ -93,7 +98,10 @@ export const SubscriptionSettingsTabsWidget = ({ subscriptionSettings }: Subscri
             </Tabs.Panel>
 
             <Tabs.Panel pt="xl" value={TABS.remarks}>
-                <SubscriptionUserRemarksCardWidget subscriptionSettings={subscriptionSettings} />
+                <SubscriptionUserRemarksCardWidget
+                    guard={guard}
+                    subscriptionSettings={subscriptionSettings}
+                />
             </Tabs.Panel>
 
             <Tabs.Panel pt="xl" value={TABS.additionalResponseHeaders}>

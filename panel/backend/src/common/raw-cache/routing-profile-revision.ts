@@ -9,13 +9,25 @@ if raw then
 end
 local retiring=ARGV[3]=='retire'
 if retiring and (not old or (old.fingerprint==ARGV[1] and not old.retired)) then return -1 end
-if old and old.fingerprint==ARGV[1] and (retiring or not old.retired) then
+local same=old and old.fingerprint==ARGV[1] and (retiring or not old.retired)
+local notice=ARGV[3]=='notify' and ARGV[4] and #ARGV[4]==64
+if same and not notice then
  redis.call('EXPIRE',KEYS[1],7776000)
  return old.revision
 end
 local now=tonumber(redis.call('TIME')[1])
-local revision=math.max(now,tonumber(ARGV[2]),old and old.revision+1 or 0)
-redis.call('SET',KEYS[1],cjson.encode({fingerprint=ARGV[1],revision=revision,retired=retiring}),'EX',7776000)
+local revision=same and old.revision or math.max(now,tonumber(ARGV[2]),old and old.revision+1 or 0)
+if same and old.notice==ARGV[4] and type(old.noticeAt)=='number' and old.noticeAt<=now then
+ redis.call('EXPIRE',KEYS[1],7776000)
+ if now-old.noticeAt<30 then return {revision} end
+ return revision
+end
+local data={fingerprint=ARGV[1],revision=revision,retired=retiring}
+if notice then
+ data.notice=ARGV[4]
+ data.noticeAt=now
+end
+redis.call('SET',KEYS[1],cjson.encode(data),'EX',7776000)
 if ARGV[3]=='notify' then return {revision} end
 return revision
 `;

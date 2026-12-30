@@ -182,6 +182,7 @@ export function ActiveExpiryRules({
                                 <NumberInput
                                     label={uiText('remarks-window')}
                                     description={uiText('remarks-window-help')}
+                                    inputWrapperOrder={['label', 'input', 'description', 'error']}
                                     min={1}
                                     max={3650}
                                     allowDecimal={false}

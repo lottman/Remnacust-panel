@@ -251,6 +251,13 @@ for (const suffix of ['actions', 'selection-state', 'unlimited']) {
         `limits/${suffix}: missing response`
     )
 }
+const usage = api.endpoints.find((entry) => entry.id === 'get:/api/limits/user-usage')
+assert.equal(usage['x-remnacust-scope'], 'limits:user-usage')
+assert.equal(usage['x-remnacust-kind'], 'read')
+assert.ok(usage.parameters.some((p) => p.name === 'userId' && p.required))
+const snapshot = usage.responses['200'].content['application/json'].schema.properties.response
+assert.ok(snapshot.properties.account.properties.exhausted)
+assert.ok(snapshot.properties.limits.items.properties.hostUuids)
 const listUsers = api.endpoints.find((entry) => entry.id === 'get:/api/limits/users')
 assert.deepEqual(
     listUsers.parameters.find(({ name }) => name === 'pageSize').schema.enum,

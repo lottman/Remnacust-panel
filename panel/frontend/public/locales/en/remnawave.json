@@ -3657,6 +3657,7 @@
     "frozen-user-status": "Frozen"
   },
   "limitsUnlimited": {
+    "usagePermission": "Read subscriber traffic and quotas by plan, host and tag",
     "grant": "Grant unlimited quota",
     "revoke": "Restore regular quota",
     "active": "Unlimited quota granted",

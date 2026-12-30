@@ -61,3 +61,10 @@ test('the CDN credential permission has a localized label and is absent from bot
     assert.ok(!USER_MANAGEMENT_SCOPES.includes('subscription-domains:credentials'));
     assert.ok(!SUBSCRIPTION_PAGE_SCOPES.includes('subscription-domains:credentials'));
 });
+
+test('subscriber quota lookup is selectable as read only without changing user management rights',()=>{
+    const entry=fixture.catalog.getCatalog().find(e=>e.key==='limits:user-usage');
+    assert.equal(entry.kind,'read');
+    assert.equal(domainLinkScopeLabel(entry.key),'limitsUnlimited.usagePermission');
+    assert.ok(!USER_MANAGEMENT_SCOPES.includes(entry.key));
+});

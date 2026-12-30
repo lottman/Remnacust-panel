@@ -89,6 +89,38 @@ The domain catalog independently accepts `kind` and `parentUuid`: `/api/subscrip
 
 User export and import require an administrator session and do not accept API tokens, including wildcard tokens. These operations are excluded from the token catalog. See [user migration](USER-MIGRATION.md) for the request format, credential handling and result counts.
 
+## Расход подписчика / Subscriber traffic
+
+`GET /api/limits/user-usage?userId=871` возвращает один снимок данных для уведомлений. Укажите числовой ID подписчика. Достаточно права `limits:user-usage`. Подходят также `limits:read`, `limits:*` и полный доступ `*`. Если ранее в редакторе отмечали конкретные методы, добавьте новое право в настройках API-токена. Перевыпуск ключа не требуется.
+
+- `response.account` содержит расход по тарифу. `response.status` может оставаться `ACTIVE`, когда лимит отдельного хоста или тега уже исчерпан.
+- В `response.limits` найдите `kind=TAG` и нужный `key` общего лимита или `kind=HOST` и UUID хоста. Поле `hostUuids` перечисляет участвующие хосты, назначенные подписчику. Для общего лимита отправляйте одно уведомление по тегу. Складывать расход тарифа, тегов и хостов нельзя.
+- Отслеживайте переход `exhausted` с `false` на `true`. Для повторных опросов храните состояние по ID, виду, ключу и началу периода `windowStart`. После сброса или добавления трафика учитывайте возврат к `false`.
+- `accessNow` учитывает состояние подписки и хоста до проверки квот. Для тега достаточно одного подходящего хоста. Проверяйте `paused` и `exhausted` отдельно для хоста и каждого его тега. Приостановка не означает исчерпания.
+
+Example fragment for one shared quota with two participating hosts. The actual list also includes individual host scopes.
+
+```json
+{
+  "kind": "TAG",
+  "key": "WHITE",
+  "name": "WHITE",
+  "hostUuids": ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"],
+  "accessNow": true,
+  "paused": false,
+  "unlimited": false,
+  "windowStart": "2026-12-01",
+  "baseLimitBytes": "107374182400",
+  "bonusBytes": "0",
+  "usedBytes": "107374182400",
+  "limitBytes": "107374182400",
+  "remainingBytes": "0",
+  "exhausted": true
+}
+```
+
+Use `limits:user-usage` for a single subscriber snapshot. Pass exactly one positive signed 64-bit decimal `userId`. Invalid queries return 400, an unknown subscriber returns 404 and a known subscriber without entitled hosts receives `limits: []`. The response is not cacheable. Byte counters are decimal strings. The effective `limitBytes` includes applicable bonuses. Zero means no ceiling and returns `remainingBytes: null`. The `unlimited` flag identifies a personal override. Usage includes applicable multipliers and resets. A tag appears once for opted-in hosts. Never sum overlapping host, tag and account counters. The subscription can stay active while a scope is exhausted. Check pauses independently of exhaustion. For historical raw traffic use `GET /api/limits/usage-history`.
+
 ## Personal and bulk unlimited quota
 
 `POST /api/limits/unlimited` needs scope `limits:unlimited` and resource access to `limits`. Set `kind` to `HOST` or `TAG`; `key` is a host UUID or tag. `selection` supports `SELECTED` (1–500 positive signed-64-bit user ID strings), `ALL` (all current entitled recipients), or `SQUAD` (`squadType` INTERNAL/EXTERNAL and `squadUuid`). Search and pagination do not constrain ALL or SQUAD. Every selected user must be entitled to that scope.
@@ -134,6 +166,15 @@ The exemption persists until revoked and only affects the selected scope. It doe
 | DELETE | `/api/subscription-page-configs/{uuid}` | Delete subscription page config | api-token | `subscription-page-configs:delete` | `subscription-page-configs` |
 | POST | `/api/subscription-page-configs/actions/reorder` | Reorder subscription page configs | api-token | `subscription-page-configs:reorder` | `subscription-page-configs` |
 | POST | `/api/subscription-page-configs/actions/clone` | Clone subscription page config | api-token | `subscription-page-configs:clone` | `subscription-page-configs` |
+| POST | `/api/subscription-domains/{uuid}/credentials` | Get private CDN origin credentials | api-token | `subscription-domains:credentials` | `subscription-domains` |
+| GET | `/api/subscription-domains` | List subscription domains | api-token | `subscription-domains:list` | `subscription-domains` |
+| POST | `/api/subscription-domains` | Register a subscription domain | api-token | `subscription-domains:create` | `subscription-domains` |
+| GET | `/api/subscription-domains/{uuid}` | Get a subscription domain by UUID | api-token | `subscription-domains:get` | `subscription-domains` |
+| PATCH | `/api/subscription-domains/{uuid}` | Update a subscription domain | api-token | `subscription-domains:update` | `subscription-domains` |
+| DELETE | `/api/subscription-domains/{uuid}` | Delete a subscription domain with optional user reassignment | api-token | `subscription-domains:delete` | `subscription-domains` |
+| GET | `/api/users/{userId}/subscription-links` | Get user subscription links for the primary domain and its CDNs | api-token | `users:subscription-links` | `users` |
+| GET | `/api/users/{userId}/subscription-links/primary` | Get only the user primary subscription domain link | api-token | `users:subscription-links-primary` | `users` |
+| GET | `/api/users/{userId}/subscription-links/cdn` | Get only the user CDN subscription domain links | api-token | `users:subscription-links-cdn` | `users` |
 | GET | `/api/users` | Get all users using offset-based pagination | api-token | `users:list` | `users` |
 | POST | `/api/users` | Create a new user | api-token | `users:create` | `users` |
 | PATCH | `/api/users` | Update a user | api-token | `users:update` | `users` |
@@ -190,6 +231,7 @@ The exemption persists until revoked and only affects the selected scope. It doe
 | POST | `/api/nodes/bulk-actions/profile-modification` | Modify Inbounds & Profile for many nodes | api-token | `nodes:bulk-profile-modification` | `nodes` |
 | POST | `/api/nodes/bulk-actions` | Perform actions for many nodes | api-token | `nodes:bulk-actions` | `nodes` |
 | POST | `/api/nodes/bulk-actions/update` | Update many nodes | api-token | `nodes:bulk-update` | `nodes` |
+| POST | `/api/nodes/{uuid}/actions/rescan-ips` | Rescan assigned IPv4 and IPv6 addresses | api-token | `nodes:rescan-ips` | `nodes` |
 | GET | `/api/sub/{shortUuid}/info` | Get Subscription Info by Short UUID | public | `—` | `—` |
 | GET | `/api/sub/{shortUuid}` | SubscriptionController_getSubscription | public | `—` | `—` |
 | GET | `/api/sub/{shortUuid}/{clientType}` | SubscriptionController_getSubscriptionByClientType | public | `—` | `—` |
@@ -206,6 +248,7 @@ The exemption persists until revoked and only affects the selected scope. It doe
 | GET | `/api/subscription-templates` | Get all subscription templates (wihout content) | api-token | `subscription-template:list` | `subscription-template` |
 | POST | `/api/subscription-templates` | Create subscription template | api-token | `subscription-template:create` | `subscription-template` |
 | PATCH | `/api/subscription-templates` | Update subscription template | api-token | `subscription-template:update` | `subscription-template` |
+| GET | `/api/subscription-templates/{uuid}/revisions` | Get the latest 30 saved subscription template revisions | api-token | `subscription-template:get-revisions` | `subscription-template` |
 | GET | `/api/subscription-templates/{uuid}` | Get subscription template by uuid | api-token | `subscription-template:get` | `subscription-template` |
 | DELETE | `/api/subscription-templates/{uuid}` | Delete subscription template | api-token | `subscription-template:delete` | `subscription-template` |
 | POST | `/api/subscription-templates/actions/reorder` | Reorder subscription templates | api-token | `subscription-template:reorder` | `subscription-template` |
@@ -285,6 +328,8 @@ The exemption persists until revoked and only affects the selected scope. It doe
 | GET | `/api/limits` | List host and tag limit scopes | api-token | `limits:list` | `limits` |
 | GET | `/api/limits/targets` | List squads for limit actions | api-token | `limits:targets` | `limits` |
 | GET | `/api/limits/users` | List users and usage in a limit scope | api-token | `limits:users` | `limits` |
+| GET | `/api/limits/user-usage` | Get subscriber traffic and host and tag quotas | api-token | `limits:user-usage` | `limits` |
+| GET | `/api/limits/usage-history` | Get daily user traffic in a limit scope | api-token | `limits:usage-history` | `limits` |
 | POST | `/api/limits/selection-state` | Inspect recipients and pause state | api-token | `limits:selection-state` | `limits` |
 | POST | `/api/limits/actions` | Grant, reset, pause or resume traffic | api-token | `limits:actions` | `limits` |
 | POST | `/api/limits/unlimited` | Grant or revoke personal unlimited quota | api-token | `limits:unlimited` | `limits` |

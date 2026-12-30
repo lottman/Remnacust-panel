@@ -1,6 +1,6 @@
 const test=require('node:test');const assert=require('node:assert/strict');const path=require('node:path');const load=require('./load-typescript.cjs');
 const selection=load(path.join(__dirname,'../src/modules/hosts/limit-selection.ts'));
-const {limitActionSchema,listUsersSchema,limitSelectionStateSchema,limitUsageHistorySchema,unlimitedLimitSchema}=load(path.join(__dirname,'../src/modules/hosts/limits.controller.ts'),{
+const {userUsageSchema,LimitsController,limitActionSchema,listUsersSchema,limitSelectionStateSchema,limitUsageHistorySchema,unlimitedLimitSchema}=load(path.join(__dirname,'../src/modules/hosts/limits.controller.ts'),{
  '@common/decorators/roles/roles':{Roles:()=>()=>{}},
  '@common/decorators/scopes':{ApiScopeEndpoint:()=>()=>{},ApiScopeResource:()=>()=>{}},
  '@common/guards/jwt-guards/def-jwt-guard':{JwtDefaultGuard:class{}},'@common/guards/roles/roles.guard':{RolesGuard:class{}},'@common/guards/scopes':{ScopesGuard:class{}},
@@ -20,7 +20,10 @@ test('limit targets are explicit; individual IDs normalized, bounded and cannot 
 test('limit endpoints require their own token scopes, with writes isolated from reads',()=>{
  const {endpoints,authorize,ROLE}=require('./api-permissions-fixture.cjs');
  const limits=endpoints.filter(e=>e.controller.name==='LimitsController');
- assert.equal(limits.length,7);
+ assert.equal(limits.length,8);
+ const overview=limits.find(e=>e.url==='/api/limits/user-usage'&&e.method==='GET');
+ for(const scope of ['limits:read','limits:user-usage','limits:*','*'])assert.equal(authorize(overview,ROLE.API,[scope]),true);
+ for(const scope of ['users:read','limits:users','limits:write','limits:actions'])assert.equal(authorize(overview,ROLE.API,[scope]),false);
  const recovery=endpoints.filter(e=>e.url.startsWith('/api/limits/quota-recovery'));assert.equal(recovery.length,47);
  assert.ok(recovery.some(e=>e.method==='GET'&&e.url==='/api/limits/quota-recovery/nodes/{uuid}/held-policy'));
  assert.ok(recovery.some(e=>e.method==='POST'&&e.url==='/api/limits/quota-recovery/nodes/{uuid}/held-policy'));
@@ -93,4 +96,16 @@ test('unlimited has its own strict API contract and cannot bypass ordinary actio
  assert.equal(catalog.findInvalidScopes(['limits:unlimited']).length,0);
  for(const scopes of [['limits:actions'],['limits:read'],['limits:list'],[]])assert.equal(authorize(endpoint,ROLE.API,scopes),false);
  for(const scopes of [['limits:unlimited'],['limits:write'],['limits:*'],['*']])assert.equal(authorize(endpoint,ROLE.API,scopes),true);
+});
+
+test('subscriber overview only accepts one exact positive bigint ID',async()=>{
+ const calls=[];
+ const controller=new LimitsController({userUsage:async userId=>{calls.push(userId);return {userId}}});
+ const userId='9223372036854775807';
+ assert.deepEqual(await controller.userUsage({userId}),{response:{userId}});
+ for(const query of [{},{userId:'0'},{userId:'-1'},{userId:'1.2'},{userId:'9223372036854775808'},{userId:['1','2']},{userId,search:''}]){
+  assert.equal(userUsageSchema.safeParse(query).success,false);
+  await assert.rejects(controller.userUsage(query),{status:400});
+ }
+ assert.deepEqual(calls,[userId]);
 });

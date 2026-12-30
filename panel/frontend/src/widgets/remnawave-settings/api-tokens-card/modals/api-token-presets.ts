@@ -66,11 +66,13 @@ export function getDomainLinkKeys(
 export function domainLinkScopeLabel(
     key: string
 ):
+    | 'limitsUnlimited.usagePermission'
     | 'user-domain-links.scope-all'
     | 'user-domain-links.scope-primary'
     | 'user-domain-links.scope-cdn'
     | 'subscription-domains.scope-credentials'
     | undefined {
+    if (key === 'limits:user-usage') return 'limitsUnlimited.usagePermission'
     if (key === 'subscription-domains:credentials') return 'subscription-domains.scope-credentials'
     if (key === DOMAIN_LINK_KEYS.all) return 'user-domain-links.scope-all'
     if (key === DOMAIN_LINK_KEYS.primary) return 'user-domain-links.scope-primary'

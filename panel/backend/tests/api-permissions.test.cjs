@@ -44,6 +44,8 @@ test('every token-accessible administrative HTTP method has a selectable enforce
         assert.equal(authorize(endpoint, ROLE.API, [scope.key]), true, scope.key);
         assert.equal(authorize(endpoint, ROLE.API, []), false, scope.key);
         assert.equal(authorize(endpoint, ROLE.API, ['unrelated:read']), false, scope.key);
+        assert.equal(authorize(endpoint, ROLE.API, ['*']), true, scope.key);
+        assert.equal(authorize(endpoint, ROLE.API, [`${scope.resource}:read`]), scope.kind === 'read', scope.key);
         const guards = reflector.getAllAndOverride(GUARDS_METADATA, [
             endpoint.handler,
             endpoint.controller,
@@ -53,8 +55,8 @@ test('every token-accessible administrative HTTP method has a selectable enforce
             `ScopesGuard missing: ${endpoint.url}`,
         );
     }
-    assert.equal(available.length, 222);
-    assert.equal(catalog.getCatalog().length, 222);
+    assert.equal(available.length, 223);
+    assert.equal(catalog.getCatalog().length, 223);
     assert.equal(catalog.getCatalog().filter((row) => row.key === 'limits:usage-history').length, 1);
     assert.equal(catalog.getCatalog().filter((row) => row.key === 'nodes:rescan-ips').length, 1);
     assert.deepEqual(
@@ -216,7 +218,7 @@ test('checkbox selections never become broader wildcard grants', () => {
     const resources = catalog.getGroupedCatalog().resources;
     const all = new Set(resources.flatMap((r) => r.endpoints.map((e) => e.key)));
     const built = buildScopes(resources, all);
-    assert.equal(built.length, 222);
+    assert.equal(built.length, 223);
     assert.ok(!built.includes('*'));
     assert.ok(
         built.every(
@@ -225,7 +227,7 @@ test('checkbox selections never become broader wildcard grants', () => {
         ),
     );
     const fullKeys = expandScopesToKeys(resources, ['*']);
-    assert.equal(fullKeys.length, 222);
+    assert.equal(fullKeys.length, 223);
     const one = buildScopes(resources, new Set(['hwid-user-devices:block']));
     assert.deepEqual(one, ['hwid-user-devices:block']);
     assert.deepEqual(buildScopes(resources, new Set()), []);

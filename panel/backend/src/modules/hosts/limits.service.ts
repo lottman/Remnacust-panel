@@ -20,6 +20,31 @@ import { LimitSelection, limitSelectionPredicate } from './limit-selection';
 import { HostsRepository } from './repositories/hosts.repository';
 
 export type LimitKind = 'HOST' | 'TAG';
+type SubscriberScope = {
+    kind: LimitKind;
+    key: string;
+    name: string;
+    hostUuids: string[];
+    accessNow: boolean;
+    paused: boolean;
+    unlimited: boolean;
+    windowStart: string;
+    usedBytes: string;
+    baseLimitBytes: string;
+    bonusBytes: string;
+    limitBytes: string;
+};
+
+function quotaBalance<T extends { usedBytes: string; limitBytes: string }>(usage: T) {
+    const limit = BigInt(usage.limitBytes);
+    const left = limit - BigInt(usage.usedBytes);
+    return {
+        ...usage,
+        exhausted: limit > 0n && left <= 0n,
+        remainingBytes: limit === 0n ? null : (left > 0n ? left : 0n).toString(),
+    };
+}
+
 export type LimitUsersOptions = {
     pageSize?: number;
     status?: 'ALL' | 'ACTIVE' | 'DISABLED' | 'LIMITED' | 'EXPIRED' | 'FROZEN';
@@ -155,6 +180,55 @@ export class LimitsService {
         `.execute(this.db.kysely);
         return result.rows[0];
     }
+    async userUsage(userId: string) {
+        const candidates = sql`SELECT ${userId}::bigint AS user_id, uuid AS host_uuid FROM hosts`;
+        const { rows } = await sql<{
+            userId: string;
+            status: string;
+            usedBytes: string;
+            limitBytes: string;
+            limits: SubscriberScope[];
+        }>`
+            WITH members AS MATERIALIZED (
+                SELECT h.uuid,h.remark,h.tags,h.use_tag_traffic_limit,h.view_position,
+                    a.host_uuid IS NOT NULL AS accessible
+                FROM (${hostUserAccessQuery(candidates, true)}) m
+                JOIN hosts h ON h.uuid=m.host_uuid
+                LEFT JOIN (${hostUserAccessQuery(candidates)}) a USING(host_uuid)
+            ), scopes AS (
+                SELECT 'HOST'::text AS kind,uuid::text AS key,remark AS name,
+                    ARRAY[uuid] AS host_uuids,accessible AS access_now,view_position
+                FROM members
+                UNION ALL
+                SELECT 'TAG',t.tag,t.tag,array_agg(DISTINCT uuid ORDER BY uuid),
+                    bool_or(accessible),min(view_position)
+                FROM members CROSS JOIN LATERAL unnest(tags) t(tag)
+                WHERE use_tag_traffic_limit GROUP BY t.tag
+            ), snapshot AS (
+                SELECT s.*,q.used_bytes::text,q.base_limit::text AS base_limit_bytes,
+                    q.bonus_bytes::text,q.effective_limit::text AS limit_bytes,
+                    q.paused,q.window_start::text,COALESCE(a.unlimited,false) AS unlimited
+                FROM scopes s
+                CROSS JOIN LATERAL xera_limit_state(s.kind,s.key,${userId}::bigint) q
+                LEFT JOIN xera_limit_user_adjustments a ON a.kind=s.kind AND a.key=s.key
+                    AND a.user_id=${userId}::bigint
+            )
+            SELECT u.id::text AS user_id,u.status,u.traffic_limit_bytes::text AS limit_bytes,
+                COALESCE(ut.used_traffic_bytes,0)::text AS used_bytes,
+                COALESCE((SELECT jsonb_agg(to_jsonb(s) - 'view_position'
+                    ORDER BY s.view_position,s.kind,s.key) FROM snapshot s),'[]'::jsonb) AS limits
+            FROM users u LEFT JOIN user_traffic ut ON ut.id=u.id
+            WHERE u.id=${userId}::bigint`.execute(this.db.kysely);
+        if (!rows[0]) throw new NotFoundException('Пользователь не найден');
+        const { status, usedBytes, limitBytes, limits } = rows[0];
+        return {
+            userId: rows[0].userId,
+            status,
+            account: quotaBalance({ usedBytes, limitBytes }),
+            limits: limits.map(quotaBalance),
+        };
+    }
+
     async usageHistory(kind: LimitKind, key: string, userId: string, start: string, end: string) {
         const host = kind === 'HOST';
         const hostUsage = sql`

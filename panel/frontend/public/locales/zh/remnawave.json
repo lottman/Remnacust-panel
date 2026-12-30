@@ -3657,6 +3657,7 @@
         "read-required-description": "保存前请添加下列读取权限。所选操作会返回已存储的数据，因此需要这些权限。"
     },
     "limitsUnlimited": {
+        "usagePermission": "按套餐、主机和标签查看订阅用户的流量和配额",
         "grant": "授予无限流量",
         "revoke": "恢复常规配额",
         "active": "已授予无限流量",

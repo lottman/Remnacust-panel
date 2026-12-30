@@ -8,6 +8,7 @@ import {
     limitSelectionStateSchema,
     limitUsageHistorySchema,
     unlimitedLimitSchema,
+    userUsageSchema,
 } from './limits.controller';
 
 // These endpoints use explicit Zod validation rather than DTO parameters.
@@ -62,6 +63,25 @@ export function documentLimits(document: OpenAPIObject): void {
             required: query.required?.includes(name) ?? false,
             schema,
         }));
+    const overview = document.paths['/api/limits/user-usage']?.get;
+    if (overview) {
+        overview.description =
+            'One snapshot per numeric subscriber ID. Account traffic and entitled HOST and TAG quotas overlap and must not be added. Each tag lists participating entitled hosts once. accessNow checks subscription and host eligibility before quota enforcement. Check paused and exhausted separately for the host and all its tags. unlimited is the personal override. A zero effective limit gives null remainingBytes.';
+        overview.parameters = [
+            {
+                name: 'userId',
+                in: 'query',
+                required: true,
+                schema: {
+                    ...input(userUsageSchema).properties!.userId,
+                    pattern: '^[1-9][0-9]{0,18}$',
+                    description: 'Positive signed-64-bit ID up to 9223372036854775807',
+                },
+            },
+        ];
+        overview.responses['400'] = { description: 'Invalid user ID or unexpected parameter' };
+        overview.responses['404'] = { description: 'Subscriber not found' };
+    }
     const history = document.paths['/api/limits/usage-history']?.get;
     if (history) {
         history.description =
@@ -116,7 +136,32 @@ export function documentLimits(document: OpenAPIObject): void {
         accessNow: z.boolean(),
         unlimited: z.boolean(),
     });
+    const balance = z.object({
+        usedBytes: z.string(),
+        limitBytes: z.string(),
+        remainingBytes: z.string().nullable(),
+        exhausted: z.boolean(),
+    });
     const responses: Record<string, z.ZodType> = {
+        '/api/limits/user-usage': z.object({
+            userId: z.string(),
+            status: z.string(),
+            account: balance,
+            limits: z.array(
+                balance.extend({
+                    kind: z.enum(['HOST', 'TAG']),
+                    key: z.string(),
+                    name: z.string(),
+                    hostUuids: z.array(z.uuid()),
+                    accessNow: z.boolean(),
+                    paused: z.boolean(),
+                    unlimited: z.boolean(),
+                    windowStart: z.iso.date(),
+                    baseLimitBytes: z.string(),
+                    bonusBytes: z.string(),
+                }),
+            ),
+        }),
         '/api/limits': z.array(scope.partial({ usedBytes: true })),
         '/api/limits/usage-history': z.object({
             totalBytes: z.string(),

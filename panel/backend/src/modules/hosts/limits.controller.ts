@@ -26,6 +26,7 @@ import { LimitsService } from './limits.service';
 const scope = z.object({ kind: z.enum(['HOST', 'TAG']), key: z.string().min(1).max(100) });
 const validScope = (v: { kind: string; key: string }) =>
     v.kind !== 'HOST' || z.uuid().safeParse(v.key).success;
+export const userUsageSchema = z.object({ userId: limitUserIdSchema }).strict();
 export const limitUsageHistorySchema = scope
     .extend({ userId: limitUserIdSchema, start: z.iso.date(), end: z.iso.date() })
     .strict()
@@ -171,6 +172,19 @@ export class LimitsController {
             ),
         };
     }
+    @Get('user-usage')
+    @ApiScopeEndpoint(
+        getEndpointDetails('user-usage', 'get', 'Get subscriber traffic and host and tag quotas', {
+            scope: 'user-usage',
+            kind: 'read',
+        }),
+    )
+    @Header('Cache-Control', 'no-store')
+    async userUsage(@Query() query: unknown) {
+        const { userId } = parse(userUsageSchema, query);
+        return { response: await this.service.userUsage(userId) };
+    }
+
     @Get('usage-history')
     @ApiScopeEndpoint(
         getEndpointDetails('usage-history', 'get', 'Get daily user traffic in a limit scope', {

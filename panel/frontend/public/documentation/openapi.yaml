@@ -8894,6 +8894,136 @@ paths:
       x-remnacust-kind: read
       summary: List users and usage in a limit scope
       description: kind=HOST requires a host UUID; kind=TAG requires a tag name. squadType and squadUuid must be provided together. Byte counters are decimal strings. limitBytes=0 denotes unlimited quota; paused and accessNow are independent state flags.
+  /api/limits/user-usage:
+    get:
+      operationId: LimitsController_userUsage
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9][0-9]{0,18}$
+            description: Positive signed-64-bit ID up to 9223372036854775807
+      responses:
+        "200":
+          description: Successful operation. Byte counters are decimal strings.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  response:
+                    type: object
+                    properties:
+                      userId:
+                        type: string
+                      status:
+                        type: string
+                      account:
+                        type: object
+                        properties:
+                          usedBytes:
+                            type: string
+                          limitBytes:
+                            type: string
+                          remainingBytes:
+                            type:
+                              - string
+                              - "null"
+                          exhausted:
+                            type: boolean
+                        required:
+                          - usedBytes
+                          - limitBytes
+                          - remainingBytes
+                          - exhausted
+                      limits:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            usedBytes:
+                              type: string
+                            limitBytes:
+                              type: string
+                            remainingBytes:
+                              type:
+                                - string
+                                - "null"
+                            exhausted:
+                              type: boolean
+                            kind:
+                              type: string
+                              enum:
+                                - HOST
+                                - TAG
+                            key:
+                              type: string
+                            name:
+                              type: string
+                            hostUuids:
+                              type: array
+                              items:
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            accessNow:
+                              type: boolean
+                            paused:
+                              type: boolean
+                            unlimited:
+                              type: boolean
+                            windowStart:
+                              type: string
+                              format: date
+                              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                            baseLimitBytes:
+                              type: string
+                            bonusBytes:
+                              type: string
+                          required:
+                            - usedBytes
+                            - limitBytes
+                            - remainingBytes
+                            - exhausted
+                            - kind
+                            - key
+                            - name
+                            - hostUuids
+                            - accessNow
+                            - paused
+                            - unlimited
+                            - windowStart
+                            - baseLimitBytes
+                            - bonusBytes
+                    required:
+                      - userId
+                      - status
+                      - account
+                      - limits
+                required:
+                  - response
+        "400":
+          description: Invalid user ID or unexpected parameter
+        "404":
+          description: Subscriber not found
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RemnawaveInternalServerErrorDto"
+      security:
+        - Authorization: []
+      tags:
+        - Limits Controller
+      x-remnacust-access: api-token
+      x-remnacust-scope: limits:user-usage
+      x-remnacust-resource: limits
+      x-remnacust-kind: read
+      summary: Get subscriber traffic and host and tag quotas
+      description: One snapshot per numeric subscriber ID. Account traffic and entitled HOST and TAG quotas overlap and must not be added. Each tag lists participating entitled hosts once. accessNow checks subscription and host eligibility before quota enforcement. Check paused and exhausted separately for the host and all its tags. unlimited is the personal override. A zero effective limit gives null remainingBytes.
   /api/limits/usage-history:
     get:
       operationId: LimitsController_usageHistory
@@ -12269,9 +12399,9 @@ paths:
       x-remnacust-resource: metadata
       x-remnacust-kind: write
 info:
-  title: Remnacust API v1.1.7.195
+  title: Remnacust API v1.1.7.196
   description: "\nRemnacust manages Xray users, nodes, configuration profiles and subscriptions.\n\n## Resources\n* https://t.me/lottman\n* https://github.com/lottman/Remnacust-panel\n"
-  version: 1.1.7.195
+  version: 1.1.7.196
   contact: {}
   license:
     name: AGPL-3.0

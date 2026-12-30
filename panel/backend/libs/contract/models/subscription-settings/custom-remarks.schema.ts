@@ -116,6 +116,7 @@ export const ActiveExpirySchema = z.object({
 export type TActiveExpiryRule = z.infer<typeof ActiveExpiryRuleSchema>;
 
 export const CustomRemarksSchema = z.object({
+    geofilesInstalling: z.string().trim().max(120).regex(/^[^\p{Cc}]*$/u).optional(),
     activeExpiry: ActiveExpirySchema.optional(),
     alwaysAvailableHostsPosition: z.enum(['before', 'after']).optional(),
     combineSubscriptionAndHwidRemarks: z.boolean().default(true),

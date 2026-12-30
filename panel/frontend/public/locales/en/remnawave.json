@@ -2729,6 +2729,9 @@
     "remarks-line-number": "Message row {{number}}",
     "remarks-remove-line": "Remove message row {{number}}",
     "remarks-status-title": "Subscription status messages",
+    "geofile-notice-label": "Geofile installation status",
+    "geofile-notice-description": "Happ and INCY receive this message with a new DAT version. Locations stay available. The next refresh of the same version omits it. Leave blank for silent installation.",
+    "geofile-notice-example": "Installing geofiles in the background",
     "remarks-status-help": "Existing status messages and the {{FREE_HOST}} marker keep their current behavior. Active expiry rules do not replace access-denied messages.",
     "remarks-devices-title": "Device and traffic restrictions",
     "remarks-options-title": "Priority, placement and action",
@@ -3830,7 +3833,7 @@
   "flag-picker": {
     "open": "Choose a flag",
     "title": "Country flags",
-    "search": "Search by country or code",
+    "search": "Search by name in different languages, code or flag",
     "hint": "Select a country to copy its flag.",
     "empty": "No countries found",
     "sark": "Sark"
@@ -5004,6 +5007,7 @@
     "restart-note": "Changing the core restarts Xray and interrupts current connections. Save your edits first: the editor will reload.",
     "checking": "Checking compatibility…",
     "read-error": "Could not load Xray settings.",
+    "changed": "Settings changed. Review the current mode and select the core again.",
     "check-error": "Could not check compatibility. Please try again.",
     "save-error": "Could not apply the selection. Refresh the settings and check compatibility.",
     "blocked": "Switching is not available yet",

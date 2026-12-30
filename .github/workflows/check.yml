@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: lottman/Remnacust-node
-          ref: 335bb0b367c0852cb04bb9bdf0888dadc921e443
+          ref: aeae5a8966542b7805c206c3785b55269dd8f335
           path: node-repository
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
@@ -136,7 +136,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: lottman/Remnacust-core
-          ref: 753f6e2817c3116e4c14b84bdda2ab24d80f319c
+          ref: 08b847771dd3a8c5e9d8bf070c7b210a2826c278
           path: core-repository
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
         with:

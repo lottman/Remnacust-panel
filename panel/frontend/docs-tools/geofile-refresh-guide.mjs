@@ -1,5 +1,26 @@
 const sections = [
     [
+        'geofile-installation-status',
+        [
+            [
+                "Статус установки и повторные загрузки",
+                "В настройках подписки откройте сообщения для пользователей и заполните «Статус установки геофайлов». Например, «Геофайлы устанавливаются в фоне». Включите показ сообщений и сохраните. Пустое поле оставляет загрузку тихой. При выдаче новой версии DAT панель один раз отправляет текст через announce в Happ и INCY. Локации остаются в подписке. Объявление, предупреждение о лимите или правило до окончания имеют приоритет. У внешнего сквада со своими сообщениями настройте текст отдельно. Повторный запрос той же версии уже не содержит этого статуса. Момент скрытия определяет приложение. Панель не получает подтверждение установки. Смена даты больше не меняет ссылки на подписанные DAT. После перехода со старого формата возможна одна загрузка. Поиск флагов принимает названия на языках браузера, коды стран и эмодзи."
+            ],
+            [
+                "Installation status and repeat downloads",
+                "Open the custom remarks in Subscription settings. Enable remarks, enter a geofile installation status such as “Installing geofiles in the background” and save. Leave it empty for silent downloads. Happ and INCY receive the announcement once with a new DAT revision. Locations remain available. Existing announcements, traffic warnings and active expiry rules take precedence. External squads with overrides need their own text. Subsequent requests for the same revision omit the status. The app controls when it disappears and does not report installation to the panel. Signed DAT links stay stable across date changes. Migration may cause one download. Search for flags using country names in browser-supported languages, country codes or emoji."
+            ],
+            [
+                "وضعیت نصب و دانلود مجدد",
+                "در تنظیمات اشتراک بخش پیام‌های سفارشی را باز کنید. نمایش پیام‌ها را فعال کنید، متن وضعیت نصب فایل‌های جغرافیایی را وارد و ذخیره کنید. برای نصب بی‌صدا آن را خالی بگذارید. Happ و INCY با هر نسخه جدید DAT یک بار پیام announce را دریافت می‌کنند. فهرست موقعیت‌ها در دسترس می‌ماند. اعلان‌های موجود، هشدار مصرف و قوانین پیش از انقضا اولویت دارند. متن گروه‌های خارجی با پیام‌های مستقل را جداگانه تنظیم کنید. در درخواست بعدی همان نسخه، وضعیت ارسال نمی‌شود. برنامه زمان مخفی شدن را تعیین می‌کند و تأیید نصب به پنل نمی‌فرستد. تغییر تاریخ لینک امضاشده را تغییر نمی‌دهد. پس از ارتقا یک بار دانلود ممکن است. جستجوی پرچم با نام کشور به زبان‌های پشتیبانی‌شده در مرورگر، کد و ایموجی کار می‌کند."
+            ],
+            [
+                "安装状态与重复下载",
+                "在订阅设置中打开自定义消息，启用显示消息，填写地理文件安装状态并保存。留空即可静默下载。每次提供新版 DAT 时，面板只向 Happ 和 INCY 发送一次 announce，节点列表保持可用。已有公告、流量提示和到期前规则优先。已覆盖消息的外部组需要单独配置。下次请求同一版本时不再发送状态。客户端决定何时隐藏提示，面板不会收到安装确认。日期变化不会更改签名 DAT 链接。升级后可能会重新下载一次。国旗支持按浏览器语言中的国家名称、代码或表情符号搜索。"
+            ]
+        ]
+    ],
+    [
         'geofile-global-opt-in',
         [
             [

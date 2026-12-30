@@ -11,6 +11,7 @@ export declare namespace UpdateSubscriptionSettingsCommand {
         geofilesInlineRuleLimit: z.ZodOptional<z.ZodInt>;
         isShowCustomRemarks: z.ZodOptional<z.ZodBoolean>;
         customRemarks: z.ZodOptional<z.ZodObject<{
+            geofilesInstalling: z.ZodOptional<z.ZodString>;
             activeExpiry: z.ZodOptional<z.ZodObject<{
                 rules: z.ZodArray<z.ZodObject<{
                     id: z.ZodPipe<z.ZodUUID, z.ZodTransform<string, string>>;
@@ -139,6 +140,7 @@ export declare namespace UpdateSubscriptionSettingsCommand {
             geofilesInlineRuleLimit: z.ZodDefault<z.ZodInt>;
             isShowCustomRemarks: z.ZodBoolean;
             customRemarks: z.ZodObject<{
+                geofilesInstalling: z.ZodOptional<z.ZodString>;
                 activeExpiry: z.ZodOptional<z.ZodObject<{
                     rules: z.ZodArray<z.ZodObject<{
                         id: z.ZodPipe<z.ZodUUID, z.ZodTransform<string, string>>;

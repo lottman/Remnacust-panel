@@ -212,3 +212,54 @@ test('refreshing DAT contents updates the saved profile even when its download U
         assert(Number(restored.profile.LastUpdated) > Number(after.profile.LastUpdated));
     }
 });
+
+test('elapsed refresh windows do not change signed DAT URLs or the delivered revision', async () => {
+    for (const client of ['happ', 'incy']) {
+        const resolve = revisions();
+        const renderAt = async (now, digest = 'a', sourceDigest = digest) => {
+            const delivery = new XrayGeofileDelivery(client, 'remote', 'ERA');
+            const fields = {};
+            for (const [kind, field, id] of [
+                ['geosite', 'domain', first],
+                ['geoip', 'ip', second],
+            ]) {
+                fields[field] = delivery.register(
+                    kind,
+                    {
+                        id,
+                        categories: ['example'],
+                        target: 'DIRECT',
+                        clientRefreshIntervalSeconds: 86400,
+                    },
+                    async (type, [source]) =>
+                        `https://sub.test/geofiles/${source}/bundles/m-${digest.repeat(64)}/bundle-${'b'.repeat(64)}.dat`,
+                    sourceDigest.repeat(64),
+                );
+            }
+            const header = await delivery.header(
+                JSON.stringify([{ routing: { rules: [fields] } }]),
+                'account',
+                now,
+            );
+            return decode(
+                await stabilizeRoutingProfile(
+                    header,
+                    delivery.intervalHours,
+                    resolve,
+                    'device',
+                    delivery.sourceRevision,
+                    'ERA',
+                ),
+            );
+        };
+        const before = await renderAt(clock);
+        const after = await renderAt(clock + 8 * 86400000);
+        assert.deepEqual(after, before);
+        assert.match(after.Geoipurl, /ERA-geoip\.dat$/);
+        assert.match(after.Geositeurl, /ERA-geosite\.dat$/);
+        assert.deepEqual(await renderAt(clock + 8 * 86400000, 'a', 'd'), before);
+        const changed = await renderAt(clock + 8 * 86400000, 'c');
+        assert.notEqual(changed.Geositeurl, before.Geositeurl);
+        assert(Number(changed.LastUpdated) > Number(before.LastUpdated));
+    }
+});

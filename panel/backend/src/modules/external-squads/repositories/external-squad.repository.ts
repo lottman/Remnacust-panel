@@ -56,7 +56,11 @@ export class ExternalSquadRepository implements ICrud<ExternalSquadEntity> {
         uuid,
         ...data
     }: Partial<ExternalSquadEntity>): Promise<ExternalSquadEntity> {
-        if (data.customRemarks && !Object.hasOwn(data.customRemarks, 'activeExpiry')) {
+        if (
+            data.customRemarks &&
+            (!Object.hasOwn(data.customRemarks, 'activeExpiry') ||
+                !Object.hasOwn(data.customRemarks, 'geofilesInstalling'))
+        ) {
             const [before] = await this.prisma.tx.$queryRaw<{ customRemarks: unknown }[]>`
                 SELECT custom_remarks AS "customRemarks" FROM external_squads
                 WHERE uuid = ${uuid}::uuid FOR UPDATE`;

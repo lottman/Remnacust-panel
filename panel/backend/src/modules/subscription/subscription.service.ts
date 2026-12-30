@@ -79,6 +79,7 @@ import {
     presentationBudget,
     selectActiveExpiryPlan,
 } from './utils/active-expiry-remarks';
+import { applyGeofileNotice } from './utils/geofile-notice';
 import { composeStatusAndHwidRemarks } from './utils/compose-status-hwid-remarks';
 import { getSubscriptionRefillDate, getSubscriptionUserInfo } from './utils/get-user-info.headers';
 import { applyHostPolicyPing } from './utils/host-policy-ping';
@@ -457,9 +458,15 @@ export class SubscriptionService {
                         deviceSpeedLimitMbps: host.deviceSpeedLimitMbps,
                     };
                 });
+            let geofilesChanged = false;
+            const notice = subscriptionSettings.customRemarks?.geofilesInstalling;
             const subscription = await this.renderSubscription({
                 srrContext,
                 user: renderUser,
+                onGeofilesChanged:
+                    !preview && !subscriptionEnded && subscriptionSettings.isShowCustomRemarks && notice
+                        ? () => { geofilesChanged = true; }
+                        : undefined,
                 autoselectHosts:
                     srrContext.matchedResponseType === 'XRAY_JSON' && !subscriptionEnded
                         ? presentationHosts
@@ -559,6 +566,8 @@ export class SubscriptionService {
                       }
                     : {}),
             };
+            if (geofilesChanged && !subscription.activeExpiryPlan)
+                applyGeofileNotice(responseHeaders, srrContext.headersToApply, notice);
             boundSubscriptionHeaders(responseHeaders, srrContext.headersToApply);
             return new SubscriptionWithConfigResponse({
                 headers: responseHeaders,

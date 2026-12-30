@@ -350,15 +350,7 @@ export class XrayGeofileDelivery {
         if (existingGeodata) throw new XrayGeofileFallback('existing-geodata');
         if (!this.bundleUrl) throw new XrayGeofileFallback('bundle');
         const selected = [...used].sort();
-        const sources = selected
-            .map((key) => this.references.get(key)!)
-            .filter((entry) => entry.sourceSha256 !== undefined)
-            .map((entry) => `${entry.kind}:${entry.id}:${entry.sourceSha256}`);
-        this.sourceRevision = sources.length
-            ? createHash('sha256')
-                  .update(JSON.stringify([...new Set(sources)].sort()))
-                  .digest('hex')
-            : undefined;
+        const contentAddressed = new Set<DatKind>();
         const interval = this.standards
             ? Math.min(
                   this.standards.intervalSeconds,
@@ -403,8 +395,13 @@ export class XrayGeofileDelivery {
                     ]),
                 );
                 const url = await this.bundleUrl(kind, ids, categories);
+                if (/\/bundles\/[A-Za-z0-9_-]+\/bundle-[a-f0-9]{64}\.dat$/.test(url))
+                    contentAddressed.add(kind);
+                const versioned =
+                    contentAddressed.has(kind) ||
+                    values.every((key) => this.references.get(key)!.sourceSha256);
                 profile[kind === 'geoip' ? 'Geoipurl' : 'Geositeurl'] =
-                    this.client === 'incy'
+                    this.client === 'incy' || versioned
                         ? url
                         : url + `${url.includes('?') ? '&' : '?'}revision=${revision}`;
             } catch {
@@ -425,6 +422,15 @@ export class XrayGeofileDelivery {
                 });
             }
         }
+        const sources = selected
+            .map((key) => this.references.get(key)!)
+            .filter((entry) => entry.sourceSha256 !== undefined && !contentAddressed.has(entry.kind))
+            .map((entry) => `${entry.kind}:${entry.id}:${entry.sourceSha256}`);
+        this.sourceRevision = sources.length
+            ? createHash('sha256')
+                  .update(JSON.stringify([...new Set(sources)].sort()))
+                  .digest('hex')
+            : undefined;
         let header =
             `${this.client}://routing/onadd/` +
             Buffer.from(JSON.stringify(profile)).toString('base64');

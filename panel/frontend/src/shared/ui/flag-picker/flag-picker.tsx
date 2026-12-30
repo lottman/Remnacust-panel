@@ -46,11 +46,15 @@ export function CountryFlagPicker() {
         })).sort((a, b) => a.name.localeCompare(b.name, i18n.language))
     }, [i18n.language, t])
     const query = normalizeCountrySearch(search)
-    const filtered = countries.filter((entry) =>
-        normalizeCountrySearch(
-            `${entry.name} ${searchIndex.get(entry.value) ?? entry.value}`
-        ).includes(query)
+    const filtered = countries.filter(
+        (entry) =>
+            normalizeCountrySearch(entry.name).includes(query) ||
+            searchIndex.get(entry.value)?.includes(query)
     )
+    if (query.length === 2) {
+        const exact = filtered.findIndex((entry) => entry.value.toLowerCase() === query)
+        if (exact > 0) filtered.unshift(...filtered.splice(exact, 1))
+    }
     return (
         <Stack gap="sm">
             <TextInput

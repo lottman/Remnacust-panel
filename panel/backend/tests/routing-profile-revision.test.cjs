@@ -146,11 +146,13 @@ test(
                 ),
             );
             assert(same.every((n) => n === one));
+            let notifications = 0;
             const changed = await Promise.all(
                 Array.from({ length: 20 }, () =>
-                    cache.routingProfileRevision(key, 'b'.repeat(64), 0),
+                    cache.routingProfileRevision(key, 'b'.repeat(64), 0, () => notifications++),
                 ),
             );
+            assert.equal(notifications, 1);
             assert(changed.every((n) => n === one + 1));
             assert.equal(
                 await cache.routingProfileRevision(key, 'a'.repeat(64), 0),

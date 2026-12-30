@@ -57,6 +57,7 @@ export declare const ActiveExpirySchema: z.ZodObject<{
 }, z.core.$strip>;
 export type TActiveExpiryRule = z.infer<typeof ActiveExpiryRuleSchema>;
 export declare const CustomRemarksSchema: z.ZodObject<{
+    geofilesInstalling: z.ZodOptional<z.ZodString>;
     activeExpiry: z.ZodOptional<z.ZodObject<{
         rules: z.ZodArray<z.ZodObject<{
             id: z.ZodPipe<z.ZodUUID, z.ZodTransform<string, string>>;

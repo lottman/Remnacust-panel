@@ -3,12 +3,12 @@ import { z } from 'zod'
 
 import { instance } from '../axios'
 
-const schema = z.object({
+export const xrayModeSchema = z.object({
     mode: z.enum(['custom', 'default']),
     revision: z.number().int().nonnegative(),
     customFeatures: z.array(z.string()).optional()
 })
-export type XrayModeState = z.infer<typeof schema>
+export type XrayModeState = z.infer<typeof xrayModeSchema>
 export const XRAY_MODE_QUERY_KEY = ['xray-mode'] as const
 export const XRAY_MODE_ENDPOINT = '/api/nodes/core-management/settings'
 let selectedMode: XrayModeState['mode'] = 'custom'
@@ -21,7 +21,7 @@ export function loadXrayMode(): Promise<XrayModeState> {
     const operation = instance
         .get(XRAY_MODE_ENDPOINT, { timeout: 15000 })
         .then((response) => {
-            const state = schema.parse(response.data.response)
+            const state = xrayModeSchema.parse(response.data.response)
             selectedMode = state.mode
             return state
         })

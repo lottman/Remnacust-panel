@@ -117,6 +117,9 @@ const { SubscriptionService } = source('modules/subscription/subscription.servic
     ),
     '../hosts/queries/get-hosts-for-user': { GetHostsForUserQuery },
     './utils/active-expiry-remarks': active,
+    './utils/geofile-notice': load(path.join(root, 'src/modules/subscription/utils/geofile-notice.ts'), {
+        './active-expiry-remarks': active,
+    }),
     './utils/get-user-info.headers': {
         getSubscriptionUserInfo: () => ({ upload: 0, download: 0, total: 0, expire: 0 }),
         getSubscriptionRefillDate: () => undefined,
@@ -153,6 +156,9 @@ const { RenderTemplatesService } = source(
         './constants/config-types': load(
             path.join(root, 'src/modules/subscription-template/constants/config-types.ts'),
             { '@libs/contracts/constants': constants },
+        ),
+        './geofiles/stabilize-routing-profile': load(
+            path.join(root, 'src/modules/subscription-template/geofiles/stabilize-routing-profile.ts'),
         ),
         './geofiles/automatic-xray-delivery': load(
             path.join(

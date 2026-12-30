@@ -2707,6 +2707,9 @@
     "remarks-line-number": "消息行 {{number}}",
     "remarks-remove-line": "删除消息行 {{number}}",
     "remarks-status-title": "订阅状态消息",
+    "geofile-notice-label": "地理文件安装状态",
+    "geofile-notice-description": "向 Happ 和 INCY 分发新版 DAT 时发送此消息。节点列表始终可用。下次刷新同一版本时不再发送。留空可静默安装。",
+    "geofile-notice-example": "正在后台安装地理文件",
     "remarks-status-help": "现有状态消息及 {{FREE_HOST}} 标记保持原有行为。到期前规则不会替代拒绝访问消息。",
     "remarks-devices-title": "设备与流量限制",
     "remarks-options-title": "优先级、位置与操作",
@@ -3830,7 +3833,7 @@
     "flag-picker": {
         "open": "选择国旗",
         "title": "各国国旗",
-        "search": "按国家名称或代码搜索",
+        "search": "按多语言名称、代码或旗帜搜索",
         "hint": "点击国家即可复制国旗。",
         "empty": "未找到国家",
         "sark": "萨克岛"
@@ -5004,6 +5007,7 @@
         "restart-note": "更换内核会重启 Xray 并中断当前连接。请先保存修改：编辑器将重新加载。",
         "checking": "正在检查兼容性…",
         "read-error": "无法加载 Xray 设置。",
+        "changed": "设置已更改。请检查当前模式并重新选择核心。",
         "check-error": "无法检查兼容性，请重试。",
         "save-error": "无法应用选择。请刷新设置并检查兼容性。",
         "blocked": "暂时无法切换",

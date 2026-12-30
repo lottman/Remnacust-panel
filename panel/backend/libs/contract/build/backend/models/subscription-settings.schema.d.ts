@@ -7,6 +7,7 @@ export declare const SubscriptionSettingsSchema: z.ZodObject<{
     geofilesInlineRuleLimit: z.ZodDefault<z.ZodInt>;
     isShowCustomRemarks: z.ZodBoolean;
     customRemarks: z.ZodObject<{
+        geofilesInstalling: z.ZodOptional<z.ZodString>;
         activeExpiry: z.ZodOptional<z.ZodObject<{
             rules: z.ZodArray<z.ZodObject<{
                 id: z.ZodPipe<z.ZodUUID, z.ZodTransform<string, string>>;

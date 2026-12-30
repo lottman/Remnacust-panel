@@ -203,6 +203,22 @@ export function CustomRemarksEditor({
                                 </Stack>
                             </Paper>
                         )}
+                        {state.override && (
+                            <TextInput
+                                label={uiText('geofile-notice-label')}
+                                description={uiText('geofile-notice-description')}
+                                placeholder={uiText('geofile-notice-example')}
+                                maxLength={120}
+                                value={state.draft.geofilesInstalling ?? ''}
+                                error={errors.geofilesInstalling}
+                                onChange={(event) =>
+                                    edit({
+                                        ...state.draft,
+                                        geofilesInstalling: event.currentTarget.value
+                                    })
+                                }
+                            />
+                        )}
                         {state.override ? (
                             <Accordion
                                 multiple

@@ -20,3 +20,12 @@ test('Persian search tolerates Arabic letter variants, marks and joiners', () =>
     assert.equal(normalizeCountrySearch('ايالات\u200cمتحده'), normalizeCountrySearch('ایالاتمتحده'));
     assert.equal(normalizeCountrySearch('Соединённые'), normalizeCountrySearch('Соединенные'));
 });
+
+test('flag search finds local spellings beyond panel translations, codes, aliases and emoji', () => {
+    const index = countrySearchIndex(() => 'Sark');
+    for (const [code, query] of [['DE', 'Deutschland'], ['DE', 'Allemagne'], ['DE', 'Niemcy'],
+        ['DE', 'ドイツ'], ['DE', '🇩🇪'], ['US', 'США'], ['US', 'USA'], ['GB', 'UK'], ['UA', 'Україна'],
+        ['KR', '대한민국'], ['TR', 'Türkiye'], ['ES', 'Espana'], ['CN', '中國'], ['JP', '日本']]) {
+        assert.ok(index.get(code).includes(normalizeCountrySearch(query)), query);
+    }
+});

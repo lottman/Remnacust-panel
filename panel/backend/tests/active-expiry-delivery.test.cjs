@@ -299,3 +299,41 @@ test('registration and explicit response denials bypass active-rule selection an
         assert(!presentation(response.headers).some((item) => item.kind === 'hosts'));
     }
 });
+
+test('new DAT notice keeps locations, respects other announcements and skips preview and repeat delivery', async () => {
+    for (const agent of ['Happ/4.3.0', 'INCY/6.3.0']) {
+        const f = fixture({ rules: null, hosts: [host(1)] });
+        const notice = 'Устанавливаются геофайлы';
+        f.settings.customRemarks.geofilesInstalling = notice;
+        f.settings.geofilesSystemEnabled = true;
+        f.settings.serveJsonAtBaseSubscription = true;
+        let changed = true;
+        f.render.rawCache.routingProfileRevision = async (_key, _hash, minimum, onChange) => {
+            if (changed) onChange?.();
+            return minimum;
+        };
+        f.render.xrayJsonGeneratorService.generateConfig = async ({ geofileDelivery }) => {
+            if (geofileDelivery.mode === 'inline') throw Error('geofile-inline-limit');
+            const domain = geofileDelivery.register('geosite', {
+                id: '00' + 'a'.repeat(32), categories: ['example'], target: 'DIRECT',
+            }, async () => 'https://test.example/site.dat', 'b'.repeat(64));
+            return JSON.stringify([{ remarks: 'Host 1', routing: { rules: [{ domain }] } }]);
+        };
+        const get = async (extra = {}, preview) => {
+            const context = f.context('XRAY_JSON');
+            context.userAgent = agent;
+            context.headersToApply = extra;
+            const response = await f.service.getSubscriptionByShortUuid(context, f.user.shortUuid, undefined, preview);
+            assert.deepEqual(names('XRAY_JSON', response.body), ['Host 1']);
+            return response.headers.announce;
+        };
+        assert.equal(await get(), 'base64:' + Buffer.from(notice).toString('base64'));
+        assert.equal(await get({ Announce: 'Important' }), undefined);
+        assert.equal(await get({}, {}), undefined);
+        changed = false;
+        assert.equal(await get(), undefined);
+        changed = true;
+        f.settings.isShowCustomRemarks = false;
+        assert.equal(await get(), undefined);
+    }
+});

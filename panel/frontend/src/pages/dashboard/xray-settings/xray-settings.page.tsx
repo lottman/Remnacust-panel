@@ -16,18 +16,29 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TbCpu } from 'react-icons/tb'
+import { z } from 'zod'
 
 import { instance } from '@shared/api/axios'
 import {
     useXrayMode,
     XRAY_MODE_ENDPOINT,
     XRAY_MODE_QUERY_KEY,
+    xrayModeSchema,
     type XrayModeState
 } from '@shared/api/hooks/xray-mode'
 import { LoadingScreen, Page, PageHeaderShared } from '@shared/ui'
 import { SectionCard } from '@shared/ui/section-card'
 
-type Blocker = { code: string; id?: string; name?: string; paths?: string[] }
+const compatibilitySchema = z.object({
+    blockers: z.array(
+        z.object({
+            code: z.string(),
+            id: z.string().optional(),
+            name: z.string().optional(),
+            paths: z.array(z.string()).optional()
+        })
+    )
+})
 const features = [
     'host-limits',
     'device-speed-limits',
@@ -42,25 +53,32 @@ export function XraySettingsPage() {
     const { t } = useTranslation()
     const settings = useXrayMode()
     const client = useQueryClient()
-    const [draft, setDraft] = useState<XrayModeState['mode'] | null>(null)
-    const selected = draft ?? settings.data?.mode ?? 'custom'
+    const [draft, setDraft] = useState<XrayModeState | null>(null)
+    const outdated = !!draft && draft.revision !== settings.data?.revision
+    const selected = (!outdated && draft ? draft.mode : settings.data?.mode) ?? 'custom'
     const check = useQuery({
-        queryKey: [...XRAY_MODE_QUERY_KEY, 'default-check'],
+        queryKey: [...XRAY_MODE_QUERY_KEY, 'default-check', settings.data?.revision],
         queryFn: async () =>
-            (await instance.get(`${XRAY_MODE_ENDPOINT}/default-check`, { timeout: 25000 })).data
-                .response as { blockers: Blocker[] },
-        enabled: selected === 'default',
+            compatibilitySchema.parse(
+                (await instance.get(`${XRAY_MODE_ENDPOINT}/default-check`, { timeout: 25000 })).data
+                    .response
+            ),
+        enabled: selected === 'default' && settings.isSuccess,
+        retry: false,
         staleTime: 0
     })
     const save = useMutation({
-        mutationFn: async () =>
-            (
-                await instance.patch(
-                    XRAY_MODE_ENDPOINT,
-                    { mode: selected, expectedRevision: settings.data!.revision },
-                    { timeout: 30000 }
-                )
-            ).data.response as XrayModeState,
+        mutationFn: async ({ mode, revision }: XrayModeState) =>
+            xrayModeSchema.parse(
+                (
+                    await instance.patch(
+                        XRAY_MODE_ENDPOINT,
+                        { mode, expectedRevision: revision },
+                        { timeout: 30000 }
+                    )
+                ).data.response
+            ),
+        onError: () => client.invalidateQueries({ queryKey: XRAY_MODE_QUERY_KEY }),
         onSuccess: async (state) => {
             client.setQueryData(XRAY_MODE_QUERY_KEY, state)
             setDraft(null)
@@ -109,8 +127,12 @@ export function XraySettingsPage() {
                                             {(['custom', 'default'] as const).map((mode) => (
                                                 <UnstyledButton
                                                     key={mode}
+                                                    disabled={save.isPending}
                                                     onClick={() => {
-                                                        setDraft(mode)
+                                                        setDraft({
+                                                            mode,
+                                                            revision: settings.data.revision
+                                                        })
                                                         save.reset()
                                                     }}
                                                     aria-pressed={selected === mode}
@@ -149,14 +171,29 @@ export function XraySettingsPage() {
                                         <Text size="sm" c="dimmed">
                                             {t('xray-settings.restart-note' as never)}
                                         </Text>
-                                        {selected === 'default' && check.isPending && (
+                                        {outdated && (
+                                            <Alert color="yellow" role="status">
+                                                {t('xray-settings.changed' as never)}
+                                            </Alert>
+                                        )}
+                                        {selected === 'default' && check.isFetching && (
                                             <Text size="sm">
                                                 {t('xray-settings.checking' as never)}
                                             </Text>
                                         )}
                                         {selected === 'default' && check.isError && (
                                             <Alert color="red">
-                                                {t('xray-settings.check-error' as never)}
+                                                <Group justify="space-between">
+                                                    <Text>
+                                                        {t('xray-settings.check-error' as never)}
+                                                    </Text>
+                                                    <Button
+                                                        loading={check.isFetching}
+                                                        onClick={() => void check.refetch()}
+                                                    >
+                                                        {t('common.action.refresh')}
+                                                    </Button>
+                                                </Group>
                                             </Alert>
                                         )}
                                         {selected === 'default' && blockers.length > 0 && (
@@ -202,13 +239,17 @@ export function XraySettingsPage() {
                                             <Button
                                                 disabled={
                                                     !dirty ||
+                                                    outdated ||
+                                                    save.isPending ||
+                                                    settings.isFetching ||
                                                     (selected === 'default' &&
                                                         (check.isPending ||
+                                                            check.isFetching ||
                                                             check.isError ||
                                                             blockers.length > 0))
                                                 }
                                                 loading={save.isPending}
-                                                onClick={() => save.mutate()}
+                                                onClick={() => draft && save.mutate(draft)}
                                             >
                                                 {t('xray-settings.apply' as never)}
                                             </Button>

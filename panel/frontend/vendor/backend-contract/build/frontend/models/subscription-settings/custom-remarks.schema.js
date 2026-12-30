@@ -93,6 +93,7 @@ exports.ActiveExpirySchema = zod_1.default.object({
         .refine((rules) => new Set(rules.map((rule) => rule.id)).size === rules.length, 'Rule IDs must be unique'),
 });
 exports.CustomRemarksSchema = zod_1.default.object({
+    geofilesInstalling: zod_1.default.string().trim().max(120).regex(/^[^\p{Cc}]*$/u).optional(),
     activeExpiry: exports.ActiveExpirySchema.optional(),
     alwaysAvailableHostsPosition: zod_1.default.enum(['before', 'after']).optional(),
     combineSubscriptionAndHwidRemarks: zod_1.default.boolean().default(true),

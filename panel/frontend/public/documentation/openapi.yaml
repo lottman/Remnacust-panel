@@ -12269,9 +12269,9 @@ paths:
       x-remnacust-resource: metadata
       x-remnacust-kind: write
 info:
-  title: Remnacust API v1.1.7.190
+  title: Remnacust API v1.1.7.191
   description: "\nRemnacust manages Xray users, nodes, configuration profiles and subscriptions.\n\n## Resources\n* https://t.me/lottman\n* https://github.com/lottman/Remnacust-panel\n"
-  version: 1.1.7.190
+  version: 1.1.7.191
   contact: {}
   license:
     name: AGPL-3.0
@@ -21877,6 +21877,10 @@ components:
                   customRemarks:
                     type: object
                     properties:
+                      geofilesInstalling:
+                        type: string
+                        maxLength: 120
+                        pattern: ^[^\u0000-\u001F\u007F-\u009F]*$
                       activeExpiry:
                         type: object
                         properties:
@@ -22183,6 +22187,10 @@ components:
             customRemarks:
               type: object
               properties:
+                geofilesInstalling:
+                  type: string
+                  maxLength: 120
+                  pattern: ^[^\u0000-\u001F\u007F-\u009F]*$
                 activeExpiry:
                   type: object
                   properties:
@@ -22496,6 +22504,10 @@ components:
             customRemarks:
               type: object
               properties:
+                geofilesInstalling:
+                  type: string
+                  maxLength: 120
+                  pattern: ^[^\u0000-\u001F\u007F-\u009F]*$
                 activeExpiry:
                   type: object
                   properties:
@@ -22780,6 +22792,10 @@ components:
         customRemarks:
           type: object
           properties:
+            geofilesInstalling:
+              type: string
+              maxLength: 120
+              pattern: ^[^\u0000-\u001F\u007F-\u009F]*$
             activeExpiry:
               type: object
               properties:
@@ -23061,6 +23077,10 @@ components:
             customRemarks:
               type: object
               properties:
+                geofilesInstalling:
+                  type: string
+                  maxLength: 120
+                  pattern: ^[^\u0000-\u001F\u007F-\u009F]*$
                 activeExpiry:
                   type: object
                   properties:
@@ -23392,6 +23412,10 @@ components:
                   customRemarks:
                     type: object
                     properties:
+                      geofilesInstalling:
+                        type: string
+                        maxLength: 120
+                        pattern: ^[^\u0000-\u001F\u007F-\u009F]*$
                       activeExpiry:
                         type: object
                         properties:
@@ -32043,6 +32067,10 @@ components:
             customRemarks:
               type: object
               properties:
+                geofilesInstalling:
+                  type: string
+                  maxLength: 120
+                  pattern: ^[^\u0000-\u001F\u007F-\u009F]*$
                 activeExpiry:
                   type: object
                   properties:
@@ -32573,6 +32601,10 @@ components:
         customRemarks:
           type: object
           properties:
+            geofilesInstalling:
+              type: string
+              maxLength: 120
+              pattern: ^[^\u0000-\u001F\u007F-\u009F]*$
             activeExpiry:
               type: object
               properties:
@@ -33083,6 +33115,10 @@ components:
             customRemarks:
               type: object
               properties:
+                geofilesInstalling:
+                  type: string
+                  maxLength: 120
+                  pattern: ^[^\u0000-\u001F\u007F-\u009F]*$
                 activeExpiry:
                   type: object
                   properties:

@@ -210,3 +210,15 @@ test('both update services validate nested active rules and retain legacy raw-pr
         }
     }
 });
+
+test('geofile status is optional, bounded and preserved on partial updates from older clients', () => {
+    const { preserveActiveExpiryRemarks } = load(path.join(root, 'src/common/utils/templates/preserve-active-expiry-remarks.ts'));
+    const before = { ...custom('status', rules), geofilesInstalling: 'Installing' };
+    for (const model of [contract, built]) {
+        assert.equal(model.CustomRemarksSchema.parse(before).geofilesInstalling, 'Installing');
+        for (const value of ['x'.repeat(121), 'bad\r\nvalue', 123])
+            assert.equal(model.CustomRemarksSchema.safeParse({ ...before, geofilesInstalling: value }).success, false);
+    }
+    assert.deepEqual(preserveActiveExpiryRemarks(custom('status', rules), before), before);
+    assert.equal(preserveActiveExpiryRemarks({ ...custom('status'), geofilesInstalling: '' }, before).geofilesInstalling, '');
+});

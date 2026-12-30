@@ -100,8 +100,9 @@ export class RawCacheService {
         key: string,
         fingerprint: string,
         minimum: number,
+        onChange?: () => void,
     ): Promise<number> {
-        const revision = await this.profileRevision(key, fingerprint, minimum, false);
+        const revision = await this.profileRevision(key, fingerprint, minimum, false, onChange);
         if (revision === null) throw new Error('Invalid routing profile revision response');
         return revision;
     }
@@ -111,6 +112,7 @@ export class RawCacheService {
         fingerprint: string,
         minimum: number,
         retiring: boolean,
+        onChange?: () => void,
     ): Promise<number | null> {
         if (
             !/^[a-f0-9]{64}$/.test(key) ||
@@ -120,14 +122,16 @@ export class RawCacheService {
             minimum >= 1e12
         )
             throw new Error('Invalid routing profile revision input');
-        const revision = await this.redis.eval(
+        const result = await this.redis.eval(
             ROUTING_PROFILE_REVISION_SCRIPT,
             1,
             `remnacust:routing-profile:v1:${key}`,
             fingerprint,
             minimum,
-            retiring ? 'retire' : 'active',
+            retiring ? 'retire' : onChange ? 'notify' : 'active',
         );
+        const changed = onChange && Array.isArray(result) && result.length === 1;
+        const revision = changed ? result[0] : result;
         if (retiring && revision === -1) return null;
         if (
             typeof revision !== 'number' ||
@@ -136,6 +140,7 @@ export class RawCacheService {
             revision >= 1e12
         )
             throw new Error('Invalid routing profile revision response');
+        if (changed) onChange();
         return revision;
     }
 

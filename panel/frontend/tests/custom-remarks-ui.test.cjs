@@ -68,7 +68,7 @@ for (const language of ['en', 'ru', 'fa', 'zh']) {
         const { defaultRemarks, newExpiryRule } = source('shared/ui/forms/custom-remarks/remarks-editor.utils.ts');
         const value = { ...defaultRemarks(), activeExpiry: { rules: [newExpiryRule('10000000-0000-4000-8000-000000000001', 'Only {{DAYS_LEFT}} days')] } };
         const { html, dictionary, i18n } = await render(language, CustomRemarksEditor, { value, isPending: false, onSave: async value => value });
-        for (const key of ['remarks-active-title', 'remarks-window', 'remarks-scope', 'remarks-host-block', 'remarks-preview', 'remarks-refresh-needed'])
+        for (const key of ['geofile-notice-label', 'geofile-notice-description', 'remarks-active-title', 'remarks-window', 'remarks-scope', 'remarks-host-block', 'remarks-preview', 'remarks-refresh-needed'])
             assert(html.includes(dictionary.interface[key]), key);
         assert(html.includes('Only 3 days'));
         assert(html.includes(i18n.t('common.action.save')));

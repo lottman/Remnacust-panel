@@ -341,7 +341,12 @@ export class RenderTemplatesService {
             (key, fingerprint, minimum) =>
                 retiring
                     ? this.rawCache.retireRoutingProfileRevision(key, fingerprint, minimum)
-                    : this.rawCache.routingProfileRevision(key, fingerprint, minimum),
+                    : this.rawCache.routingProfileRevision(
+                          key,
+                          fingerprint,
+                          minimum,
+                          output.inline ? undefined : params.onGeofilesChanged,
+                      ),
             // Use the resolved credential identity, never an unregistered request HWID.
             params.user.vlessUuid ?? '',
             output.sourceRevision,

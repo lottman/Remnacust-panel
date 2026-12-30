@@ -1,6 +1,6 @@
 {
   "name": "@remnacust/subscription-page-backend",
-  "version": "1.1.7.190",
+  "version": "1.1.7.191",
   "private": false,
   "description": "Remnawave Subscription Page",
   "homepage": "https://github.com/lottman/Remnacust-panel",
@@ -97,7 +97,7 @@
     "multer": "2.5.0",
     "follow-redirects": "1.16.3",
     "@nestjs/cli": {
-      "minimatch": "11.0.12"
+      "minimatch": "11.0.25"
     }
   },
   "engines": {

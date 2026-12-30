@@ -11,6 +11,7 @@ export interface IGenerateSubscription {
         invalidHostUuids?: string[],
         emptyInjectPools?: ReadonlyMap<string, number>,
     ) => void;
+    onGeofilesChanged?: () => void;
     profileTitle?: string;
     profileKey?: string;
     srrContext: ISRRContext;

@@ -16,5 +16,6 @@ end
 local now=tonumber(redis.call('TIME')[1])
 local revision=math.max(now,tonumber(ARGV[2]),old and old.revision+1 or 0)
 redis.call('SET',KEYS[1],cjson.encode({fingerprint=ARGV[1],revision=revision,retired=retiring}),'EX',7776000)
+if ARGV[3]=='notify' then return {revision} end
 return revision
 `;
